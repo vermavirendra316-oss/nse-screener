@@ -190,6 +190,9 @@ def _metrics(g: pd.DataFrame) -> dict | None:
         "ADR%": 100 * ((h.tail(20) / l.tail(20).replace(0, np.nan)).mean() - 1),
         "Perf3M%": 100 * (last / c.iloc[-64] - 1),
         "Perf6M%": 100 * (last / c.iloc[-127] - 1),
+        "Perf1M%": 100 * (last / c.iloc[-22] - 1),
+        "FromHigh%": 100 * (last / h.tail(252).max() - 1),   # 0 = at the 52-week high
+        "VolRatio": v.iloc[-1] / v.tail(30).mean() if v.tail(30).mean() else np.nan,  # today vs 30D avg
     }
     for n in SMA_LENGTHS:
         row[f"SMA{n}"] = c.tail(n).mean()
