@@ -190,6 +190,8 @@ def _metrics(g: pd.DataFrame) -> dict | None:
         "ADR%": 100 * ((h.tail(20) / l.tail(20).replace(0, np.nan)).mean() - 1),
         "Perf3M%": 100 * (last / c.iloc[-64] - 1),
         "Perf6M%": 100 * (last / c.iloc[-127] - 1),
+        "Perf9M%": 100 * (last / c.iloc[-190] - 1),
+        "Perf12M%": 100 * (last / c.iloc[-253] - 1) if len(c) >= 253 else np.nan,
         "Perf1M%": 100 * (last / c.iloc[-22] - 1),
         "FromHigh%": 100 * (last / h.tail(252).max() - 1),   # 0 = at the 52-week high
         "VolRatio": v.iloc[-1] / v.tail(30).mean() if v.tail(30).mean() else np.nan,  # today vs 30D avg
@@ -197,6 +199,15 @@ def _metrics(g: pd.DataFrame) -> dict | None:
     for n in SMA_LENGTHS:
         row[f"SMA{n}"] = c.tail(n).mean()
     return row
+
+
+def _rs_rating(df: pd.DataFrame) -> pd.Series:
+    """IBD-style RS rating (1-99): weighted 3/6/9/12-month performance, ranked against every stock."""
+    parts = {"Perf3M%": 0.4, "Perf6M%": 0.2, "Perf9M%": 0.2, "Perf12M%": 0.2}
+    num = sum(df[c].fillna(0) * w for c, w in parts.items())
+    den = sum(df[c].notna() * w for c, w in parts.items())
+    score = (num / den).where(den > 0)
+    return (score.rank(pct=True) * 98 + 1).round(0)
 
 
 def compute_all(prices: pd.DataFrame) -> pd.DataFrame:
@@ -214,6 +225,7 @@ def compute_all(prices: pd.DataFrame) -> pd.DataFrame:
     df = pd.DataFrame(rows)
     if not df.empty:
         df.insert(0, "Symbol", df.pop("Ticker").str.replace(".NS", "", regex=False))
+        df["RS"] = _rs_rating(df)
     return df
 
 
