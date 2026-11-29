@@ -1,5 +1,5 @@
 """Builds the Screener site: site/index.html plus the PWA files (manifest, service worker, icons).
-Filters, saved screens, lists, the RS rating and the charts all run inside the page."""
+Everything (filters, saved screens, lists, flags, charts) runs inside the page."""
 import io
 import json
 import struct
@@ -44,72 +44,132 @@ TEMPLATE = r"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 :root{--bg:#fff;--card:#f2f2f2;--fg:#000;--mut:#666;--bd:#d9d9d9;--up:#0a9d74;--dn:#e5322d;color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--card:#111;--fg:#fff;--mut:#9a9a9a;--bd:#2a2a2a;--up:#26c99a;--dn:#ff5a52;color-scheme:dark}}
 :root[data-theme=dark]{--bg:#000;--card:#111;--fg:#fff;--mut:#9a9a9a;--bd:#2a2a2a;--up:#26c99a;--dn:#ff5a52;color-scheme:dark}
-body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-html,body{height:100%}body{overflow:hidden}main{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:1400px;margin:0 auto;width:100%;box-sizing:border-box;padding:0 6px}#top{flex:0 0 auto;position:relative;z-index:6;background:var(--bg);padding:8px 0 6px;padding-top:max(8px,env(safe-area-inset-top));border-bottom:1px solid var(--bd)}#res{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:8px 0 calc(24px + env(safe-area-inset-bottom))}
-h1{font-size:19px;margin:0 0 2px}.mut{color:var(--mut);font-size:12px}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-input,select,button,textarea{font-size:16px;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:8px}
-button.big{padding:10px 16px;font-size:16px;font-weight:600;min-height:44px}
-details{border:1px solid var(--bd);border-radius:10px;padding:8px 10px;margin-bottom:8px}summary{cursor:pointer;font-weight:600}
-.ctl{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:10px}.ctl label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px}.ctl b{color:var(--fg)}
-.ctl select{width:100%}.r2{display:flex;gap:6px;align-items:center}.r2 select{padding:4px;width:auto}.r2 input{flex:1;min-width:0;padding:0}
-.sma{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:10px;font-size:13px}.sma label{display:flex;gap:4px;align-items:center}.sma input{width:auto}
-.seg{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;align-items:center;position:relative}.seg button,.seg select{padding:6px 12px;font-size:14px}.seg .on{background:var(--fg);color:var(--bg)}
-.gp{position:absolute;top:100%;left:0;z-index:5;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:10px}#gc{display:grid;grid-template-columns:repeat(4,34px);gap:4px;margin:8px 0}.gc{width:34px;height:26px;padding:0}
-.tw{overflow-x:auto;border:1px solid var(--bd);border-radius:10px}table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
-th,td{padding:7px 9px;text-align:right;border-bottom:1px solid var(--bd)}th:first-child,td:first-child{text-align:left}th{color:var(--mut);font-weight:500}tr[onclick]{cursor:pointer}
-.up{color:var(--up)}.dn{color:var(--dn)}.grid{display:grid;gap:12px}.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px}.ch{display:flex;justify-content:space-between;padding:2px 4px}
-.sub{font-size:12px;padding:0 4px;color:var(--mut)}.sub b{color:var(--fg)}
-.ax{fill:var(--mut);font-size:9px}textarea{width:100%;box-sizing:border-box;height:60px;margin-top:8px}
-.fb{width:100%;text-align:left;padding:12px;font-size:15px}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+main{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:1400px;margin:0 auto;width:100%;box-sizing:border-box;padding:0 6px}
+#top{flex:0 0 auto;position:relative;z-index:6;background:var(--bg);padding:6px 0;padding-top:max(6px,env(safe-area-inset-top));border-bottom:1px solid var(--bd)}
+#res{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:8px 0 calc(24px + env(safe-area-inset-bottom))}
+h1{font-size:17px;margin:0 0 1px}.mut{color:var(--mut);font-size:11px}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+input,select,button,textarea{font-size:14px;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:6px 8px;font-family:inherit}
+button{cursor:pointer}
+.bar,.bar2,.bar3{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.tg{min-height:34px;padding:6px 11px;font-weight:500}
+.tg.on,.seg .on{background:var(--fg);color:var(--bg)}
+.ibtn{min-height:34px;padding:6px 10px;display:inline-flex;align-items:center;justify-content:center}
+.gwrap,.scrwrap{position:relative}
+.gp{position:absolute;top:calc(100% + 6px);left:0;z-index:31;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:10px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#gc{display:grid;grid-template-columns:repeat(4,30px);gap:4px;margin:8px 0}.gc{width:30px;height:24px;padding:0}.gc.on{background:var(--fg)}
+.smenu{position:absolute;top:calc(100% + 6px);left:0;z-index:30;width:min(300px,calc(100vw - 24px));background:var(--bg);border:1px solid var(--bd);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.35);padding:6px 0;max-height:70dvh;overflow-y:auto}
+.mi{display:flex;align-items:center;gap:10px;padding:9px 14px;font-size:14px;cursor:pointer}
+.mi:hover{background:var(--card)}
+.mi .ic{width:18px;text-align:center;color:var(--mut)}
+.mi .sw{margin-left:auto}
+.sec{font-size:11px;color:var(--mut);letter-spacing:.05em;padding:10px 14px 4px}
+.si{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;font-size:14px;cursor:pointer;margin:0 6px;border-radius:8px}
+.si.on{background:var(--fg);color:var(--bg)}
+.star{font-size:16px;padding:0 4px}
+.sw{width:34px;height:20px;border-radius:99px;background:var(--bd);position:relative;display:inline-block;flex:0 0 34px}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
+.sw.on{background:var(--up)}.sw.on::after{left:16px}
+details{border:1px solid var(--bd);border-radius:10px;padding:6px 10px;margin-top:6px}
+summary{cursor:pointer;font-weight:600}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:8px}
+.ctl label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:2px}.ctl b{color:var(--fg)}.ctl select{width:100%}
+.r2{display:flex;gap:6px;align-items:center}.r2 select{padding:4px;width:auto}.r2 input{flex:1;min-width:0;padding:0}
+.sma{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-top:8px;font-size:12px}.sma label{display:flex;gap:4px;align-items:center}.sma input{width:auto}
+.seg{display:flex;gap:5px;flex-wrap:wrap}.seg button{padding:5px 10px;font-size:13px;min-height:32px}
+.tw{overflow-x:auto;border:1px solid var(--bd);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}
+th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--bd)}th:first-child,td:first-child{text-align:left}th{color:var(--mut);font-weight:500}tr[onclick]{cursor:pointer}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.grid{display:grid;gap:10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:6px;cursor:pointer}
+.ch{display:flex;justify-content:space-between;align-items:center;padding:0 3px;gap:6px}
+.sub{font-size:11px;color:var(--mut);padding:1px 3px 0}.sub b{color:var(--fg)}
+.adr{font-size:11px;color:var(--mut);margin-left:6px}.adr b{color:var(--fg)}
+.ax{fill:var(--mut);font-size:9px}
+textarea{width:100%;box-sizing:border-box;height:60px;margin-top:8px}
 .md{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9;overflow:auto;padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom)}
-.mb{background:var(--bg);border-radius:12px;margin:12px auto;max-width:760px;padding:10px}.st{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:12px;margin:6px 0}.st div{background:var(--card);border-radius:6px;padding:5px;text-align:center}
+.mb{background:var(--bg);border-radius:12px;margin:12px auto;max-width:760px;padding:10px}
+.st{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:12px;margin:6px 0}.st div{background:var(--card);border-radius:6px;padding:5px;text-align:center}
+.fb{width:100%;text-align:left;padding:12px;font-size:15px}
 </style></head><body><main>
-<div id="top"><div class="top"><div><h1>Screener</h1><div class="mut">NSE momentum · data as of __DATE__</div></div><button id="th" class="big" onclick="theme()">◐ Theme</button></div>
-<details id="fl"><summary>Filters</summary><div class="ctl">
-<label>Min price <b id="vp"></b><input id="mp" type="range" min="0" max="500" step="5" value="20"></label>
-<label>Min mkt cap (B INR) <b id="vm"></b><input id="mm" type="range" min="0" max="500" step="5" value="10"></label>
-<label>Min avg volume (K) <b id="vv"></b><span class="r2"><select id="vd"><option value="1">1D</option><option value="10">10D</option><option value="20">20D</option><option value="30" selected>30D</option><option value="60">60D</option></select><input id="mv" type="range" min="0" max="2000" step="50" value="100"></span></label>
-<label>Min ADR % <b id="va"></b><span class="r2"><select id="ad"><option value="5">5D</option><option value="20" selected>20D</option></select><input id="ma" type="range" min="0" max="10" step=".5" value="3"></span></label>
-<label>Within % of 52W high <b id="vf"></b><input id="fh" type="range" min="5" max="100" step="5" value="100"></label>
-<label>Min volume spike (x avg) <b id="vs"></b><input id="vsl" type="range" min="0" max="5" step=".5" value="0"></label>
-<label>Min RS rating (1-99) <b id="vr"></b><input id="rs" type="range" min="0" max="99" step="1" value="0"></label>
-<label>Min 1M perf<select id="p1"></select></label>
-<label>Min 3M perf<select id="p3"></select></label>
-<label>Min 6M perf<select id="p6"></select></label>
-<label>Min 12M perf<select id="p12"></select></label>
-<label>Sort by<select id="so"><option value="p3">Perf 3M%</option><option value="p1">Perf 1M%</option><option value="p6">Perf 6M%</option><option value="p12">Perf 12M%</option><option value="rs">RS rating</option><option value="fh">Near 52W high</option><option value="vr">Volume spike</option><option value="adr">ADR%</option><option value="ch">Chg%</option><option value="mc">Mkt cap</option></select></label>
+<div id="top">
+ <div class="hd"><div><h1>Screener</h1><div class="mut">NSE momentum · data as of __DATE__</div></div><button id="th" class="tg" onclick="theme()">◐ Theme</button></div>
+ <div class="bar">
+  <button id="vt" class="tg" onclick="toggleView()">▦ Charts</button>
+  <div class="gwrap"><button id="gb" class="ibtn" title="Grid" onclick="$('gp').hidden=!$('gp').hidden"></button>
+   <div class="gp" id="gp" hidden><button class="tg" onclick="setGrid(1,0)">Auto (full size)</button><div id="gc"></div><div class="mut" id="gt"></div></div>
+  </div>
+  <div class="scrwrap">
+   <button id="scb" class="tg" onclick="toggleScrMenu(event)">Untitled screen ▾</button>
+   <div class="smenu" id="smenu" hidden>
+    <div class="mi" onclick="scrAct('save')"><span class="ic">☁</span>Save screen</div>
+    <div class="mi" onclick="scrAct('auto')"><span class="ic">⟳</span>Autosave<span class="sw" id="tgas"></span></div>
+    <div class="mi" onclick="scrAct('copy')"><span class="ic">⧉</span>Make a copy…</div>
+    <div class="mi" onclick="scrAct('rename')"><span class="ic">✎</span>Rename…</div>
+    <div class="mi" onclick="dlCsv()"><span class="ic">⤓</span>Download results as CSV</div>
+    <div class="mi" onclick="scrAct('new')"><span class="ic">+</span>Create new screen…</div>
+    <div class="mi" onclick="scrAct('delete')"><span class="ic">🗑</span>Delete screen</div>
+    <div class="sec">RECENTLY USED</div>
+    <div id="sList"></div>
+   </div>
+  </div>
+ </div>
+ <details id="fl"><summary>Filters</summary><div class="ctl">
+  <label>Min price <b id="vp"></b><input id="mp" type="range" min="0" max="500" step="5" value="20"></label>
+  <label>Min mkt cap (B INR) <b id="vm"></b><input id="mm" type="range" min="0" max="500" step="5" value="10"></label>
+  <label>Min avg volume (K) <b id="vv"></b><span class="r2"><select id="vd"><option value="1">1D</option><option value="10">10D</option><option value="20">20D</option><option value="30" selected>30D</option><option value="60">60D</option></select><input id="mv" type="range" min="0" max="2000" step="50" value="100"></span></label>
+  <label>Min ADR % <b id="va"></b><span class="r2"><select id="ad"><option value="5">5D</option><option value="20" selected>20D</option></select><input id="ma" type="range" min="0" max="10" step=".5" value="3"></span></label>
+  <label>Within % of 52W high <b id="vf"></b><input id="fh" type="range" min="5" max="100" step="5" value="100"></label>
+  <label>Min volume spike (x avg) <b id="vs"></b><input id="vsl" type="range" min="0" max="5" step=".5" value="0"></label>
+  <label>Min RS rating (1-99) <b id="vr"></b><input id="rs" type="range" min="0" max="99" step="1" value="0"></label>
+  <label>Min 1M perf<select id="p1"></select></label>
+  <label>Min 3M perf<select id="p3"></select></label>
+  <label>Min 6M perf<select id="p6"></select></label>
+  <label>Min 12M perf<select id="p12"></select></label>
+  <label>Sort by<select id="so"><option value="p3">Perf 3M%</option><option value="p1">Perf 1M%</option><option value="p6">Perf 6M%</option><option value="p12">Perf 12M%</option><option value="rs">RS rating</option><option value="fh">Near 52W high</option><option value="vr">Volume spike</option><option value="adr">ADR%</option><option value="ch">Chg%</option><option value="mc">Mkt cap</option></select></label>
+ </div>
+ <div class="sma"><b>SMA stack:</b>
+  <label><input type="checkbox" id="k0" checked>Close &gt; SMA10</label>
+  <label><input type="checkbox" id="k1" checked>SMA10 &gt; SMA20</label>
+  <label><input type="checkbox" id="k2" checked>SMA20 &gt; SMA50</label>
+  <label><input type="checkbox" id="k3" checked>SMA50 &gt; SMA150</label>
+  <label><input type="checkbox" id="k4" checked>SMA150 &gt; SMA200</label>
+ </div></details>
+ <div class="bar2">
+  <select id="wl" onchange="cur=this.value;render()"></select>
+  <button class="tg" onclick="newWL()">+ List</button>
+  <button class="tg" onclick="delWL()">Delete list</button>
+  <select id="ff" onchange="chg()"></select>
+  <select id="ix" onchange="chg()"></select>
+  <button class="tg" onclick="resetBtn()">Reset filters</button>
+ </div>
+ <div class="bar3"><div class="seg" id="pb"></div><span class="mut" id="cnt"></span></div>
 </div>
-<div class="sma"><b>SMA stack:</b>
-<label><input type="checkbox" id="k0" checked>Close &gt; SMA10</label>
-<label><input type="checkbox" id="k1" checked>SMA10 &gt; SMA20</label>
-<label><input type="checkbox" id="k2" checked>SMA20 &gt; SMA50</label>
-<label><input type="checkbox" id="k3" checked>SMA50 &gt; SMA150</label>
-<label><input type="checkbox" id="k4" checked>SMA150 &gt; SMA200</label>
-</div></details>
-<div class="seg"><button id="bc" onclick="setV('c')">Charts</button><button id="bl" onclick="setV('l')">List</button>
-<button id="gb" onclick="$('gp').hidden=!$('gp').hidden">Grid: Auto</button>
-<div class="gp" id="gp" hidden><button onclick="setGrid(1,0)">Auto</button><div id="gc"></div><div class="mut" id="gt"></div></div></div>
-<div class="seg"><select id="wl" onchange="cur=this.value;render()"></select><button onclick="newWL()">+ List</button><button onclick="delWL()">Delete list</button><select id="ff" onchange="render()"></select></div>
-<div class="seg"><select id="ix" onchange="render()"></select><button onclick="resetF()">Reset filters</button></div>
-<div class="seg"><select id="scn" onchange="loadScr(this.value)"></select><button onclick="saveScr()">Save screen</button><button onclick="delScr()">Delete screen</button></div>
-<div class="seg" id="pb"></div><div class="mut" id="cnt" style="margin-bottom:6px"></div>
-</div>
-<div id="res"><div class="tw" id="twrap"><table id="tb"></table></div><div id="gr" class="grid"></div>
-<details><summary>TradingView list</summary><button onclick="cp()" style="margin-top:8px">Copy list</button><textarea id="tv" readonly></textarea></details>
+<div id="res">
+ <div class="tw" id="twrap" style="display:none"><table id="tb"></table></div>
+ <div id="gr" class="grid"></div>
+ <details><summary>TradingView list</summary><button onclick="cp()" style="margin-top:8px">Copy list</button><textarea id="tv" readonly></textarea></details>
 </div>
 </main>
 <div class="md" id="md" onclick="if(event.target===this)closeM()"><div class="mb"><div id="mh"></div><div class="seg" id="pm"></div><div id="ms"></div><button onclick="closeM()" style="width:100%;margin-top:8px">Close</button></div></div>
 <div class="md" id="fs" onclick="if(event.target===this)fsClose()"><div class="mb"><div id="fsh" style="font-size:16px;margin-bottom:8px"></div><div id="fsb" style="display:grid;gap:6px"></div><button onclick="fsClose()" style="width:100%;margin-top:10px">Close</button></div></div>
 <script>
-const D=__DATA__,$=id=>document.getElementById(id),RT=document.documentElement,COL=["#f6c744","#ff8a3d","#4aa3ff","#b36bff","#8a8a8a"],PER={"1W":5,"1M":21,"3M":63,"6M":126,"YTD":0,"1Y":999},PO='<option value="0">off</option><option value="10">10%</option><option value="20">20%</option><option value="30">30%</option><option value="50">50%</option><option value="100">100%</option>';
-const NUM=["mp","mm","mv","vd","ma","ad","fh","vsl","rs","p1","p3","p6","p12","so"],KS=[0,1,2,3,4],DEF={mp:"20",mm:"10",mv:"100",vd:"30",ma:"3",ad:"20",fh:"100",vsl:"0",rs:"0",p1:"0",p3:"0",p6:"0",p12:"0",so:"p3",ix:"",k0:true,k1:true,k2:true,k3:true,k4:true};
-let per="YTD",view="c",M=-1,cols=1,rows=0,cur="",WL={},SC={},FLG={},tm,R=[],FS="";
+const D=__DATA__,$=id=>document.getElementById(id),RT=document.documentElement,COL=["#f6c744","#ff8a3d","#4aa3ff","#b36bff","#8a8a8a"],PER={"1W":5,"1M":21,"3M":63,"6M":126,"YTD":0,"1Y":999},PO='<option value="0">off</option><option value="10">10%</option><option value="20">20%</option><option value="30">30%</option><option value="50">50%</option><option value="100">100%</option>',PRE="NSE indices (all)";
+const GI='<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="5.5" height="5.5" rx="1"/><rect x="10.5" y="2" width="5.5" height="5.5" rx="1"/><rect x="2" y="10.5" width="5.5" height="5.5" rx="1"/><rect x="10.5" y="10.5" width="5.5" height="5.5" rx="1"/></svg>';
 const FC=["#ff5a52","#ff9f40","#26c99a","#4aa3ff","#b36bff"],FN=["Red","Orange","Green","Blue","Purple"],FE=["🔴","🟠","🟢","🔵","🟣"];
-try{if(localStorage.theme)RT.dataset.theme=localStorage.theme;WL=JSON.parse(localStorage.wl||"{}");SC=JSON.parse(localStorage.scr||"{}");FLG=JSON.parse(localStorage.fl||"{}")}catch(e){}
-const sv=()=>{try{localStorage.wl=JSON.stringify(WL);localStorage.scr=JSON.stringify(SC);localStorage.fl=JSON.stringify(FLG)}catch(e){}};
+const NUM=["mp","mm","mv","vd","ma","ad","fh","vsl","rs","p1","p3","p6","p12","so"],KS=[0,1,2,3,4],DEF={mp:"20",mm:"10",mv:"100",vd:"30",ma:"3",ad:"20",fh:"100",vsl:"0",rs:"0",p1:"0",p3:"0",p6:"0",p12:"0",so:"p3",ix:"",ff:"",k0:true,k1:true,k2:true,k3:true,k4:true};
+let per="YTD",view="c",M=-1,cols=1,rows=4,cur="",WL={},SC={},FLG={},AS=false,CS="",tm,R=[],FS="";
+try{if(localStorage.theme)RT.dataset.theme=localStorage.theme;WL=JSON.parse(localStorage.wl||"{}");SC=JSON.parse(localStorage.scr||"{}");FLG=JSON.parse(localStorage.fl||"{}");AS=localStorage.as==="1";CS=localStorage.cs||"";const gg=JSON.parse(localStorage.grid||'{"c":1,"r":4}');cols=gg.c;rows=gg.r}catch(e){}
+for(const k in SC)if(!SC[k].v)SC[k]={v:SC[k],fav:false,last:0};
+WL[PRE]=D.idxAll||[];
 const f=(v,d=2)=>v==null?"-":v.toFixed(d),cl=v=>v!=null&&v<0?"dn":"up",sg=v=>(v>=0?"+":"")+f(v),kv=v=>v>=1e6?f(v/1e6)+"M":f(v/1e3,0)+"K";
 const avgV=(x,n)=>{const a=x.d.slice(-n);return a.reduce((s,q)=>s+q[4],0)/a.length},adrN=(x,n)=>{const a=x.d.slice(-n);return(a.reduce((s,q)=>s+q[1]/q[2],0)/a.length-1)*100};
 const setC=(id,v)=>{const el=$(id);if(v===undefined)return;if(el.type==="checkbox")el.checked=!!v;else el.value=v};
+const clean=s=>(s||"").replace(/["'<>\\]/g,"").trim();
+const sv=()=>{try{localStorage.wl=JSON.stringify(WL);localStorage.scr=JSON.stringify(SC);localStorage.fl=JSON.stringify(FLG);localStorage.as=AS?"1":"0";localStorage.cs=CS;localStorage.grid=JSON.stringify({c:cols,r:rows})}catch(e){}};
 function theme(){const d=RT.dataset.theme?RT.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches,n=d?"light":"dark";RT.dataset.theme=n;try{localStorage.theme=n}catch(e){}}
 function nDays(){if(per==="YTD"){const y=D.dates[D.dates.length-1].slice(0,4);return D.dates.filter(d=>d.slice(0,4)===y).length}return Math.min(PER[per],D.dates.length)}
 function chart(x,i,W,T){const Rr=W<200?28:44,PW=W-Rr,N=Math.max(2,nDays()),a=D.dates.length-N,sl=x.d.slice(a),dt=D.dates.slice(a),bw=PW/N,vh0=T*.17,PH=T-vh0-20,vb=T-14;
@@ -120,41 +180,63 @@ function chart(x,i,W,T){const Rr=W<200?28:44,PW=W-Rr,N=Math.max(2,nDays()),a=D.d
  for(let t=0;t<5;t++){const v=lo+(hi-lo)*t/4;g+=`<text x="${PW+3}" y="${Y(v)+3}" class="ax">${f(v,v<100?1:0)}</text>`}
  if(N<=30){const st=Math.ceil(N/5);dt.forEach((d,j)=>{if(j%st===0)g+=`<text x="${(j+.5)*bw}" y="${T-2}" class="ax">${d.slice(8)}/${d.slice(5,7)}</text>`})}
  else{let last="";dt.forEach((d,j)=>{const m=d.slice(0,7);if(m!==last){last=m;if(j>2)g+=`<text x="${(j+.5)*bw}" y="${T-2}" class="ax">${d.slice(5,7)}/${d.slice(2,4)}</text>`}})}
- const y=Y(x.c);return `<svg viewBox="0 0 ${W} ${T}" width="100%"><clipPath id="c${i}t${T}"><rect width="${PW}" height="${PH}"/></clipPath>${g}<rect x="${PW+2}" y="${y-7}" width="${Rr-3}" height="14" rx="2" fill="${x.ch>=0?"var(--up)":"var(--dn)"}"/><text x="${PW+2+(Rr-3)/2}" y="${y+3}" text-anchor="middle" fill="#fff" font-size="9">${f(x.c,x.c<100?1:0)}</text></svg>`}
-const flag=(col,fill,dim)=>`<svg width="14" height="16" viewBox="0 0 14 16" style="vertical-align:-2px;opacity:${dim?.35:1}"><path d="M1.5 1v14" stroke="${col}" stroke-width="1.6" stroke-linecap="round"/><path d="M1.5 1.5h10.5l-2.6 3.3 2.6 3.2H1.5z" fill="${fill?col:"none"}" stroke="${col}" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+ const y=Y(x.c);return `<svg width="${W}" height="${T}" viewBox="0 0 ${W} ${T}"><clipPath id="c${i}t${T}"><rect width="${PW}" height="${PH}"/></clipPath>${g}<rect x="${PW+2}" y="${y-7}" width="${Rr-3}" height="14" rx="2" fill="${x.ch>=0?"var(--up)":"var(--dn)"}"/><text x="${PW+2+(Rr-3)/2}" y="${y+3}" text-anchor="middle" fill="#fff" font-size="9">${f(x.c,x.c<100?1:0)}</text></svg>`}
 const inCur=s=>!!(cur&&WL[cur]&&WL[cur].includes(s));
 const flagOf=s=>cur&&FLG[cur]?FLG[cur][s]:undefined;
+const flag=(col,fill,dim)=>`<svg width="14" height="16" viewBox="0 0 14 16" style="vertical-align:-2px;opacity:${dim?.35:1}"><path d="M1.5 1v14" stroke="${col}" stroke-width="1.6" stroke-linecap="round"/><path d="M1.5 1.5h10.5l-2.6 3.3 2.6 3.2H1.5z" fill="${fill?col:"none"}" stroke="${col}" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
 const star=s=>{const c=flagOf(s),inL=inCur(s);return `<span onclick="event.stopPropagation();fsOpen('${s}')" title="Flag" style="cursor:pointer;display:inline-flex;vertical-align:middle">${flag(c!=null?FC[c]:"#888",c!=null,!inL&&c==null)}</span>`};
-const card=(x,i,W,T)=>`<div class="card" onclick="openM(${i})"><div class="ch"><span>${star(x.s)} <b>${x.s}</b></span><span class="${cl(x.ch)}">${f(x.c)} (${sg(x.ch)}%)</span></div><div class="sub">ADR(20D) <b>${f(x.a20)}%</b> · RS <b>${x.rs??"-"}</b></div><div class="sub">${f(x.fh,1)}% from 52W high · vol ${f(x.vr,1)}x</div>${chart(x,i,W,T)}</div>`;
-function seg(){const h=Object.keys(PER).map(k=>`<button class="${k===per?"on":""}" onclick="setP('${k}')">${k}</button>`).join("");$("pb").innerHTML=h;$("pm").innerHTML=h;$("bc").className=view==="c"?"on":"";$("bl").className=view==="l"?"on":""}
-function gridUI(){let h="";for(let r=0;r<4;r++)for(let c=0;c<4;c++)h+=`<button class="gc ${rows&&c<cols&&r<rows?"on":""}" onclick="setGrid(${c+1},${r+1})"></button>`;$("gc").innerHTML=h;$("gt").textContent=rows?`${cols} × ${rows} per screen`:"Auto (1 column)";$("gb").textContent="Grid: "+(rows?cols+"×"+rows:"Auto")}
-function setGrid(c,r){cols=c;rows=r;$("gp").hidden=true;gridUI();render()}
-function wlUI(){$("wl").innerHTML='<option value="">All stocks</option>'+Object.keys(WL).map(n=>`<option value="${n}" ${n===cur?"selected":""}>${n} (${WL[n].length})</option>`).join("")}
-function newWL(){const n=(prompt("Watchlist ka naam?")||"").replace(/["'<>]/g,"").trim();if(!n)return;WL[n]=WL[n]||[];FLG[n]=FLG[n]||{};cur=n;sv();wlUI();render()}
-function delWL(){if(cur&&confirm("Delete "+cur+"?")){delete WL[cur];delete FLG[cur];cur="";sv();wlUI();render()}}
-function ffUI(){$("ff").innerHTML='<option value="">All flags</option><option value="none">No flag</option>'+FE.map((e,i)=>`<option value="${i}">${e} ${FN[i]}</option>`).join("")}
+const card=(x,i,W,T)=>rows
+ ?`<div class="card" onclick="openM(${i})"><div class="ch"><span>${star(x.s)} <b>${x.s}</b><span class="adr">ADR <b>${f(x.a20)}%</b> · RS <b>${x.rs??"-"}</b></span></span><span class="${cl(x.ch)}">${f(x.c)} (${sg(x.ch)}%)</span></div>${chart(x,i,W,T)}</div>`
+ :`<div class="card" onclick="openM(${i})"><div class="ch"><span>${star(x.s)} <b>${x.s}</b></span><span class="${cl(x.ch)}">${f(x.c)} (${sg(x.ch)}%)</span></div><div class="sub">ADR(20D) <b>${f(x.a20)}%</b> · RS <b>${x.rs??"-"}</b></div><div class="sub">${f(x.fh,1)}% from 52W high · vol ${f(x.vr,1)}x</div>${chart(x,i,W,T)}</div>`;
+function seg(){const h=Object.keys(PER).map(k=>`<button class="${k===per?"on":""}" onclick="setP('${k}')">${k}</button>`).join("");$("pb").innerHTML=h;$("pm").innerHTML=h}
+function setP(p){per=p;seg();render();if(M>=0)openM(M)}
+function gridUI(){let h="";for(let r=0;r<4;r++)for(let c=0;c<4;c++)h+=`<button class="gc ${rows&&c<cols&&r<rows?"on":""}" onclick="setGrid(${c+1},${r+1})"></button>`;$("gc").innerHTML=h;$("gt").textContent=rows?`${cols} × ${rows} charts per screen`:"Auto: full size";$("gb").innerHTML=GI}
+function setGrid(c,r){cols=c;rows=r;$("gp").hidden=true;gridUI();sv();render()}
+function toggleView(){view=view==="c"?"l":"c";render()}
+function wlUI(){$("wl").innerHTML='<option value="">All stocks</option>'+Object.keys(WL).map(n=>`<option value="${n}" ${n===cur?"selected":""}>${n===PRE?"★ ":""}${n} (${WL[n].length})</option>`).join("")}
+function newWL(){const n=clean(prompt("Watchlist ka naam?"));if(!n||n===PRE||n in WL)return;WL[n]=[];FLG[n]={};cur=n;sv();wlUI();render()}
+function delWL(){if(!cur||cur===PRE)return;if(confirm("Delete "+cur+"?")){delete WL[cur];delete FLG[cur];cur="";sv();wlUI();render()}}
 function fsOpen(s){
- if(!cur){const names=Object.keys(WL);if(names.length)cur=names[0];else{let k=1;while(("Watchlist "+k) in WL)k++;const n="Watchlist "+k;WL[n]=[];FLG[n]={};cur=n;sv()}wlUI()}
+ if(!cur){const names=Object.keys(WL).filter(n=>n!==PRE);if(names.length)cur=names[0];else{let k=1;while(("Watchlist "+k) in WL)k++;const n="Watchlist "+k;WL[n]=[];FLG[n]={};cur=n;sv()}wlUI()}
  FS=s;const c=flagOf(s),inL=inCur(s);
- $("fsh").innerHTML=`<b>${s}</b><select id="fsl" onchange="fsList(this.value)" style="width:100%;margin-top:8px;padding:10px">${Object.keys(WL).map(n=>`<option value="${n}" ${n===cur?"selected":""}>${n}</option>`).join("")}<option value="__new">+ Nayi list…</option></select>`;
- $("fsb").innerHTML=FE.map((e,i)=>`<button class="fb" onclick="fsSet(${i})">${e} ${FN[i]}${c===i?"  ✓":""}</button>`).join("")+`<button class="fb" onclick="fsSet(-1)">⚪ No flag${inL&&c==null?"  ✓":""}</button>`+(inL?`<button class="fb" onclick="fsSet(-2)">✖ Remove from ${cur}</button>`:"");
+ $("fsh").innerHTML=`<b>${s}</b><select id="fsl" onchange="fsList(this.value)" style="width:100%;margin-top:8px;padding:10px">${Object.keys(WL).map(n=>`<option value="${n}" ${n===cur?"selected":""}>${n===PRE?"★ ":""}${n}</option>`).join("")}<option value="__new">+ Nayi list…</option></select>`;
+ $("fsb").innerHTML=FE.map((e,i)=>`<button class="fb" onclick="fsSet(${i})">${e} ${FN[i]}${c===i?"  ✓":""}</button>`).join("")+`<button class="fb" onclick="fsSet(-1)">⚪ No flag${inL&&c==null?"  ✓":""}</button>`+(inL&&cur!==PRE?`<button class="fb" onclick="fsSet(-2)">✖ Remove from ${cur}</button>`:"");
  $("fs").style.display="block";document.body.style.overflow="hidden"}
-function fsList(v){
- if(v==="__new"){const n=(prompt("Nayi list ka naam?")||"").replace(/["'<>]/g,"").trim();if(n){WL[n]=WL[n]||[];FLG[n]=FLG[n]||{};cur=n;sv()}}
- else cur=v;
- wlUI();fsOpen(FS)}
+function fsList(v){if(v==="__new"){const n=clean(prompt("Nayi list ka naam?"));if(n&&!(n in WL)){WL[n]=[];FLG[n]={};cur=n;sv()}}else cur=v;wlUI();fsOpen(FS)}
 function fsSet(v){const s=FS;if(!cur)return;WL[cur]=WL[cur]||[];FLG[cur]=FLG[cur]||{};
  if(v===-2){WL[cur]=WL[cur].filter(x=>x!==s);delete FLG[cur][s]}
  else{if(!WL[cur].includes(s))WL[cur].push(s);if(v===-1)delete FLG[cur][s];else FLG[cur][s]=v}
  sv();fsClose();wlUI();render();if(M>=0)openM(M)}
-function fsClose(){$("fs").style.display="none";document.body.style.overflow=""}function ixUI(){$("ix").innerHTML='<option value="">All indices</option>'+Object.keys(D.idx).map(n=>`<option value="${n}">${n} (${D.idx[n].length})</option>`).join("")}
-function scnUI(){$("scn").innerHTML='<option value="">Saved screens</option>'+Object.keys(SC).map(n=>`<option value="${n}">${n}</option>`).join("")}
-function saveScr(){const n=(prompt("Is screen ka naam?")||"").replace(/["'<>]/g,"").trim();if(!n)return;const o={};NUM.forEach(id=>o[id]=$(id).value);o.ix=$("ix").value;KS.forEach(i=>o["k"+i]=$("k"+i).checked);SC[n]=o;sv();scnUI();$("scn").value=n}
-function loadScr(n){const o=SC[n];if(!o)return;NUM.forEach(id=>setC(id,o[id]));setC("ix",o.ix);KS.forEach(i=>setC("k"+i,o["k"+i]));render()}
-function delScr(){const n=$("scn").value;if(n&&confirm("Delete "+n+"?")){delete SC[n];sv();scnUI()}}
+function fsClose(){$("fs").style.display="none";document.body.style.overflow=""}
+function ffUI(){$("ff").innerHTML='<option value="">All flags</option><option value="none">No flag</option>'+FE.map((e,i)=>`<option value="${i}">${e} ${FN[i]}</option>`).join("")}
+function ixUI(){$("ix").innerHTML='<option value="">All indices</option>'+Object.keys(D.idx).map(n=>`<option value="${n}">${n} (${D.idx[n].length})</option>`).join("")}
+const snap=()=>{const o={};NUM.forEach(id=>o[id]=$(id).value);o.ix=$("ix").value;o.ff=$("ff").value;KS.forEach(i=>o["k"+i]=$("k"+i).checked);return o};
+const apply=o=>{NUM.forEach(id=>setC(id,o[id]));setC("ix",o.ix);setC("ff",o.ff);KS.forEach(i=>setC("k"+i,o["k"+i]))};
+const smOpen=()=>!$("smenu").hidden;
+function scbUI(){$("scb").textContent=(CS||"Untitled screen")+(smOpen()?" ▴":" ▾")}
+function toggleScrMenu(e){e.stopPropagation();const m=$("smenu");m.hidden=!m.hidden;if(!m.hidden)scrUI();scbUI()}
+function closeMenu(){$("smenu").hidden=true;scbUI()}
+function scrUI(){$("tgas").className="sw"+(AS?" on":"");
+ const names=Object.keys(SC).sort((a,b)=>(SC[b].fav-SC[a].fav)||(SC[b].last-SC[a].last));
+ $("sList").innerHTML=names.map(n=>`<div class="si ${n===CS?"on":""}" onclick="loadScr('${n}')"><span>${n}</span><span class="star" onclick="event.stopPropagation();favScr('${n}')">${SC[n].fav?"★":"☆"}</span></div>`).join("")||'<div class="mut" style="padding:6px 14px">Abhi koi saved screen nahi hai</div>'}
+function putScr(n){SC[n]={v:snap(),fav:!!(SC[n]&&SC[n].fav),last:Date.now()};CS=n;sv()}
+function scrAct(a){
+ if(a==="auto"){AS=!AS;if(AS&&CS)putScr(CS);sv();scrUI();return}
+ if(a==="save"){if(CS)putScr(CS);else{const n=clean(prompt("Screen ka naam?"));if(n&&!(n in SC))putScr(n)}}
+ else if(a==="copy"){const n=clean(prompt("Copy ka naam?"));if(n&&!(n in SC))putScr(n)}
+ else if(a==="rename"){if(!CS)return;const n=clean(prompt("Naya naam?",CS));if(n&&n!==CS&&!(n in SC)){SC[n]=SC[CS];delete SC[CS];CS=n;sv()}}
+ else if(a==="new"){const n=clean(prompt("Naye screen ka naam?"));if(!n||n in SC)return;resetF();putScr(n)}
+ else if(a==="delete"){if(!CS||!confirm("Delete "+CS+"?"))return;delete SC[CS];CS="";sv()}
+ closeMenu();render()}
+function loadScr(n){const o=SC[n];if(!o)return;apply(o.v);CS=n;o.last=Date.now();sv();closeMenu();render()}
+function favScr(n){SC[n].fav=!SC[n].fav;sv();scrUI()}
+function dlCsv(){const h=["Symbol","Close","Chg%","ADR20%","RS","VolX","FromHigh%","1M%","3M%","6M%","12M%","MktCapB"];
+ const body=R.map(x=>[x.s,x.c,x.ch,x.a20,x.rs,x.vr,x.fh,x.p1,x.p3,x.p6,x.p12,x.mc].map(v=>v==null?"":v).join(","));
+ const blob=new Blob([[h.join(","),...body].join("\n")],{type:"text/csv"}),a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);a.download=(CS||"screener")+".csv";document.body.appendChild(a);a.click();a.remove();closeMenu()}
 function resetF(){Object.keys(DEF).forEach(id=>setC(id,DEF[id]));render()}
-function setP(p){per=p;seg();render();if(M>=0)openM(M)}
-function setV(v){view=v;seg();render()}
+function resetBtn(){resetF();if(AS&&CS){SC[CS].v=snap();sv()}}
+function chg(){if(AS&&CS&&SC[CS]){SC[CS].v=snap();sv()}render()}
 function openM(i){M=i;const x=R[i];$("mh").innerHTML=`<div class="ch"><span>${star(x.s)} <b style="font-size:17px">${x.s}</b></span><span class="${cl(x.ch)}">${f(x.c)} (${sg(x.ch)}%)</span></div>`;
  $("ms").innerHTML=`<div class="st"><div>ADR 20D<br><b>${f(x.a20)}%</b></div><div>RS<br><b>${x.rs??"-"}</b></div><div>Avg vol<br><b>${kv(x.av)}</b></div><div>Vol spike<br><b>${f(x.vr,1)}x</b></div><div>1M<br><b class="${cl(x.p1)}">${f(x.p1,1)}%</b></div><div>3M<br><b class="${cl(x.p3)}">${f(x.p3,1)}%</b></div><div>6M<br><b class="${cl(x.p6)}">${f(x.p6,1)}%</b></div><div>12M<br><b class="${cl(x.p12)}">${f(x.p12,1)}%</b></div></div><div class="mut">Mkt cap ${f(x.mc,1)}B · 52W high ${f(x.fh,1)}%</div>`+chart(x,"m",Math.min(innerWidth-40,720),440);
  $("md").style.display="block";document.body.style.overflow="hidden"}
@@ -166,21 +248,32 @@ function render(){
  D.rows.forEach(x=>{x.av=avgV(x,vd);x.adr=adrN(x,ad);x.a20=adrN(x,20)});
  const pOK=x=>["p1","p3","p6","p12"].every(c=>!pr[c]||(x[c]!=null&&x[c]>=pr[c]));
  const stackOK=x=>{const L=x.m.map(a=>a[a.length-1]),P=[[x.c,L[0]],[L[0],L[1]],[L[1],L[2]],[L[2],L[3]],[L[3],L[4]]];return P.every((p,j)=>!ks[j]||(p[0]!=null&&p[1]!=null&&p[0]>p[1]))};
- R=D.rows.filter(x=>x.c>mp&&x.av>mv*1000&&x.adr>ma&&(x.mc==null||x.mc>=mm)&&(fh>=100||(x.fh!=null&&-x.fh<=fh))&&(x.vr||0)>=vs&&(!rsm||(x.rs!=null&&x.rs>=rsm))&&pOK(x)&&stackOK(x)&&(!cur||((WL[cur]||[]).includes(x.s)&&(!ff||(ff==="none"?flagOf(x.s)==null:flagOf(x.s)===+ff))))&&(!ix||(D.idx[ix]||[]).includes(x.s))).sort((a,b)=>(b[k]??-1e9)-(a[k]??-1e9));
+ R=D.rows.filter(x=>x.c>mp&&x.av>mv*1000&&x.adr>ma&&(x.mc==null||x.mc>=mm)&&(fh>=100||(x.fh!=null&&-x.fh<=fh))&&(x.vr||0)>=vs&&(!rsm||(x.rs!=null&&x.rs>=rsm))&&pOK(x)&&stackOK(x)&&(!cur||(WL[cur]||[]).includes(x.s))&&(!ix||(D.idx[ix]||[]).includes(x.s))&&(!ff||!cur||(ff==="none"?flagOf(x.s)==null:flagOf(x.s)===+ff))).sort((a,b)=>(b[k]??-1e9)-(a[k]??-1e9));
  $("cnt").textContent=R.length+" stocks match";
+ $("vt").textContent=view==="c"?"▦ Charts":"☰ List";
  $("twrap").style.display=view==="l"?"":"none";$("gr").style.display=view==="c"?"grid":"none";
  $("tb").innerHTML=view==="l"?"<tr><th>Symbol</th><th>Close</th><th>Chg%</th><th>ADR%</th><th>AvgVol</th><th>Vol x</th><th>RS</th><th>52W hi%</th><th>1M%</th><th>3M%</th><th>6M%</th><th>12M%</th><th>MktCap(B)</th></tr>"+R.map((x,i)=>`<tr onclick="openM(${i})"><td>${star(x.s)} <b>${x.s}</b></td><td>${f(x.c)}</td><td class="${cl(x.ch)}">${f(x.ch)}</td><td>${f(x.adr)}</td><td>${kv(x.av)}</td><td>${f(x.vr,1)}</td><td>${x.rs??"-"}</td><td>${f(x.fh,1)}</td><td class="${cl(x.p1)}">${f(x.p1,1)}</td><td class="${cl(x.p3)}">${f(x.p3,1)}</td><td class="${cl(x.p6)}">${f(x.p6,1)}</td><td class="${cl(x.p12)}">${f(x.p12,1)}</td><td>${f(x.mc,1)}</td></tr>`).join(""):"";
- if(view==="c"){const gr=$("gr");gr.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;const W=Math.max(100,Math.floor(((gr.clientWidth||340)-12*(cols-1))/cols)-18),T=rows?Math.max(120,Math.floor(($("res").clientHeight||500)/rows)-80):240;gr.innerHTML=R.map((x,i)=>card(x,i,W,T)).join("")}
+ if(view==="c"){const gr=$("gr");gr.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;
+  const W=Math.max(120,Math.floor(((gr.clientWidth||340)-10*(cols-1))/cols)-14);
+  const avail=($("res").clientHeight||560)-16;
+  const T=rows?Math.max(80,Math.floor((avail-10*(rows-1))/rows)-(cols>1?40:46)):240;
+  gr.innerHTML=R.map((x,i)=>card(x,i,W,T)).join("")}
  else $("gr").innerHTML="";
- $("tv").value=R.map(x=>"NSE:"+x.s.replace(/[&-]/g,"_")).join(",")}
+ $("tv").value=R.map(x=>"NSE:"+x.s.replace(/[&-]/g,"_")).join(",");
+ if(smOpen())scrUI();
+ scbUI()}
 function cp(){const t=$("tv");t.select();try{navigator.clipboard.writeText(t.value)}catch(e){document.execCommand("copy")}}
-["p1","p3","p6","p12"].forEach(i=>$(i).innerHTML=PO);
-["mp","mm","mv","ma","fh","vsl","rs"].forEach(i=>$(i).oninput=()=>render());
-["so","vd","ad","p1","p3","p6","p12"].forEach(i=>$(i).onchange=()=>render());
-KS.forEach(i=>$("k"+i).onchange=()=>render());
-addEventListener("resize",()=>{clearTimeout(tm);tm=setTimeout(()=>render(),200)});
+ffUI();ixUI();["p1","p3","p6","p12"].forEach(i=>$(i).innerHTML=PO);
+gridUI();wlUI();seg();scbUI();
+apply(DEF);
+["mp","mm","mv","ma","fh","vsl","rs"].forEach(i=>$(i).oninput=()=>chg());
+["so","vd","ad","p1","p3","p6","p12"].forEach(i=>$(i).onchange=()=>chg());
+KS.forEach(i=>$("k"+i).onchange=()=>chg());
 $("fl").ontoggle=()=>render();
-seg();gridUI();wlUI();ixUI();scnUI();ffUI();render();
+document.addEventListener("click",e=>{if(smOpen()&&!(e.target.closest&&e.target.closest(".scrwrap")))closeMenu()});
+addEventListener("resize",()=>{clearTimeout(tm);tm=setTimeout(()=>render(),200)});
+if(CS&&SC[CS])apply(SC[CS].v);
+render();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script></body></html>"""
 
@@ -253,11 +346,13 @@ def build_page(path="screener.html", log=print):
     present = {x["s"] for x in rows}
     idx_out = {n: [s for s in lst if s in present] for n, lst in idx.items()}
     idx_out = {n: lst for n, lst in idx_out.items() if lst}
+    idx_all = sorted({s for lst in idx_out.values() for s in lst})  # preloaded "NSE indices (all)" list
     html = TEMPLATE.replace("__DATE__", prices["Date"].max().strftime("%d %b %Y")).replace(
-        "__DATA__", json.dumps({"dates": dates, "rows": rows, "idx": idx_out}, separators=(",", ":")))
+        "__DATA__", json.dumps({"dates": dates, "rows": rows, "idx": idx_out, "idxAll": idx_all},
+                               separators=(",", ":")))
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     Path(path).write_text(html, encoding="utf-8")
-    log(f"Saved {path} ({len(html) / 1e6:.1f} MB, {len(rows)} stocks)")
+    log(f"Saved {path} ({len(html) / 1e6:.1f} MB, {len(rows)} stocks, {len(idx_all)} index stocks preloaded)")
     return path
 
 
@@ -269,7 +364,7 @@ MANIFEST = {
               {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}],
 }
 
-SW_JS = r'''const CACHE = "screener-v3";
+SW_JS = r'''const CACHE = "screener-v4";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(
   caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
