@@ -6,6 +6,7 @@ import struct
 import zlib
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import requests
 
@@ -129,7 +130,7 @@ textarea{width:100%;box-sizing:border-box;height:60px;margin-top:8px}
   <label>Min 3M perf<select id="p3"></select></label>
   <label>Min 6M perf<select id="p6"></select></label>
   <label>Min 12M perf<select id="p12"></select></label>
-  <label>Sort by<select id="so"><option value="p3">Perf 3M%</option><option value="p1">Perf 1M%</option><option value="p6">Perf 6M%</option><option value="p12">Perf 12M%</option><option value="rs">RS rating</option><option value="fh">Near 52W high</option><option value="vr">Volume spike</option><option value="adr">ADR%</option><option value="ch">Chg%</option><option value="mc">Mkt cap</option></select></label>
+  <label>Sort by<select id="so"><option value="p3">Perf 3M%</option><option value="p1">Perf 1M%</option><option value="p6">Perf 6M%</option><option value="p12">Perf 12M%</option><option value="rs">RS rating</option><option value="fh">Near 52W high</option><option value="vr">Volume spike</option><option value="adr">ADR%</option><option value="ch">Chg%</option><option value="bvk">Breakout volume</option><option value="mc">Mkt cap</option></select></label>
  </div>
  <div class="sma"><b>SMA stack:</b>
   <label><input type="checkbox" id="k0" checked>Close &gt; SMA10</label>
@@ -137,6 +138,14 @@ textarea{width:100%;box-sizing:border-box;height:60px;margin-top:8px}
   <label><input type="checkbox" id="k2" checked>SMA20 &gt; SMA50</label>
   <label><input type="checkbox" id="k3" checked>SMA50 &gt; SMA150</label>
   <label><input type="checkbox" id="k4" checked>SMA150 &gt; SMA200</label>
+ </div>
+ <div class="sma"><b>Trendline breakout:</b>
+  <label><input type="checkbox" id="tlo">Only setups</label>
+  <label>breakout <select id="tld"><option value="99">within 5d</option><option value="3">within 3d</option><option value="1">today/yest.</option><option value="0">today</option></select></label>
+  <label>min touches <select id="tlt"><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></label>
+  <label>min vol <b id="vtv"></b><input id="tlv" type="range" min="0" max="4" step=".1" value="0" style="width:90px"></label>
+  <label>max depth <b id="vtp"></b><input id="tlp" type="range" min="10" max="100" step="5" value="100" style="width:90px"></label>
+  <label><input type="checkbox" id="tlu">Uptrend (SMA50 &gt; SMA200)</label>
  </div></details>
  <div class="bar2">
   <select id="wl" onchange="cur=this.value;render()"></select>
@@ -160,7 +169,7 @@ textarea{width:100%;box-sizing:border-box;height:60px;margin-top:8px}
 const D=__DATA__,$=id=>document.getElementById(id),RT=document.documentElement,COL=["#f6c744","#ff8a3d","#4aa3ff","#b36bff","#8a8a8a"],PER={"1W":5,"1M":21,"3M":63,"6M":126,"YTD":0,"1Y":999},PO='<option value="0">off</option><option value="10">10%</option><option value="20">20%</option><option value="30">30%</option><option value="50">50%</option><option value="100">100%</option>',PRE="NSE indices (all)";
 const GI='<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="5.5" height="5.5" rx="1"/><rect x="10.5" y="2" width="5.5" height="5.5" rx="1"/><rect x="2" y="10.5" width="5.5" height="5.5" rx="1"/><rect x="10.5" y="10.5" width="5.5" height="5.5" rx="1"/></svg>';
 const FC=["#ff5a52","#ff9f40","#26c99a","#4aa3ff","#b36bff"],FN=["Red","Orange","Green","Blue","Purple"],FE=["🔴","🟠","🟢","🔵","🟣"];
-const NUM=["mp","mm","mv","vd","ma","ad","fh","vsl","rs","p1","p3","p6","p12","so"],KS=[0,1,2,3,4],DEF={mp:"20",mm:"10",mv:"100",vd:"30",ma:"3",ad:"20",fh:"100",vsl:"0",rs:"0",p1:"0",p3:"0",p6:"0",p12:"0",so:"p3",ix:"",ff:"",k0:true,k1:true,k2:true,k3:true,k4:true};
+const NUM=["mp","mm","mv","vd","ma","ad","fh","vsl","rs","p1","p3","p6","p12","so","tld","tlt","tlv","tlp","tlo","tlu"],KS=[0,1,2,3,4],DEF={mp:"20",mm:"10",mv:"100",vd:"30",ma:"3",ad:"20",fh:"100",vsl:"0",rs:"0",p1:"0",p3:"0",p6:"0",p12:"0",so:"p3",ix:"",ff:"",tld:"99",tlt:"3",tlv:"0",tlp:"100",tlo:false,tlu:false,k0:true,k1:true,k2:true,k3:true,k4:true};
 let per="YTD",view="c",M=-1,cols=1,rows=4,cur="",WL={},SC={},FLG={},AS=false,CS="",tm,R=[],FS="";
 try{if(localStorage.theme)RT.dataset.theme=localStorage.theme;WL=JSON.parse(localStorage.wl||"{}");SC=JSON.parse(localStorage.scr||"{}");FLG=JSON.parse(localStorage.fl||"{}");AS=localStorage.as==="1";CS=localStorage.cs||"";const gg=JSON.parse(localStorage.grid||'{"c":1,"r":4}');cols=gg.c;rows=gg.r}catch(e){}
 for(const k in SC)if(!SC[k].v)SC[k]={v:SC[k],fav:false,last:0};
@@ -173,10 +182,11 @@ const sv=()=>{try{localStorage.wl=JSON.stringify(WL);localStorage.scr=JSON.strin
 function theme(){const d=RT.dataset.theme?RT.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches,n=d?"light":"dark";RT.dataset.theme=n;try{localStorage.theme=n}catch(e){}}
 function nDays(){if(per==="YTD"){const y=D.dates[D.dates.length-1].slice(0,4);return D.dates.filter(d=>d.slice(0,4)===y).length}return Math.min(PER[per],D.dates.length)}
 function chart(x,i,W,T){const Rr=W<200?28:44,PW=W-Rr,N=Math.max(2,nDays()),a=D.dates.length-N,sl=x.d.slice(a),dt=D.dates.slice(a),bw=PW/N,vh0=T*.17,PH=T-vh0-20,vb=T-14;
- const allS=x.m.flatMap(m=>m.slice(a)).filter(v=>v!=null),lo=Math.min(...sl.map(q=>q[2]),...allS),hi=Math.max(...sl.map(q=>q[1])),vm=Math.max(...sl.map(q=>q[4]))||1,Y=v=>6+(hi-v)/((hi-lo)||1)*(PH-8);let g="";
+ const tlPts=x.tl?[x.tl.ya,x.tl.e]:[],allS=x.m.flatMap(m=>m.slice(a)).filter(v=>v!=null),lo=Math.min(...sl.map(q=>q[2]),...allS,...tlPts),hi=Math.max(...sl.map(q=>q[1]),...tlPts),vm=Math.max(...sl.map(q=>q[4]))||1,Y=v=>6+(hi-v)/((hi-lo)||1)*(PH-8);let g="";
  sl.forEach((q,j)=>{const cx=(j+.5)*bw,c=q[3]>=q[0]?"var(--up)":"var(--dn)",vh=q[4]/vm*vh0;
   g+=`<line x1="${cx}" x2="${cx}" y1="${Y(q[1])}" y2="${Y(q[2])}" stroke="${c}"/><rect x="${cx-bw*.35}" y="${Y(Math.max(q[0],q[3]))}" width="${bw*.7}" height="${Math.max(1,Math.abs(Y(q[0])-Y(q[3])))}" fill="${c}"/><rect x="${cx-bw*.35}" y="${vb-vh}" width="${bw*.7}" height="${vh}" fill="${c}" opacity=".5"/>`});
  x.m.forEach((m,j)=>{const p=m.slice(a).map((v,q)=>v==null?"":`${(q+.5)*bw},${Y(v)}`).filter(Boolean).join(" ");g+=`<polyline points="${p}" fill="none" stroke="${COL[j]}" stroke-width="1.2" clip-path="url(#c${i}t${T})"/>`});
+ if(x.tl){const A0=x.tl.a,A1=D.dates.length-1,pts=[];for(let A=Math.max(A0,a);A<=A1;A++){const v=x.tl.ya+(x.tl.e-x.tl.ya)*(A-A0)/((A1-A0)||1);pts.push(`${(A-a+.5)*bw},${Y(v)}`)}g+=`<polyline points="${pts.join(" ")}" fill="none" stroke="var(--fg)" stroke-width="1.4" clip-path="url(#c${i}t${T})"/>`}
  for(let t=0;t<5;t++){const v=lo+(hi-lo)*t/4;g+=`<text x="${PW+3}" y="${Y(v)+3}" class="ax">${f(v,v<100?1:0)}</text>`}
  if(N<=30){const st=Math.ceil(N/5);dt.forEach((d,j)=>{if(j%st===0)g+=`<text x="${(j+.5)*bw}" y="${T-2}" class="ax">${d.slice(8)}/${d.slice(5,7)}</text>`})}
  else{let last="";dt.forEach((d,j)=>{const m=d.slice(0,7);if(m!==last){last=m;if(j>2)g+=`<text x="${(j+.5)*bw}" y="${T-2}" class="ax">${d.slice(5,7)}/${d.slice(2,4)}</text>`}})}
@@ -185,9 +195,10 @@ const inCur=s=>!!(cur&&WL[cur]&&WL[cur].includes(s));
 const flagOf=s=>cur&&FLG[cur]?FLG[cur][s]:undefined;
 const flag=(col,fill,dim)=>`<svg width="14" height="16" viewBox="0 0 14 16" style="vertical-align:-2px;opacity:${dim?.35:1}"><path d="M1.5 1v14" stroke="${col}" stroke-width="1.6" stroke-linecap="round"/><path d="M1.5 1.5h10.5l-2.6 3.3 2.6 3.2H1.5z" fill="${fill?col:"none"}" stroke="${col}" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
 const star=s=>{const c=flagOf(s),inL=inCur(s);return `<span onclick="event.stopPropagation();fsOpen('${s}')" title="Flag" style="cursor:pointer;display:inline-flex;vertical-align:middle">${flag(c!=null?FC[c]:"#888",c!=null,!inL&&c==null)}</span>`};
+const tlTag=x=>x.tl?`<span class="adr">▲ TL · <b>${x.tl.bd?x.tl.bd+"d ago":"today"}</b> · vol <b>${f(x.tl.bv,1)}x</b></span>`:"";
 const card=(x,i,W,T)=>rows
- ?`<div class="card" onclick="openM(${i})"><div class="ch"><span>${star(x.s)} <b>${x.s}</b><span class="adr">ADR <b>${f(x.a20)}%</b> · RS <b>${x.rs??"-"}</b></span></span><span class="${cl(x.ch)}">${f(x.c)} (${sg(x.ch)}%)</span></div>${chart(x,i,W,T)}</div>`
- :`<div class="card" onclick="openM(${i})"><div class="ch"><span>${star(x.s)} <b>${x.s}</b></span><span class="${cl(x.ch)}">${f(x.c)} (${sg(x.ch)}%)</span></div><div class="sub">ADR(20D) <b>${f(x.a20)}%</b> · RS <b>${x.rs??"-"}</b></div><div class="sub">${f(x.fh,1)}% from 52W high · vol ${f(x.vr,1)}x</div>${chart(x,i,W,T)}</div>`;
+ ?`<div class="card" onclick="openM(${i})"><div class="ch"><span>${star(x.s)} <b>${x.s}</b><span class="adr">ADR <b>${f(x.a20)}%</b> · RS <b>${x.rs??"-"}</b></span>${tlTag(x)}</span><span class="${cl(x.ch)}">${f(x.c)} (${sg(x.ch)}%)</span></div>${chart(x,i,W,T)}</div>`
+ :`<div class="card" onclick="openM(${i})"><div class="ch"><span>${star(x.s)} <b>${x.s}</b></span><span class="${cl(x.ch)}">${f(x.c)} (${sg(x.ch)}%)</span></div><div class="sub">ADR(20D) <b>${f(x.a20)}%</b> · RS <b>${x.rs??"-"}</b></div>${x.tl?`<div class="sub">${tlTag(x)}</div>`:""}<div class="sub">${f(x.fh,1)}% from 52W high · vol ${f(x.vr,1)}x</div>${chart(x,i,W,T)}</div>`;
 function seg(){const h=Object.keys(PER).map(k=>`<button class="${k===per?"on":""}" onclick="setP('${k}')">${k}</button>`).join("");$("pb").innerHTML=h;$("pm").innerHTML=h}
 function setP(p){per=p;seg();render();if(M>=0)openM(M)}
 function gridUI(){let h="";for(let r=0;r<4;r++)for(let c=0;c<4;c++)h+=`<button class="gc ${rows&&c<cols&&r<rows?"on":""}" onclick="setGrid(${c+1},${r+1})"></button>`;$("gc").innerHTML=h;$("gt").textContent=rows?`${cols} × ${rows} charts per screen`:"Auto: full size";$("gb").innerHTML=GI}
@@ -210,7 +221,7 @@ function fsSet(v){const s=FS;if(!cur)return;WL[cur]=WL[cur]||[];FLG[cur]=FLG[cur
 function fsClose(){$("fs").style.display="none";document.body.style.overflow=""}
 function ffUI(){$("ff").innerHTML='<option value="">All flags</option><option value="none">No flag</option>'+FE.map((e,i)=>`<option value="${i}">${e} ${FN[i]}</option>`).join("")}
 function ixUI(){$("ix").innerHTML='<option value="">All indices</option>'+Object.keys(D.idx).map(n=>`<option value="${n}">${n} (${D.idx[n].length})</option>`).join("")}
-const snap=()=>{const o={};NUM.forEach(id=>o[id]=$(id).value);o.ix=$("ix").value;o.ff=$("ff").value;KS.forEach(i=>o["k"+i]=$("k"+i).checked);return o};
+const snap=()=>{const o={};NUM.forEach(id=>o[id]=$(id).type==="checkbox"?$(id).checked:$(id).value);o.ix=$("ix").value;o.ff=$("ff").value;KS.forEach(i=>o["k"+i]=$("k"+i).checked);return o};
 const apply=o=>{NUM.forEach(id=>setC(id,o[id]));setC("ix",o.ix);setC("ff",o.ff);KS.forEach(i=>setC("k"+i,o["k"+i]))};
 const smOpen=()=>!$("smenu").hidden;
 function scbUI(){$("scb").textContent=(CS||"Untitled screen")+(smOpen()?" ▴":" ▾")}
@@ -238,17 +249,18 @@ function resetF(){Object.keys(DEF).forEach(id=>setC(id,DEF[id]));render()}
 function resetBtn(){resetF();if(AS&&CS){SC[CS].v=snap();sv()}}
 function chg(){if(AS&&CS&&SC[CS]){SC[CS].v=snap();sv()}render()}
 function openM(i){M=i;const x=R[i];$("mh").innerHTML=`<div class="ch"><span>${star(x.s)} <b style="font-size:17px">${x.s}</b></span><span class="${cl(x.ch)}">${f(x.c)} (${sg(x.ch)}%)</span></div>`;
- $("ms").innerHTML=`<div class="st"><div>ADR 20D<br><b>${f(x.a20)}%</b></div><div>RS<br><b>${x.rs??"-"}</b></div><div>Avg vol<br><b>${kv(x.av)}</b></div><div>Vol spike<br><b>${f(x.vr,1)}x</b></div><div>1M<br><b class="${cl(x.p1)}">${f(x.p1,1)}%</b></div><div>3M<br><b class="${cl(x.p3)}">${f(x.p3,1)}%</b></div><div>6M<br><b class="${cl(x.p6)}">${f(x.p6,1)}%</b></div><div>12M<br><b class="${cl(x.p12)}">${f(x.p12,1)}%</b></div></div><div class="mut">Mkt cap ${f(x.mc,1)}B · 52W high ${f(x.fh,1)}%</div>`+chart(x,"m",Math.min(innerWidth-40,720),440);
+ $("ms").innerHTML=`<div class="st"><div>ADR 20D<br><b>${f(x.a20)}%</b></div><div>RS<br><b>${x.rs??"-"}</b></div><div>Avg vol<br><b>${kv(x.av)}</b></div><div>Vol spike<br><b>${f(x.vr,1)}x</b></div><div>1M<br><b class="${cl(x.p1)}">${f(x.p1,1)}%</b></div><div>3M<br><b class="${cl(x.p3)}">${f(x.p3,1)}%</b></div><div>6M<br><b class="${cl(x.p6)}">${f(x.p6,1)}%</b></div><div>12M<br><b class="${cl(x.p12)}">${f(x.p12,1)}%</b></div></div><div class="mut">Mkt cap ${f(x.mc,1)}B · 52W high ${f(x.fh,1)}%</div>${x.tl?`<div class="mut">Trendline: ${x.tl.t} touches · breakout ${x.tl.bd?x.tl.bd+" days ago":"today"} · ${f(x.tl.bp,1)}% above line · vol ${f(x.tl.bv,1)}x · base depth ${f(x.tl.dp,1)}%</div>`:""}`+chart(x,"m",Math.min(innerWidth-40,720),440);
  $("md").style.display="block";document.body.style.overflow="hidden"}
 function closeM(){M=-1;$("md").style.display="none";document.body.style.overflow=""}
+const upOK=x=>{const s50=x.m[2][x.m[2].length-1],s200=x.m[4][x.m[4].length-1];return s50!=null&&s200!=null&&x.c>s50&&s50>s200};
 function render(){
- const g=id=>+$(id).value,mp=g("mp"),mv=g("mv"),ma=g("ma"),mm=g("mm"),fh=g("fh"),vs=g("vsl"),rsm=g("rs"),vd=g("vd"),ad=g("ad"),k=$("so").value,ix=$("ix").value,ff=$("ff").value,
+ const g=id=>+$(id).value,mp=g("mp"),mv=g("mv"),ma=g("ma"),mm=g("mm"),fh=g("fh"),vs=g("vsl"),rsm=g("rs"),vd=g("vd"),ad=g("ad"),k=$("so").value,ix=$("ix").value,ff=$("ff").value,tlo=$("tlo").checked,tlu=$("tlu").checked,tld=+$("tld").value,tlt=+$("tlt").value,tlv=g("tlv"),tlp=g("tlp"),tlAct=tlo||tlv>0||tlp<100||tld<99||tlt>3,
   pr={p1:g("p1"),p3:g("p3"),p6:g("p6"),p12:g("p12")},ks=KS.map(i=>$("k"+i).checked);
- $("vp").textContent=mp;$("vv").textContent=mv;$("va").textContent=ma;$("vm").textContent=mm;$("vf").textContent=fh>=100?"off":fh;$("vs").textContent=vs?vs+"x":"off";$("vr").textContent=rsm||"off";
- D.rows.forEach(x=>{x.av=avgV(x,vd);x.adr=adrN(x,ad);x.a20=adrN(x,20)});
+ $("vp").textContent=mp;$("vv").textContent=mv;$("va").textContent=ma;$("vm").textContent=mm;$("vf").textContent=fh>=100?"off":fh;$("vs").textContent=vs?vs+"x":"off";$("vr").textContent=rsm||"off";$("vtv").textContent=tlv||"off";$("vtp").textContent=tlp>=100?"off":tlp;
+ D.rows.forEach(x=>{x.av=avgV(x,vd);x.adr=adrN(x,ad);x.a20=adrN(x,20);x.bvk=x.tl?x.tl.bv:null});
  const pOK=x=>["p1","p3","p6","p12"].every(c=>!pr[c]||(x[c]!=null&&x[c]>=pr[c]));
  const stackOK=x=>{const L=x.m.map(a=>a[a.length-1]),P=[[x.c,L[0]],[L[0],L[1]],[L[1],L[2]],[L[2],L[3]],[L[3],L[4]]];return P.every((p,j)=>!ks[j]||(p[0]!=null&&p[1]!=null&&p[0]>p[1]))};
- R=D.rows.filter(x=>x.c>mp&&x.av>mv*1000&&x.adr>ma&&(x.mc==null||x.mc>=mm)&&(fh>=100||(x.fh!=null&&-x.fh<=fh))&&(x.vr||0)>=vs&&(!rsm||(x.rs!=null&&x.rs>=rsm))&&pOK(x)&&stackOK(x)&&(!cur||(WL[cur]||[]).includes(x.s))&&(!ix||(D.idx[ix]||[]).includes(x.s))&&(!ff||!cur||(ff==="none"?flagOf(x.s)==null:flagOf(x.s)===+ff))).sort((a,b)=>(b[k]??-1e9)-(a[k]??-1e9));
+ R=D.rows.filter(x=>x.c>mp&&x.av>mv*1000&&x.adr>ma&&(x.mc==null||x.mc>=mm)&&(fh>=100||(x.fh!=null&&-x.fh<=fh))&&(x.vr||0)>=vs&&(!rsm||(x.rs!=null&&x.rs>=rsm))&&pOK(x)&&stackOK(x)&&(!cur||(WL[cur]||[]).includes(x.s))&&(!ix||(D.idx[ix]||[]).includes(x.s))&&(!ff||!cur||(ff==="none"?flagOf(x.s)==null:flagOf(x.s)===+ff))&&(!tlAct||(x.tl&&x.tl.bd<=tld&&x.tl.bv>=tlv&&x.tl.dp<=tlp&&x.tl.t>=tlt))&&(!tlu||upOK(x))).sort((a,b)=>(b[k]??-1e9)-(a[k]??-1e9));
  $("cnt").textContent=R.length+" stocks match";
  $("vt").textContent=view==="c"?"▦ Charts":"☰ List";
  $("twrap").style.display=view==="l"?"":"none";$("gr").style.display=view==="c"?"grid":"none";
@@ -268,7 +280,7 @@ gridUI();wlUI();seg();scbUI();
 apply(DEF);
 ["mp","mm","mv","ma","fh","vsl","rs"].forEach(i=>$(i).oninput=()=>chg());
 ["so","vd","ad","p1","p3","p6","p12"].forEach(i=>$(i).onchange=()=>chg());
-KS.forEach(i=>$("k"+i).onchange=()=>chg());
+KS.forEach(i=>$("k"+i).onchange=()=>chg());["tlv","tlp"].forEach(i=>$(i).oninput=()=>chg());["tlo","tlu","tld","tlt"].forEach(i=>$(i).onchange=()=>chg());
 $("fl").ontoggle=()=>render();
 document.addEventListener("click",e=>{if(smOpen()&&!(e.target.closest&&e.target.closest(".scrwrap")))closeMenu()});
 addEventListener("resize",()=>{clearTimeout(tm);tm=setTimeout(()=>render(),200)});
@@ -315,6 +327,51 @@ def get_indices(log=print):
     return out
 
 
+def trendline_breakout(high, low, close, vol, k=4, back=5, tol=0.01, min_touch=3, min_span=20, max_b_age=80):
+    """Best falling trendline through 3+ lower highs that price closed above within the last `back` bars.
+    Arrays cover the stored one-year window, oldest first. Returns a dict or None."""
+    n = len(high)
+    if n < 60:
+        return None
+    piv = np.array([i for i in range(k, n - k) if high[i] == high[i - k:i + k + 1].max()])
+    if len(piv) < 2:
+        return None
+    best, best_key = None, None
+    for b in piv[piv >= n - max_b_age]:            # last touch of the line is recent
+        for a in piv[piv <= b - min_span]:         # first touch of the line
+            if high[a] <= high[b]:
+                continue                           # must be a lower high
+            slope = (high[b] - high[a]) / (b - a)
+            line = high[a] + slope * (np.arange(a, n) - a)
+            pv = piv[(piv >= a) & (piv <= b)]      # pivot highs on the segment
+            lp = high[a] + slope * (pv - a)
+            dev = (high[pv] - lp) / lp
+            if (dev > tol).any():
+                continue                           # a high pokes through the line
+            touches = int((np.abs(dev) <= tol).sum())
+            if touches < min_touch:
+                continue
+            if (close[a + 1:b] > line[1:b - a] * (1 + tol)).any():
+                continue                           # closed above the line before the last touch
+            post_line = line[b + 1 - a:]
+            above = close[b + 1:] > post_line * 1.005
+            if not above.any():
+                continue
+            bd = b + 1 + int(np.argmax(above))     # first close above the line
+            if bd < n - back or close[-1] < post_line[-1] * 0.99:
+                continue                           # not a fresh breakout, or it already faded
+            vavg = vol[max(0, bd - 30):bd].mean()
+            cand = dict(
+                a=int(a), ya=round(float(high[a]), 2), e=round(float(line[-1]), 2), t=touches,
+                bd=int(n - 1 - bd), bp=round(float((close[bd] / line[bd - a] - 1) * 100), 2),
+                bv=round(float(vol[bd] / vavg), 2) if vavg > 0 else 0.0,
+                dp=round(float((high[a:].max() - low[a:].min()) / high[a:].max() * 100), 1))
+            key = (touches, b - a)
+            if best_key is None or key > best_key:
+                best, best_key = cand, key
+    return best
+
+
 def build_page(path="screener.html", log=print):
     prices = scanner.load_prices()
     m = scanner.compute_all(prices)
@@ -336,13 +393,15 @@ def build_page(path="screener.html", log=print):
         if len(t) != len(dates):
             continue  # too little history (new listing)
         sm = [[r(v) for v in g["Close"].rolling(n).mean().tail(VIEW)] for n in scanner.SMA_LENGTHS]
+        H, Lw, Cw, Vw = (t[c].to_numpy(dtype=float) for c in ("High", "Low", "Close", "Volume"))
+        tl = trendline_breakout(H, Lw, Cw, Vw)
         mc = caps.get(x["Symbol"])
         rows.append(dict(
             s=x["Symbol"], c=r(x["Close"]), ch=r(x["Chg%"]), adr=r(x["ADR%"]), v=int(x["AvgVol30"]),
             mc=None if not mc else r(mc / 1e9, 1), p1=r(x["Perf1M%"], 1), p3=r(x["Perf3M%"], 1),
             p6=r(x["Perf6M%"], 1), p12=r(x["Perf12M%"], 1), fh=r(x["FromHigh%"], 1),
             vr=r(x["VolRatio"]), rs=r(x["RS"], 0),
-            d=t[["Open", "High", "Low", "Close", "Volume"]].round(2).values.tolist(), m=sm))
+            d=t[["Open", "High", "Low", "Close", "Volume"]].round(2).values.tolist(), m=sm, tl=tl))
     present = {x["s"] for x in rows}
     idx_out = {n: [s for s in lst if s in present] for n, lst in idx.items()}
     idx_out = {n: lst for n, lst in idx_out.items() if lst}
