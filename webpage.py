@@ -124,7 +124,7 @@ function chart(x,i,W,T){const Rr=W<200?28:44,PW=W-Rr,N=Math.max(2,nDays()),a=D.d
 const flag=(col,fill,dim)=>`<svg width="14" height="16" viewBox="0 0 14 16" style="vertical-align:-2px;opacity:${dim?.35:1}"><path d="M1.5 1v14" stroke="${col}" stroke-width="1.6" stroke-linecap="round"/><path d="M1.5 1.5h10.5l-2.6 3.3 2.6 3.2H1.5z" fill="${fill?col:"none"}" stroke="${col}" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
 const inCur=s=>!!(cur&&WL[cur]&&WL[cur].includes(s));
 const flagOf=s=>cur&&FLG[cur]?FLG[cur][s]:undefined;
-const star=s=>{const c=flagOf(s),inL=inCur(s);return `<span onclick="event.stopPropagation();fsOpen('${s}')" title="${cur?"Flag / list":"Pehle list chuno"}" style="cursor:pointer;display:inline-flex;vertical-align:middle">${flag(c!=null?FC[c]:"#888",c!=null,!inL&&c==null)}</span>`};
+const star=s=>{const c=flagOf(s),inL=inCur(s);return `<span onclick="event.stopPropagation();fsOpen('${s}')" title="Flag" style="cursor:pointer;display:inline-flex;vertical-align:middle">${flag(c!=null?FC[c]:"#888",c!=null,!inL&&c==null)}</span>`};
 const card=(x,i,W,T)=>`<div class="card" onclick="openM(${i})"><div class="ch"><span>${star(x.s)} <b>${x.s}</b></span><span class="${cl(x.ch)}">${f(x.c)} (${sg(x.ch)}%)</span></div><div class="sub">ADR(20D) <b>${f(x.a20)}%</b> · RS <b>${x.rs??"-"}</b></div><div class="sub">${f(x.fh,1)}% from 52W high · vol ${f(x.vr,1)}x</div>${chart(x,i,W,T)}</div>`;
 function seg(){const h=Object.keys(PER).map(k=>`<button class="${k===per?"on":""}" onclick="setP('${k}')">${k}</button>`).join("");$("pb").innerHTML=h;$("pm").innerHTML=h;$("bc").className=view==="c"?"on":"";$("bl").className=view==="l"?"on":""}
 function gridUI(){let h="";for(let r=0;r<4;r++)for(let c=0;c<4;c++)h+=`<button class="gc ${rows&&c<cols&&r<rows?"on":""}" onclick="setGrid(${c+1},${r+1})"></button>`;$("gc").innerHTML=h;$("gt").textContent=rows?`${cols} × ${rows} per screen`:"Auto (1 column)";$("gb").textContent="Grid: "+(rows?cols+"×"+rows:"Auto")}
@@ -133,10 +133,16 @@ function wlUI(){$("wl").innerHTML='<option value="">All stocks</option>'+Object.
 function newWL(){const n=(prompt("Watchlist ka naam?")||"").replace(/["'<>]/g,"").trim();if(!n)return;WL[n]=WL[n]||[];FLG[n]=FLG[n]||{};cur=n;sv();wlUI();render()}
 function delWL(){if(cur&&confirm("Delete "+cur+"?")){delete WL[cur];delete FLG[cur];cur="";sv();wlUI();render()}}
 function ffUI(){$("ff").innerHTML='<option value="">All flags</option><option value="none">No flag</option>'+FE.map((e,i)=>`<option value="${i}">${e} ${FN[i]}</option>`).join("")}
-function fsOpen(s){if(!cur){newWL();if(!cur)return}FS=s;const c=flagOf(s),inL=inCur(s);
- $("fsh").innerHTML=`<b>${s}</b> <span class="mut">· ${cur}</span>`;
+function fsOpen(s){
+ if(!cur){const names=Object.keys(WL);if(names.length)cur=names[0];else{let k=1;while(("Watchlist "+k) in WL)k++;const n="Watchlist "+k;WL[n]=[];FLG[n]={};cur=n;sv()}wlUI()}
+ FS=s;const c=flagOf(s),inL=inCur(s);
+ $("fsh").innerHTML=`<b>${s}</b><select id="fsl" onchange="fsList(this.value)" style="width:100%;margin-top:8px;padding:10px">${Object.keys(WL).map(n=>`<option value="${n}" ${n===cur?"selected":""}>${n}</option>`).join("")}<option value="__new">+ Nayi list…</option></select>`;
  $("fsb").innerHTML=FE.map((e,i)=>`<button class="fb" onclick="fsSet(${i})">${e} ${FN[i]}${c===i?"  ✓":""}</button>`).join("")+`<button class="fb" onclick="fsSet(-1)">⚪ No flag${inL&&c==null?"  ✓":""}</button>`+(inL?`<button class="fb" onclick="fsSet(-2)">✖ Remove from ${cur}</button>`:"");
  $("fs").style.display="block";document.body.style.overflow="hidden"}
+function fsList(v){
+ if(v==="__new"){const n=(prompt("Nayi list ka naam?")||"").replace(/["'<>]/g,"").trim();if(n){WL[n]=WL[n]||[];FLG[n]=FLG[n]||{};cur=n;sv()}}
+ else cur=v;
+ wlUI();fsOpen(FS)}
 function fsSet(v){const s=FS;if(!cur)return;WL[cur]=WL[cur]||[];FLG[cur]=FLG[cur]||{};
  if(v===-2){WL[cur]=WL[cur].filter(x=>x!==s);delete FLG[cur][s]}
  else{if(!WL[cur].includes(s))WL[cur].push(s);if(v===-1)delete FLG[cur][s];else FLG[cur][s]=v}
