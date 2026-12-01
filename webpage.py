@@ -149,6 +149,13 @@ textarea{width:100%;box-sizing:border-box;height:60px;margin-top:8px}
   <label>min vol <b id="vtv"></b><input id="tlv" type="range" min="0" max="4" step=".1" value="0" style="width:90px"></label>
   <label>max depth <b id="vtp"></b><input id="tlp" type="range" min="10" max="100" step="5" value="100" style="width:90px"></label>
   <label><input type="checkbox" id="tlu">Uptrend (SMA50 &gt; SMA200)</label>
+ </div>
+ <div class="sma"><b>Candle:</b>
+  <label><select id="cpt"><option value="any">any</option><option value="bull">hammer / bullish pin</option><option value="bear">shooting star / bearish pin</option></select></label>
+  <label>within <select id="cpd"><option value="0">today</option><option value="1">2 days</option><option value="2">3 days</option></select></label>
+  <label>min wick <b id="vcw"></b><input id="cpw" type="range" min="30" max="80" step="5" value="30" style="width:90px"></label>
+  <label><input type="checkbox" id="cpn">at SMA20/50</label>
+  <label><input type="checkbox" id="cpu">uptrend</label>
  </div></details>
  <div class="bar2">
   <select id="wl" onchange="cur=this.value;render()"></select>
@@ -172,8 +179,9 @@ textarea{width:100%;box-sizing:border-box;height:60px;margin-top:8px}
 const D=__DATA__,$=id=>document.getElementById(id),RT=document.documentElement,COL=["#f6c744","#ff8a3d","#4aa3ff","#b36bff","#8a8a8a"],PER={"1W":5,"1M":21,"3M":63,"6M":126,"YTD":0,"1Y":999},PO='<option value="0">off</option><option value="10">10%</option><option value="20">20%</option><option value="30">30%</option><option value="50">50%</option><option value="100">100%</option>',PRE="NSE indices (all)";
 const GI='<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="5.5" height="5.5" rx="1"/><rect x="10.5" y="2" width="5.5" height="5.5" rx="1"/><rect x="2" y="10.5" width="5.5" height="5.5" rx="1"/><rect x="10.5" y="10.5" width="5.5" height="5.5" rx="1"/></svg>';
 const FC=["#ff5a52","#ff9f40","#26c99a","#4aa3ff","#b36bff"],FN=["Red","Orange","Green","Blue","Purple"],FE=["🔴","🟠","🟢","🔵","🟣"];
-const NUM=["mp","mm","mv","vd","ma","ad","fh","vsl","rs","p1","p3","p6","p12","so","tld","tlt","tlv","tlp","tlo","tlu","tlst","tldist","tldry"],KS=[0,1,2,3,4],DEF={mp:"20",mm:"10",mv:"100",vd:"30",ma:"3",ad:"20",fh:"100",vsl:"0",rs:"0",p1:"0",p3:"0",p6:"0",p12:"0",so:"p3",ix:"",ff:"",tld:"99",tlt:"3",tlv:"0",tlp:"100",tlo:false,tlu:false,tlst:"any",tldist:"20",tldry:"3",k0:true,k1:true,k2:true,k3:true,k4:true};
-let per="YTD",view="c",M=-1,cols=1,rows=4,cur="",WL={},SC={},FLG={},AS=false,CS="",tm,R=[],FS="";
+const NUM=["mp","mm","mv","vd","ma","ad","fh","vsl","rs","p1","p3","p6","p12","so","tld","tlt","tlv","tlp","tlo","tlu","tlst","tldist","tldry","cpt","cpd","cpw","cpn","cpu"],KS=[0,1,2,3,4],DEF={mp:"20",mm:"10",mv:"100",vd:"30",ma:"3",ad:"20",fh:"100",vsl:"0",rs:"0",p1:"0",p3:"0",p6:"0",p12:"0",so:"p3",ix:"",ff:"",tld:"99",tlt:"3",tlv:"0",tlp:"100",tlo:false,tlu:false,tlst:"any",tldist:"20",tldry:"3",cpt:"any",cpd:"2",cpw:"30",cpn:false,cpu:false,k0:true,k1:true,k2:true,k3:true,k4:true};
+let per="YTD",view="c",M=-1,cols=1,rows=4,cur="",WL={},SC={},FLG={},AS=false,CS="",tm,R=[],FS="",cardN=0,LW=300,LT=240,rafId=0,svT=0,cvd=null,cad=null;
+const CB=12;  // charts drawn per batch; more are added as you scroll
 try{if(localStorage.theme)RT.dataset.theme=localStorage.theme;WL=JSON.parse(localStorage.wl||"{}");SC=JSON.parse(localStorage.scr||"{}");FLG=JSON.parse(localStorage.fl||"{}");AS=localStorage.as==="1";CS=localStorage.cs||"";const gg=JSON.parse(localStorage.grid||'{"c":1,"r":4}');cols=gg.c;rows=gg.r}catch(e){}
 for(const k in SC)if(!SC[k].v)SC[k]={v:SC[k],fav:false,last:0};
 WL[PRE]=D.idxAll||[];
@@ -190,6 +198,7 @@ function chart(x,i,W,T){const Rr=W<200?28:44,PW=W-Rr,N=Math.max(2,nDays()),a=D.d
   g+=`<line x1="${cx}" x2="${cx}" y1="${Y(q[1])}" y2="${Y(q[2])}" stroke="${c}"/><rect x="${cx-bw*.35}" y="${Y(Math.max(q[0],q[3]))}" width="${bw*.7}" height="${Math.max(1,Math.abs(Y(q[0])-Y(q[3])))}" fill="${c}"/><rect x="${cx-bw*.35}" y="${vb-vh}" width="${bw*.7}" height="${vh}" fill="${c}" opacity=".5"/>`});
  x.m.forEach((m,j)=>{const p=m.slice(a).map((v,q)=>v==null?"":`${(q+.5)*bw},${Y(v)}`).filter(Boolean).join(" ");g+=`<polyline points="${p}" fill="none" stroke="${COL[j]}" stroke-width="1.2" clip-path="url(#c${i}t${T})"/>`});
  if(x.tl){const A0=x.tl.a,A1=D.dates.length-1,pts=[];for(let A=Math.max(A0,a);A<=A1;A++){const v=x.tl.ya+(x.tl.e-x.tl.ya)*(A-A0)/((A1-A0)||1);pts.push(`${(A-a+.5)*bw},${Y(v)}`)}g+=`<polyline points="${pts.join(" ")}" fill="none" stroke="var(--fg)" stroke-width="1.4"${x.tl.st==="pre"?' stroke-dasharray="4 3"':""} clip-path="url(#c${i}t${T})"/>`}
+ if(x.cp){const jj=D.dates.length-1-x.cp.age-a;if(jj>=0&&jj<N){const cx=(jj+.5)*bw;g+=`<rect x="${cx-bw*.6}" y="1" width="${bw*1.2}" height="${PH-2}" fill="none" stroke="#f6c744" stroke-width="1" stroke-dasharray="2 2"/>`}}
  for(let t=0;t<5;t++){const v=lo+(hi-lo)*t/4;g+=`<text x="${PW+3}" y="${Y(v)+3}" class="ax">${f(v,v<100?1:0)}</text>`}
  if(N<=30){const st=Math.ceil(N/5);dt.forEach((d,j)=>{if(j%st===0)g+=`<text x="${(j+.5)*bw}" y="${T-2}" class="ax">${d.slice(8)}/${d.slice(5,7)}</text>`})}
  else{let last="";dt.forEach((d,j)=>{const m=d.slice(0,7);if(m!==last){last=m;if(j>2)g+=`<text x="${(j+.5)*bw}" y="${T-2}" class="ax">${d.slice(5,7)}/${d.slice(2,4)}</text>`}})}
@@ -199,9 +208,10 @@ const flagOf=s=>cur&&FLG[cur]?FLG[cur][s]:undefined;
 const flag=(col,fill,dim)=>`<svg width="14" height="16" viewBox="0 0 14 16" style="vertical-align:-2px;opacity:${dim?.35:1}"><path d="M1.5 1v14" stroke="${col}" stroke-width="1.6" stroke-linecap="round"/><path d="M1.5 1.5h10.5l-2.6 3.3 2.6 3.2H1.5z" fill="${fill?col:"none"}" stroke="${col}" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
 const star=s=>{const c=flagOf(s),inL=inCur(s);return `<span onclick="event.stopPropagation();fsOpen('${s}')" title="Flag" style="cursor:pointer;display:inline-flex;vertical-align:middle">${flag(c!=null?FC[c]:"#888",c!=null,!inL&&c==null)}</span>`};
 const tlTag=x=>!x.tl?"":x.tl.st==="pre"?`<span class="adr">▼ TL · <b>${f(x.tl.dist,1)}% below</b> · dry-up <b>${f(x.tl.dry,1)}x</b></span>`:`<span class="adr">▲ TL · <b>${x.tl.bd?x.tl.bd+"d ago":"today"}</b> · vol <b>${f(x.tl.bv,1)}x</b></span>`;
+const cpTag=x=>x.cp?`<span class="adr">${x.cp.t==="bull"?"🔨 Hammer":"☄ Shooting star"} · ${x.cp.age?x.cp.age+"d ago":"today"}</span>`:"";
 const card=(x,i,W,T)=>rows
- ?`<div class="card" onclick="openM(${i})"><div class="ch"><span>${star(x.s)} <b>${x.s}</b><span class="adr">ADR <b>${f(x.a20)}%</b> · RS <b>${x.rs??"-"}</b></span>${tlTag(x)}</span><span class="${cl(x.ch)}">${f(x.c)} (${sg(x.ch)}%)</span></div>${chart(x,i,W,T)}</div>`
- :`<div class="card" onclick="openM(${i})"><div class="ch"><span>${star(x.s)} <b>${x.s}</b></span><span class="${cl(x.ch)}">${f(x.c)} (${sg(x.ch)}%)</span></div><div class="sub">ADR(20D) <b>${f(x.a20)}%</b> · RS <b>${x.rs??"-"}</b></div>${x.tl?`<div class="sub">${tlTag(x)}</div>`:""}<div class="sub">${f(x.fh,1)}% from 52W high · vol ${f(x.vr,1)}x</div>${chart(x,i,W,T)}</div>`;
+ ?`<div class="card" onclick="openM(${i})"><div class="ch"><span>${star(x.s)} <b>${x.s}</b><span class="adr">ADR <b>${f(x.a20)}%</b> · RS <b>${x.rs??"-"}</b></span>${tlTag(x)}${cpTag(x)}</span><span class="${cl(x.ch)}">${f(x.c)} (${sg(x.ch)}%)</span></div>${chart(x,i,W,T)}</div>`
+ :`<div class="card" onclick="openM(${i})"><div class="ch"><span>${star(x.s)} <b>${x.s}</b></span><span class="${cl(x.ch)}">${f(x.c)} (${sg(x.ch)}%)</span></div><div class="sub">ADR(20D) <b>${f(x.a20)}%</b> · RS <b>${x.rs??"-"}</b></div>${x.tl?`<div class="sub">${tlTag(x)}</div>`:""}${x.cp?`<div class="sub">${cpTag(x)}</div>`:""}<div class="sub">${f(x.fh,1)}% from 52W high · vol ${f(x.vr,1)}x</div>${chart(x,i,W,T)}</div>`;
 function seg(){const h=Object.keys(PER).map(k=>`<button class="${k===per?"on":""}" onclick="setP('${k}')">${k}</button>`).join("");$("pb").innerHTML=h;$("pm").innerHTML=h}
 function setP(p){per=p;seg();render();if(M>=0)openM(M)}
 function gridUI(){let h="";for(let r=0;r<4;r++)for(let c=0;c<4;c++)h+=`<button class="gc ${rows&&c<cols&&r<rows?"on":""}" onclick="setGrid(${c+1},${r+1})"></button>`;$("gc").innerHTML=h;$("gt").textContent=rows?`${cols} × ${rows} charts per screen`:"Auto: full size";$("gb").innerHTML=GI}
@@ -250,31 +260,39 @@ function dlCsv(){const h=["Symbol","Close","Chg%","ADR20%","RS","VolX","FromHigh
  a.href=URL.createObjectURL(blob);a.download=(CS||"screener")+".csv";document.body.appendChild(a);a.click();a.remove();closeMenu()}
 function resetF(){Object.keys(DEF).forEach(id=>setC(id,DEF[id]));render()}
 function resetBtn(){resetF();if(AS&&CS){SC[CS].v=snap();sv()}}
-function chg(){if(AS&&CS&&SC[CS]){SC[CS].v=snap();sv()}render()}
+function chg(){if(AS&&CS&&SC[CS]){SC[CS].v=snap();saveSoon()}render()}
+function later(){if(!rafId)rafId=requestAnimationFrame(()=>{rafId=0;render()})}
+function saveSoon(){clearTimeout(svT);svT=setTimeout(sv,400)}
+function paintCards(){const gr=$("gr");
+ if(view!=="c"){gr.innerHTML="";return}
+ const W=Math.max(120,Math.floor(((gr.clientWidth||340)-10*(cols-1))/cols)-14),avail=($("res").clientHeight||560)-16,T=rows?Math.max(80,Math.floor((avail-10*(rows-1))/rows)-(cols>1?40:46)):240;
+ gr.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;
+ LW=W;LT=T;cardN=Math.min(CB,R.length);
+ gr.innerHTML=R.slice(0,cardN).map((x,i)=>card(x,i,W,T)).join("")}
+function growCards(){if(view!=="c"||cardN>=R.length)return;const from=cardN;cardN=Math.min(R.length,cardN+CB);
+ $("gr").insertAdjacentHTML("beforeend",R.slice(from,cardN).map((x,k)=>card(x,from+k,LW,LT)).join(""))}
 function openM(i){M=i;const x=R[i];$("mh").innerHTML=`<div class="ch"><span>${star(x.s)} <b style="font-size:17px">${x.s}</b></span><span class="${cl(x.ch)}">${f(x.c)} (${sg(x.ch)}%)</span></div>`;
  $("ms").innerHTML=`<div class="st"><div>ADR 20D<br><b>${f(x.a20)}%</b></div><div>RS<br><b>${x.rs??"-"}</b></div><div>Avg vol<br><b>${kv(x.av)}</b></div><div>Vol spike<br><b>${f(x.vr,1)}x</b></div><div>1M<br><b class="${cl(x.p1)}">${f(x.p1,1)}%</b></div><div>3M<br><b class="${cl(x.p3)}">${f(x.p3,1)}%</b></div><div>6M<br><b class="${cl(x.p6)}">${f(x.p6,1)}%</b></div><div>12M<br><b class="${cl(x.p12)}">${f(x.p12,1)}%</b></div></div><div class="mut">Mkt cap ${f(x.mc,1)}B · 52W high ${f(x.fh,1)}%</div>${x.tl?`<div class="mut">Trendline: ${x.tl.t} touches · ${x.tl.st==="pre"?`approaching, ${f(x.tl.dist,1)}% below line · vol dry-up ${f(x.tl.dry,1)}x`:`breakout ${x.tl.bd?x.tl.bd+" days ago":"today"} · ${f(x.tl.bp,1)}% above line · vol ${f(x.tl.bv,1)}x`} · base depth ${f(x.tl.dp,1)}%</div>`:""}`+chart(x,"m",Math.min(innerWidth-40,720),440);
  $("md").style.display="block";document.body.style.overflow="hidden"}
 function closeM(){M=-1;$("md").style.display="none";document.body.style.overflow=""}
 const upOK=x=>{const s50=x.m[2][x.m[2].length-1],s200=x.m[4][x.m[4].length-1];return s50!=null&&s200!=null&&x.c>s50&&s50>s200};
 function render(){
- const g=id=>+$(id).value,mp=g("mp"),mv=g("mv"),ma=g("ma"),mm=g("mm"),fh=g("fh"),vs=g("vsl"),rsm=g("rs"),vd=g("vd"),ad=g("ad"),k=$("so").value,ix=$("ix").value,ff=$("ff").value,tlo=$("tlo").checked,tlu=$("tlu").checked,tld=+$("tld").value,tlt=+$("tlt").value,tlv=g("tlv"),tlp=g("tlp"),tlst=$("tlst").value,tldist=g("tldist"),tldry=g("tldry"),tlAct=tlo||tlv>0||tlp<100||tld<99||tlt>3||tlst!=="any"||tldist<20||tldry<3,
+ const g=id=>+$(id).value,mp=g("mp"),mv=g("mv"),ma=g("ma"),mm=g("mm"),fh=g("fh"),vs=g("vsl"),rsm=g("rs"),vd=g("vd"),ad=g("ad"),k=$("so").value,ix=$("ix").value,ff=$("ff").value,tlo=$("tlo").checked,tlu=$("tlu").checked,tld=+$("tld").value,tlt=+$("tlt").value,tlv=g("tlv"),tlp=g("tlp"),tlst=$("tlst").value,tldist=g("tldist"),tldry=g("tldry"),cpt=$("cpt").value,cpd=+$("cpd").value,cpw=g("cpw"),cpn=$("cpn").checked,cpu=$("cpu").checked,cpAct=cpt!=="any"||cpn||cpu,tlAct=tlo||tlv>0||tlp<100||tld<99||tlt>3||tlst!=="any"||tldist<20||tldry<3,
   tlOK=x=>{const t=x.tl;if(!t)return false;if(tlst!=="any"&&t.st!==tlst)return false;if(t.st==="brk"&&(t.bd>tld||t.bv<tlv))return false;if(t.st==="pre"&&(t.dist>tldist||t.dry>tldry))return false;return t.dp<=tlp&&t.t>=tlt},
+  cpOK=x=>{const p=x.cp;if(cpt!=="any"&&(!p||p.t!==cpt||p.age>cpd||p.wk<cpw))return false;if(cpn&&(!p||!p.ns))return false;return !cpu||upOK(x)},
   pr={p1:g("p1"),p3:g("p3"),p6:g("p6"),p12:g("p12")},ks=KS.map(i=>$("k"+i).checked);
- $("vp").textContent=mp;$("vv").textContent=mv;$("va").textContent=ma;$("vm").textContent=mm;$("vf").textContent=fh>=100?"off":fh;$("vs").textContent=vs?vs+"x":"off";$("vr").textContent=rsm||"off";$("vtv").textContent=tlv||"off";$("vtp").textContent=tlp>=100?"off":tlp;$("vdi").textContent=tldist>=20?"off":tldist+"%";$("vdr").textContent=tldry>=3?"off":tldry;
- D.rows.forEach(x=>{x.av=avgV(x,vd);x.adr=adrN(x,ad);x.a20=adrN(x,20);x.bvk=x.tl&&x.tl.st==="brk"?x.tl.bv:null;x.tdk=x.tl&&x.tl.st==="pre"?-x.tl.dist:null});
+ $("vp").textContent=mp;$("vv").textContent=mv;$("va").textContent=ma;$("vm").textContent=mm;$("vf").textContent=fh>=100?"off":fh;$("vs").textContent=vs?vs+"x":"off";$("vr").textContent=rsm||"off";$("vtv").textContent=tlv||"off";$("vtp").textContent=tlp>=100?"off":tlp;$("vdi").textContent=tldist>=20?"off":tldist+"%";$("vdr").textContent=tldry>=3?"off":tldry;$("vcw").textContent=cpw;
+ if(cvd!==vd){D.rows.forEach(x=>x.av=avgV(x,vd));cvd=vd}
+ if(cad!==ad){D.rows.forEach(x=>x.adr=adrN(x,ad));cad=ad}
  const pOK=x=>["p1","p3","p6","p12"].every(c=>!pr[c]||(x[c]!=null&&x[c]>=pr[c]));
  const stackOK=x=>{const L=x.m.map(a=>a[a.length-1]),P=[[x.c,L[0]],[L[0],L[1]],[L[1],L[2]],[L[2],L[3]],[L[3],L[4]]];return P.every((p,j)=>!ks[j]||(p[0]!=null&&p[1]!=null&&p[0]>p[1]))};
- R=D.rows.filter(x=>x.c>mp&&x.av>mv*1000&&x.adr>ma&&(x.mc==null||x.mc>=mm)&&(fh>=100||(x.fh!=null&&-x.fh<=fh))&&(x.vr||0)>=vs&&(!rsm||(x.rs!=null&&x.rs>=rsm))&&pOK(x)&&stackOK(x)&&(!cur||(WL[cur]||[]).includes(x.s))&&(!ix||(D.idx[ix]||[]).includes(x.s))&&(!ff||!cur||(ff==="none"?flagOf(x.s)==null:flagOf(x.s)===+ff))&&(!tlAct||tlOK(x))&&(!tlu||upOK(x))).sort((a,b)=>(b[k]??-1e9)-(a[k]??-1e9));
+ const curSet=new Set(cur&&WL[cur]?WL[cur]:[]),ixSet=new Set(ix&&D.idx[ix]?D.idx[ix]:[]);
+ R=D.rows.filter(x=>x.c>mp&&x.av>mv*1000&&x.adr>ma&&(x.mc==null||x.mc>=mm)&&(fh>=100||(x.fh!=null&&-x.fh<=fh))&&(x.vr||0)>=vs&&(!rsm||(x.rs!=null&&x.rs>=rsm))&&pOK(x)&&stackOK(x)&&(!cur||curSet.has(x.s))&&(!ix||ixSet.has(x.s))&&(!ff||!cur||(ff==="none"?flagOf(x.s)==null:flagOf(x.s)===+ff))&&(!tlAct||tlOK(x))&&(!tlu||upOK(x))&&(!cpAct||cpOK(x))).sort((a,b)=>(b[k]??-1e9)-(a[k]??-1e9));
  $("cnt").textContent=R.length+" stocks match";
  $("vt").textContent=view==="c"?"▦ Charts":"☰ List";
  $("twrap").style.display=view==="l"?"":"none";$("gr").style.display=view==="c"?"grid":"none";
  $("tb").innerHTML=view==="l"?"<tr><th>Symbol</th><th>Close</th><th>Chg%</th><th>ADR%</th><th>AvgVol</th><th>Vol x</th><th>RS</th><th>52W hi%</th><th>1M%</th><th>3M%</th><th>6M%</th><th>12M%</th><th>MktCap(B)</th></tr>"+R.map((x,i)=>`<tr onclick="openM(${i})"><td>${star(x.s)} <b>${x.s}</b></td><td>${f(x.c)}</td><td class="${cl(x.ch)}">${f(x.ch)}</td><td>${f(x.adr)}</td><td>${kv(x.av)}</td><td>${f(x.vr,1)}</td><td>${x.rs??"-"}</td><td>${f(x.fh,1)}</td><td class="${cl(x.p1)}">${f(x.p1,1)}</td><td class="${cl(x.p3)}">${f(x.p3,1)}</td><td class="${cl(x.p6)}">${f(x.p6,1)}</td><td class="${cl(x.p12)}">${f(x.p12,1)}</td><td>${f(x.mc,1)}</td></tr>`).join(""):"";
- if(view==="c"){const gr=$("gr");gr.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;
-  const W=Math.max(120,Math.floor(((gr.clientWidth||340)-10*(cols-1))/cols)-14);
-  const avail=($("res").clientHeight||560)-16;
-  const T=rows?Math.max(80,Math.floor((avail-10*(rows-1))/rows)-(cols>1?40:46)):240;
-  gr.innerHTML=R.map((x,i)=>card(x,i,W,T)).join("")}
- else $("gr").innerHTML="";
+ paintCards();
  $("tv").value=R.map(x=>"NSE:"+x.s.replace(/[&-]/g,"_")).join(",");
  if(smOpen())scrUI();
  scbUI()}
@@ -282,13 +300,16 @@ function cp(){const t=$("tv");t.select();try{navigator.clipboard.writeText(t.val
 ffUI();ixUI();["p1","p3","p6","p12"].forEach(i=>$(i).innerHTML=PO);
 gridUI();wlUI();seg();scbUI();
 apply(DEF);
-["mp","mm","mv","ma","fh","vsl","rs"].forEach(i=>$(i).oninput=()=>chg());
+["mp","mm","mv","ma","fh","vsl","rs","tlv","tlp","tldist","tldry"].forEach(i=>{$(i).oninput=later;$(i).onchange=()=>chg()});
 ["so","vd","ad","p1","p3","p6","p12"].forEach(i=>$(i).onchange=()=>chg());
-KS.forEach(i=>$("k"+i).onchange=()=>chg());["tlv","tlp","tldist","tldry"].forEach(i=>$(i).oninput=()=>chg());["tlo","tlu","tld","tlt","tlst"].forEach(i=>$(i).onchange=()=>chg());
+KS.forEach(i=>$("k"+i).onchange=()=>chg());["tlo","tlu","tld","tlt","tlst"].forEach(i=>$(i).onchange=()=>chg());["cpt","cpd","cpn","cpu"].forEach(i=>$(i).onchange=()=>chg());$("cpw").oninput=later;$("cpw").onchange=()=>chg();
 $("fl").ontoggle=()=>render();
 document.addEventListener("click",e=>{if(smOpen()&&!(e.target.closest&&e.target.closest(".scrwrap")))closeMenu()});
 addEventListener("resize",()=>{clearTimeout(tm);tm=setTimeout(()=>render(),200)});
 if(CS&&SC[CS])apply(SC[CS].v);
+D.rows.forEach(x=>{x.a20=adrN(x,20);x.bvk=x.tl&&x.tl.st==="brk"?x.tl.bv:null;x.tdk=x.tl&&x.tl.st==="pre"?-x.tl.dist:null});
+$("res").onscroll=()=>{const el=$("res");if(el.scrollTop+el.clientHeight>el.scrollHeight-500)growCards()};
+addEventListener("pagehide",sv);
 render();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script></body></html>"""
@@ -389,6 +410,34 @@ def trendline_setup(high, low, close, vol, k=4, back=5, tol=0.01, min_touch=3, m
     return best
 
 
+def candle_pattern(o, h, l, c, s20, s50, back=3, min_wick=0.3, opp_max=0.3):
+    """Latest hammer / bullish pin (bull) or shooting star / bearish pin (bear) in the last `back` bars.
+    The long wick must be at least 2x the body and the opposite wick must be small.
+    Returns a dict or None. `ns` says whether the candle's low touched SMA20 or SMA50."""
+    n = len(h)
+    for age in range(min(back, n)):
+        i = n - 1 - age
+        rng = h[i] - l[i]
+        if not rng > 0:
+            continue
+        body = abs(c[i] - o[i])
+        up = h[i] - max(o[i], c[i])
+        lo = min(o[i], c[i]) - l[i]
+        if lo >= min_wick * rng and lo >= 2 * body and up <= opp_max * rng:
+            t, wk = "bull", lo / rng
+        elif up >= min_wick * rng and up >= 2 * body and lo <= opp_max * rng:
+            t, wk = "bear", up / rng
+        else:
+            continue
+        ns = None
+        for m_, name in ((s20[i], "20"), (s50[i], "50")):
+            if not np.isnan(m_) and l[i] <= m_ * 1.01 and c[i] >= m_ * 0.99:
+                ns = name
+                break
+        return dict(age=age, t=t, wk=round(float(wk) * 100, 1), ns=ns)
+    return None
+
+
 def build_page(path="screener.html", log=print):
     prices = scanner.load_prices()
     m = scanner.compute_all(prices)
@@ -412,13 +461,17 @@ def build_page(path="screener.html", log=print):
         sm = [[r(v) for v in g["Close"].rolling(n).mean().tail(VIEW)] for n in scanner.SMA_LENGTHS]
         H, Lw, Cw, Vw = (t[c].to_numpy(dtype=float) for c in ("High", "Low", "Close", "Volume"))
         tl = trendline_setup(H, Lw, Cw, Vw)
+        Ow = t["Open"].to_numpy(dtype=float)
+        s20 = g["Close"].rolling(20).mean().tail(VIEW).to_numpy(dtype=float)
+        s50 = g["Close"].rolling(50).mean().tail(VIEW).to_numpy(dtype=float)
+        cp = candle_pattern(Ow, H, Lw, Cw, s20, s50)
         mc = caps.get(x["Symbol"])
         rows.append(dict(
             s=x["Symbol"], c=r(x["Close"]), ch=r(x["Chg%"]), adr=r(x["ADR%"]), v=int(x["AvgVol30"]),
             mc=None if not mc else r(mc / 1e9, 1), p1=r(x["Perf1M%"], 1), p3=r(x["Perf3M%"], 1),
             p6=r(x["Perf6M%"], 1), p12=r(x["Perf12M%"], 1), fh=r(x["FromHigh%"], 1),
             vr=r(x["VolRatio"]), rs=r(x["RS"], 0),
-            d=t[["Open", "High", "Low", "Close", "Volume"]].round(2).values.tolist(), m=sm, tl=tl))
+            d=t[["Open", "High", "Low", "Close", "Volume"]].round(2).values.tolist(), m=sm, tl=tl, cp=cp))
     present = {x["s"] for x in rows}
     idx_out = {n: [s for s in lst if s in present] for n, lst in idx.items()}
     idx_out = {n: lst for n, lst in idx_out.items() if lst}
