@@ -154,7 +154,7 @@ textarea{width:100%;box-sizing:border-box;height:60px;margin-top:8px}
   <label><select id="cpt"><option value="any">any</option><option value="bull">hammer / bullish pin</option><option value="bear">shooting star / bearish pin</option></select></label>
   <label>within <select id="cpd"><option value="0">today</option><option value="1">2 days</option><option value="2">3 days</option></select></label>
   <label>min wick <b id="vcw"></b><input id="cpw" type="range" min="30" max="80" step="5" value="30" style="width:90px"></label>
-  <label><input type="checkbox" id="cpn">at SMA20/50</label>
+  <label><input type="checkbox" id="cpn">at SMA10/20/50</label>
   <label><input type="checkbox" id="cpu">uptrend</label>
  </div></details>
  <div class="bar2">
@@ -410,10 +410,10 @@ def trendline_setup(high, low, close, vol, k=4, back=5, tol=0.01, min_touch=3, m
     return best
 
 
-def candle_pattern(o, h, l, c, s20, s50, back=3, min_wick=0.3, opp_max=0.3):
+def candle_pattern(o, h, l, c, s10, s20, s50, back=3, min_wick=0.3, opp_max=0.3):
     """Latest hammer / bullish pin (bull) or shooting star / bearish pin (bear) in the last `back` bars.
     The long wick must be at least 2x the body and the opposite wick must be small.
-    Returns a dict or None. `ns` says whether the candle's low touched SMA20 or SMA50."""
+    Returns a dict or None. `ns` says which SMA (10, 20 or 50) the candle's low touched."""
     n = len(h)
     for age in range(min(back, n)):
         i = n - 1 - age
@@ -430,7 +430,7 @@ def candle_pattern(o, h, l, c, s20, s50, back=3, min_wick=0.3, opp_max=0.3):
         else:
             continue
         ns = None
-        for m_, name in ((s20[i], "20"), (s50[i], "50")):
+        for m_, name in ((s10[i], "10"), (s20[i], "20"), (s50[i], "50")):
             if not np.isnan(m_) and l[i] <= m_ * 1.01 and c[i] >= m_ * 0.99:
                 ns = name
                 break
@@ -462,9 +462,10 @@ def build_page(path="screener.html", log=print):
         H, Lw, Cw, Vw = (t[c].to_numpy(dtype=float) for c in ("High", "Low", "Close", "Volume"))
         tl = trendline_setup(H, Lw, Cw, Vw)
         Ow = t["Open"].to_numpy(dtype=float)
+        s10 = g["Close"].rolling(10).mean().tail(VIEW).to_numpy(dtype=float)
         s20 = g["Close"].rolling(20).mean().tail(VIEW).to_numpy(dtype=float)
         s50 = g["Close"].rolling(50).mean().tail(VIEW).to_numpy(dtype=float)
-        cp = candle_pattern(Ow, H, Lw, Cw, s20, s50)
+        cp = candle_pattern(Ow, H, Lw, Cw, s10, s20, s50)
         mc = caps.get(x["Symbol"])
         rows.append(dict(
             s=x["Symbol"], c=r(x["Close"]), ch=r(x["Chg%"]), adr=r(x["ADR%"]), v=int(x["AvgVol30"]),
