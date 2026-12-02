@@ -89,6 +89,25 @@ th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--bd)}th:firs
 .ch{display:flex;justify-content:space-between;align-items:center;padding:0 3px;gap:6px}
 .sub{font-size:11px;color:var(--mut);padding:1px 3px 0}.sub b{color:var(--fg)}
 .adr{font-size:11px;color:var(--mut);margin-left:6px}.adr b{color:var(--fg)}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.fbtn{min-height:46px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--fg);padding:5px 8px;text-align:left;display:flex;flex-direction:column;justify-content:center;font-size:12px;overflow:hidden}
+.fbtn span{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fbtn b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fbtn.on{border-color:var(--up)}
+.fg{display:flex;flex-direction:column;gap:8px}
+.fg select,.fg input{width:100%;padding:10px;font-size:16px;box-sizing:border-box}
+.fg label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+.pop{position:fixed;left:0;right:0;bottom:0;max-height:72dvh;overflow:auto;background:var(--bg);border-top-left-radius:14px;border-top-right-radius:14px;box-shadow:0 -8px 24px rgba(0,0,0,.35);padding:10px 12px calc(14px + env(safe-area-inset-bottom));z-index:30}
+.pop-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:15px}
+.fpx{position:fixed;z-index:40;width:250px;max-width:calc(100vw - 16px);background:var(--bg);border:1px solid var(--bd);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.4);padding:8px 0;font-size:14px}
+.fpx-h{padding:4px 12px 6px;color:var(--mut);font-size:13px}
+.dots{display:flex;gap:10px;padding:6px 12px 8px;flex-wrap:wrap}
+.dot{width:22px;height:22px;border-radius:50%;cursor:pointer;border:2px solid transparent;box-sizing:border-box}
+.dot.sel{border-color:var(--fg)}
+.fpx-i{padding:9px 12px;cursor:pointer}
+.fpx-i:hover,.fpx-l:hover{background:var(--card)}
+.fpx-l{padding:7px 12px 7px 16px;font-size:13px;cursor:pointer}
+.fpx-sep{height:1px;background:var(--bd);margin:4px 0}
 .ax{fill:var(--mut);font-size:9px}
 textarea{width:100%;box-sizing:border-box;height:60px;margin-top:8px}
 .md{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9;overflow:auto;padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom)}
@@ -118,51 +137,12 @@ textarea{width:100%;box-sizing:border-box;height:60px;margin-top:8px}
    </div>
   </div>
  </div>
- <details id="fl"><summary>Filters</summary><div class="ctl">
-  <label>Min price <b id="vp"></b><input id="mp" type="range" min="0" max="500" step="5" value="20"></label>
-  <label>Min mkt cap (B INR) <b id="vm"></b><input id="mm" type="range" min="0" max="500" step="5" value="10"></label>
-  <label>Min avg volume (K) <b id="vv"></b><span class="r2"><select id="vd"><option value="1">1D</option><option value="10">10D</option><option value="20">20D</option><option value="30" selected>30D</option><option value="60">60D</option></select><input id="mv" type="range" min="0" max="2000" step="50" value="100"></span></label>
-  <label>Min ADR % <b id="va"></b><span class="r2"><select id="ad"><option value="5">5D</option><option value="20" selected>20D</option></select><input id="ma" type="range" min="0" max="10" step=".5" value="3"></span></label>
-  <label>Within % of 52W high <b id="vf"></b><input id="fh" type="range" min="5" max="100" step="5" value="100"></label>
-  <label>Min volume spike (x avg) <b id="vs"></b><input id="vsl" type="range" min="0" max="5" step=".5" value="0"></label>
-  <label>Min RS rating (1-99) <b id="vr"></b><input id="rs" type="range" min="0" max="99" step="1" value="0"></label>
-  <label>Min 1M perf<select id="p1"></select></label>
-  <label>Min 3M perf<select id="p3"></select></label>
-  <label>Min 6M perf<select id="p6"></select></label>
-  <label>Min 12M perf<select id="p12"></select></label>
-  <label>Sort by<select id="so"><option value="p3">Perf 3M%</option><option value="p1">Perf 1M%</option><option value="p6">Perf 6M%</option><option value="p12">Perf 12M%</option><option value="rs">RS rating</option><option value="fh">Near 52W high</option><option value="vr">Volume spike</option><option value="adr">ADR%</option><option value="ch">Chg%</option><option value="bvk">Breakout volume</option><option value="tdk">Closest to trendline</option><option value="mc">Mkt cap</option></select></label>
- </div>
- <div class="sma"><b>SMA stack:</b>
-  <label><input type="checkbox" id="k0" checked>Close &gt; SMA10</label>
-  <label><input type="checkbox" id="k1" checked>SMA10 &gt; SMA20</label>
-  <label><input type="checkbox" id="k2" checked>SMA20 &gt; SMA50</label>
-  <label><input type="checkbox" id="k3" checked>SMA50 &gt; SMA150</label>
-  <label><input type="checkbox" id="k4" checked>SMA150 &gt; SMA200</label>
- </div>
- <div class="sma"><b>Trendline breakout:</b>
-  <label><input type="checkbox" id="tlo">Only setups</label>
-  <label>stage <select id="tlst"><option value="any">any</option><option value="pre">approaching</option><option value="brk">breakout</option></select></label>
-  <label>breakout <select id="tld"><option value="99">within 5d</option><option value="3">within 3d</option><option value="1">today/yest.</option><option value="0">today</option></select></label>
-  <label>max below line <b id="vdi"></b><input id="tldist" type="range" min="0" max="20" step=".5" value="20" style="width:90px"></label>
-  <label>max vol dry-up <b id="vdr"></b><input id="tldry" type="range" min="0" max="3" step=".1" value="3" style="width:90px"></label>
-  <label>min touches <select id="tlt"><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></label>
-  <label>min vol <b id="vtv"></b><input id="tlv" type="range" min="0" max="4" step=".1" value="0" style="width:90px"></label>
-  <label>max depth <b id="vtp"></b><input id="tlp" type="range" min="10" max="100" step="5" value="100" style="width:90px"></label>
-  <label><input type="checkbox" id="tlu">Uptrend (SMA50 &gt; SMA200)</label>
- </div>
- <div class="sma"><b>Candle:</b>
-  <label><select id="cpt"><option value="any">any</option><option value="bull">hammer / bullish pin</option><option value="bear">shooting star / bearish pin</option></select></label>
-  <label>within <select id="cpd"><option value="0">today</option><option value="1">2 days</option><option value="2">3 days</option></select></label>
-  <label>min wick <b id="vcw"></b><input id="cpw" type="range" min="30" max="80" step="5" value="30" style="width:90px"></label>
-  <label><input type="checkbox" id="cpn">at SMA10/20/50</label>
-  <label><input type="checkbox" id="cpu">uptrend</label>
- </div></details>
+ <details id="fl"><summary>Filters</summary><div class="fgrid"><button class="fbtn" id="fbtn_pc" onclick="fbtap('pc')"><span>Price (INR)</span><b id="fb_pc"></b></button><button class="fbtn" id="fbtn_mc" onclick="fbtap('mc')"><span>Mkt cap (B INR)</span><b id="fb_mc"></b></button><button class="fbtn" id="fbtn_vo" onclick="fbtap('vo')"><span>Avg volume (K)</span><b id="fb_vo"></b></button><button class="fbtn" id="fbtn_ad" onclick="fbtap('ad')"><span>ADR %</span><b id="fb_ad"></b></button><button class="fbtn" id="fbtn_hi" onclick="fbtap('hi')"><span>Within % of 52W high</span><b id="fb_hi"></b></button><button class="fbtn" id="fbtn_vs" onclick="fbtap('vs')"><span>Volume spike (x avg)</span><b id="fb_vs"></b></button><button class="fbtn" id="fbtn_rs" onclick="fbtap('rs')"><span>RS rating (1-99)</span><b id="fb_rs"></b></button><button class="fbtn" id="fbtn_p1" onclick="fbtap('p1')"><span>Perf 1M %</span><b id="fb_p1"></b></button><button class="fbtn" id="fbtn_p3" onclick="fbtap('p3')"><span>Perf 3M %</span><b id="fb_p3"></b></button><button class="fbtn" id="fbtn_p6" onclick="fbtap('p6')"><span>Perf 6M %</span><b id="fb_p6"></b></button><button class="fbtn" id="fbtn_p12" onclick="fbtap('p12')"><span>Perf 12M %</span><b id="fb_p12"></b></button><button class="fbtn" id="fbtn_so" onclick="fbtap('so')"><span>Sort by</span><b id="fb_so"></b></button><button class="fbtn" id="fbtn_ff" onclick="fbtap('ff')"><span>Flags</span><b id="fb_ff"></b></button><button class="fbtn" id="fbtn_ix" onclick="fbtap('ix')"><span>Index</span><b id="fb_ix"></b></button><button class="fbtn" id="fbtn_tlst" onclick="fbtap('tlst')"><span>TL stage</span><b id="fb_tlst"></b></button><button class="fbtn" id="fbtn_tld" onclick="fbtap('tld')"><span>TL breakout within</span><b id="fb_tld"></b></button><button class="fbtn" id="fbtn_tlt" onclick="fbtap('tlt')"><span>TL min touches</span><b id="fb_tlt"></b></button><button class="fbtn" id="fbtn_tlv" onclick="fbtap('tlv')"><span>TL min breakout vol</span><b id="fb_tlv"></b></button><button class="fbtn" id="fbtn_tlp" onclick="fbtap('tlp')"><span>TL max base depth %</span><b id="fb_tlp"></b></button><button class="fbtn" id="fbtn_tldist" onclick="fbtap('tldist')"><span>TL max below line %</span><b id="fb_tldist"></b></button><button class="fbtn" id="fbtn_tldry" onclick="fbtap('tldry')"><span>TL max vol dry-up</span><b id="fb_tldry"></b></button><button class="fbtn" id="fbtn_tlo" onclick="fbtap('tlo')"><span>TL setups only</span><b id="fb_tlo"></b></button><button class="fbtn" id="fbtn_tlu" onclick="fbtap('tlu')"><span>TL uptrend (SMA50 > SMA200)</span><b id="fb_tlu"></b></button><button class="fbtn" id="fbtn_cpt" onclick="fbtap('cpt')"><span>Candle type</span><b id="fb_cpt"></b></button><button class="fbtn" id="fbtn_cpd" onclick="fbtap('cpd')"><span>Candle within</span><b id="fb_cpd"></b></button><button class="fbtn" id="fbtn_cpw" onclick="fbtap('cpw')"><span>Candle min wick %</span><b id="fb_cpw"></b></button><button class="fbtn" id="fbtn_cpn" onclick="fbtap('cpn')"><span>Candle at SMA10/20/50</span><b id="fb_cpn"></b></button><button class="fbtn" id="fbtn_cpu" onclick="fbtap('cpu')"><span>Candle uptrend</span><b id="fb_cpu"></b></button><button class="fbtn" id="fbtn_stk0" onclick="fbtap('stk0')"><span>SMA stack 1</span><b id="fb_stk0"></b></button><button class="fbtn" id="fbtn_stk1" onclick="fbtap('stk1')"><span>SMA stack 2</span><b id="fb_stk1"></b></button><button class="fbtn" id="fbtn_stk2" onclick="fbtap('stk2')"><span>SMA stack 3</span><b id="fb_stk2"></b></button><button class="fbtn" id="fbtn_stk3" onclick="fbtap('stk3')"><span>SMA stack 4</span><b id="fb_stk3"></b></button><button class="fbtn" id="fbtn_stk4" onclick="fbtap('stk4')"><span>SMA stack 5</span><b id="fb_stk4"></b></button></div></details>
+<div id="fstore" hidden><div class="fg" data-id="pc" data-k="num" data-t="Price (INR)"><select id="c_pc"><option value="off">Off</option><option value="above" selected>Above</option><option value="below">Below</option><option value="between">Between</option><option value="outside">Outside</option><option value="equal">Equal</option></select><label>Value<input type="number" id="a_pc" value="20" step="any"></label><label>To (between / outside)<input type="number" id="b_pc" value="0" step="any"></label></div><div class="fg" data-id="mc" data-k="num" data-t="Mkt cap (B INR)"><select id="c_mc"><option value="off">Off</option><option value="above" selected>Above</option><option value="below">Below</option><option value="between">Between</option><option value="outside">Outside</option><option value="equal">Equal</option></select><label>Value<input type="number" id="a_mc" value="10" step="any"></label><label>To (between / outside)<input type="number" id="b_mc" value="0" step="any"></label></div><div class="fg" data-id="vo" data-k="num" data-t="Avg volume (K)"><select id="c_vo"><option value="off">Off</option><option value="above" selected>Above</option><option value="below">Below</option><option value="between">Between</option><option value="outside">Outside</option><option value="equal">Equal</option></select><select id="d_vo"><option value="1">1D</option><option value="10">10D</option><option value="20">20D</option><option value="30" selected>30D</option><option value="60">60D</option></select><label>Value<input type="number" id="a_vo" value="100" step="any"></label><label>To (between / outside)<input type="number" id="b_vo" value="0" step="any"></label></div><div class="fg" data-id="ad" data-k="num" data-t="ADR %"><select id="c_ad"><option value="off">Off</option><option value="above" selected>Above</option><option value="below">Below</option><option value="between">Between</option><option value="outside">Outside</option><option value="equal">Equal</option></select><select id="d_ad"><option value="5">5D</option><option value="20" selected>20D</option></select><label>Value<input type="number" id="a_ad" value="3" step="any"></label><label>To (between / outside)<input type="number" id="b_ad" value="0" step="any"></label></div><div class="fg" data-id="hi" data-k="num" data-t="Within % of 52W high"><select id="c_hi"><option value="off" selected>Off</option><option value="above">Above</option><option value="below">Below</option><option value="between">Between</option><option value="outside">Outside</option><option value="equal">Equal</option></select><label>Value<input type="number" id="a_hi" value="100" step="any"></label><label>To (between / outside)<input type="number" id="b_hi" value="0" step="any"></label></div><div class="fg" data-id="vs" data-k="num" data-t="Volume spike (x avg)"><select id="c_vs"><option value="off" selected>Off</option><option value="above">Above</option><option value="below">Below</option><option value="between">Between</option><option value="outside">Outside</option><option value="equal">Equal</option></select><label>Value<input type="number" id="a_vs" value="0" step="any"></label><label>To (between / outside)<input type="number" id="b_vs" value="0" step="any"></label></div><div class="fg" data-id="rs" data-k="num" data-t="RS rating (1-99)"><select id="c_rs"><option value="off" selected>Off</option><option value="above">Above</option><option value="below">Below</option><option value="between">Between</option><option value="outside">Outside</option><option value="equal">Equal</option></select><label>Value<input type="number" id="a_rs" value="0" step="any"></label><label>To (between / outside)<input type="number" id="b_rs" value="0" step="any"></label></div><div class="fg" data-id="p1" data-k="num" data-t="Perf 1M %"><select id="c_p1"><option value="off" selected>Off</option><option value="above">Above</option><option value="below">Below</option><option value="between">Between</option><option value="outside">Outside</option><option value="equal">Equal</option></select><label>Value<input type="number" id="a_p1" value="0" step="any"></label><label>To (between / outside)<input type="number" id="b_p1" value="0" step="any"></label></div><div class="fg" data-id="p3" data-k="num" data-t="Perf 3M %"><select id="c_p3"><option value="off" selected>Off</option><option value="above">Above</option><option value="below">Below</option><option value="between">Between</option><option value="outside">Outside</option><option value="equal">Equal</option></select><label>Value<input type="number" id="a_p3" value="0" step="any"></label><label>To (between / outside)<input type="number" id="b_p3" value="0" step="any"></label></div><div class="fg" data-id="p6" data-k="num" data-t="Perf 6M %"><select id="c_p6"><option value="off" selected>Off</option><option value="above">Above</option><option value="below">Below</option><option value="between">Between</option><option value="outside">Outside</option><option value="equal">Equal</option></select><label>Value<input type="number" id="a_p6" value="0" step="any"></label><label>To (between / outside)<input type="number" id="b_p6" value="0" step="any"></label></div><div class="fg" data-id="p12" data-k="num" data-t="Perf 12M %"><select id="c_p12"><option value="off" selected>Off</option><option value="above">Above</option><option value="below">Below</option><option value="between">Between</option><option value="outside">Outside</option><option value="equal">Equal</option></select><label>Value<input type="number" id="a_p12" value="0" step="any"></label><label>To (between / outside)<input type="number" id="b_p12" value="0" step="any"></label></div><div class="fg" data-id="so" data-k="sel" data-t="Sort by"><select id="so"><option value="p3" selected>Perf 3M%</option><option value="p1">Perf 1M%</option><option value="p6">Perf 6M%</option><option value="p12">Perf 12M%</option><option value="rs">RS rating</option><option value="fh">Near 52W high</option><option value="vr">Volume spike</option><option value="adr">ADR%</option><option value="ch">Chg%</option><option value="bvk">Breakout volume</option><option value="tdk">Closest to trendline</option><option value="mc">Mkt cap</option></select></div><div class="fg" data-id="ff" data-k="sel" data-t="Flags"><select id="ff"><option value="" selected>All flags</option><option value="none">No flag</option><option value="0">🔴 Red</option><option value="1">🔵 Blue</option><option value="2">🟢 Green</option><option value="3">🟡 Yellow</option><option value="4">🟣 Purple</option><option value="5">🩵 Cyan</option><option value="6">🩷 Pink</option></select></div><div class="fg" data-id="ix" data-k="sel" data-t="Index"><select id="ix"><option value="" selected>All indices</option></select></div><div class="fg" data-id="tlst" data-k="sel" data-t="TL stage"><select id="tlst"><option value="any" selected>any</option><option value="pre">approaching</option><option value="brk">breakout</option></select></div><div class="fg" data-id="tld" data-k="sel" data-t="TL breakout within"><select id="tld"><option value="99" selected>within 5d</option><option value="3">within 3d</option><option value="1">today/yest.</option><option value="0">today</option></select></div><div class="fg" data-id="tlt" data-k="sel" data-t="TL min touches"><select id="tlt"><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option></select></div><div class="fg" data-id="tlv" data-k="sld" data-t="TL min breakout vol"><input type="range" id="tlv" min="0" max="4" step=".1" value="0"></div><div class="fg" data-id="tlp" data-k="sld" data-t="TL max base depth %"><input type="range" id="tlp" min="10" max="100" step="5" value="100"></div><div class="fg" data-id="tldist" data-k="sld" data-t="TL max below line %"><input type="range" id="tldist" min="0" max="20" step=".5" value="20"></div><div class="fg" data-id="tldry" data-k="sld" data-t="TL max vol dry-up"><input type="range" id="tldry" min="0" max="3" step=".1" value="3"></div><div class="fg" data-id="tlo" data-k="chk" data-t="TL setups only"><input type="checkbox" id="tlo"></div><div class="fg" data-id="tlu" data-k="chk" data-t="TL uptrend (SMA50 > SMA200)"><input type="checkbox" id="tlu"></div><div class="fg" data-id="cpt" data-k="sel" data-t="Candle type"><select id="cpt"><option value="any" selected>any</option><option value="bull">hammer / bullish pin</option><option value="bear">shooting star / bearish pin</option></select></div><div class="fg" data-id="cpd" data-k="sel" data-t="Candle within"><select id="cpd"><option value="0">today</option><option value="1">2 days</option><option value="2" selected>3 days</option></select></div><div class="fg" data-id="cpw" data-k="sld" data-t="Candle min wick %"><input type="range" id="cpw" min="30" max="80" step="5" value="30"></div><div class="fg" data-id="cpn" data-k="chk" data-t="Candle at SMA10/20/50"><input type="checkbox" id="cpn"></div><div class="fg" data-id="cpu" data-k="chk" data-t="Candle uptrend"><input type="checkbox" id="cpu"></div><div class="fg" data-id="stk0" data-k="stk" data-t="SMA stack 1"><select id="stk0l"><option value="C" selected>Close</option><option value="10">SMA10</option><option value="20">SMA20</option><option value="50">SMA50</option><option value="150">SMA150</option><option value="200">SMA200</option></select><select id="stk0o"><option value=">" selected>&gt;</option><option value="<">&lt;</option><option value="=">=</option></select><select id="stk0r"><option value="C">Close</option><option value="10" selected>SMA10</option><option value="20">SMA20</option><option value="50">SMA50</option><option value="150">SMA150</option><option value="200">SMA200</option></select><label><input type="checkbox" id="stk0c" checked> enabled</label></div><div class="fg" data-id="stk1" data-k="stk" data-t="SMA stack 2"><select id="stk1l"><option value="C">Close</option><option value="10" selected>SMA10</option><option value="20">SMA20</option><option value="50">SMA50</option><option value="150">SMA150</option><option value="200">SMA200</option></select><select id="stk1o"><option value=">" selected>&gt;</option><option value="<">&lt;</option><option value="=">=</option></select><select id="stk1r"><option value="C">Close</option><option value="10">SMA10</option><option value="20" selected>SMA20</option><option value="50">SMA50</option><option value="150">SMA150</option><option value="200">SMA200</option></select><label><input type="checkbox" id="stk1c" checked> enabled</label></div><div class="fg" data-id="stk2" data-k="stk" data-t="SMA stack 3"><select id="stk2l"><option value="C">Close</option><option value="10">SMA10</option><option value="20" selected>SMA20</option><option value="50">SMA50</option><option value="150">SMA150</option><option value="200">SMA200</option></select><select id="stk2o"><option value=">" selected>&gt;</option><option value="<">&lt;</option><option value="=">=</option></select><select id="stk2r"><option value="C">Close</option><option value="10">SMA10</option><option value="20">SMA20</option><option value="50" selected>SMA50</option><option value="150">SMA150</option><option value="200">SMA200</option></select><label><input type="checkbox" id="stk2c" checked> enabled</label></div><div class="fg" data-id="stk3" data-k="stk" data-t="SMA stack 4"><select id="stk3l"><option value="C">Close</option><option value="10">SMA10</option><option value="20">SMA20</option><option value="50" selected>SMA50</option><option value="150">SMA150</option><option value="200">SMA200</option></select><select id="stk3o"><option value=">" selected>&gt;</option><option value="<">&lt;</option><option value="=">=</option></select><select id="stk3r"><option value="C">Close</option><option value="10">SMA10</option><option value="20">SMA20</option><option value="50">SMA50</option><option value="150" selected>SMA150</option><option value="200">SMA200</option></select><label><input type="checkbox" id="stk3c" checked> enabled</label></div><div class="fg" data-id="stk4" data-k="stk" data-t="SMA stack 5"><select id="stk4l"><option value="C">Close</option><option value="10">SMA10</option><option value="20">SMA20</option><option value="50">SMA50</option><option value="150" selected>SMA150</option><option value="200">SMA200</option></select><select id="stk4o"><option value=">" selected>&gt;</option><option value="<">&lt;</option><option value="=">=</option></select><select id="stk4r"><option value="C">Close</option><option value="10">SMA10</option><option value="20">SMA20</option><option value="50">SMA50</option><option value="150">SMA150</option><option value="200" selected>SMA200</option></select><label><input type="checkbox" id="stk4c" checked> enabled</label></div></div>
  <div class="bar2">
   <select id="wl" onchange="cur=this.value;render()"></select>
   <button class="tg" onclick="newWL()">+ List</button>
   <button class="tg" onclick="delWL()">Delete list</button>
-  <select id="ff" onchange="chg()"></select>
-  <select id="ix" onchange="chg()"></select>
   <button class="tg" onclick="resetBtn()">Reset filters</button>
  </div>
  <div class="bar3"><div class="seg" id="pb"></div><span class="mut" id="cnt"></span></div>
@@ -174,22 +154,26 @@ textarea{width:100%;box-sizing:border-box;height:60px;margin-top:8px}
 </div>
 </main>
 <div class="md" id="md" onclick="if(event.target===this)closeM()"><div class="mb"><div id="mh"></div><div class="seg" id="pm"></div><div id="ms"></div><button onclick="closeM()" style="width:100%;margin-top:8px">Close</button></div></div>
-<div class="md" id="fs" onclick="if(event.target===this)fsClose()"><div class="mb"><div id="fsh" style="font-size:16px;margin-bottom:8px"></div><div id="fsb" style="display:grid;gap:6px"></div><button onclick="fsClose()" style="width:100%;margin-top:10px">Close</button></div></div>
+<div id="fpx" class="fpx" style="display:none"><div class="fpx-h">Flag / Unflag <b id="fpxs"></b></div><div class="dots" id="fpxd"></div><div class="fpx-i" onclick="fpUnflagAll()">Unflag all symbols</div><div class="fpx-sep"></div><div class="fpx-i" onclick="fpWatch()">Add <b id="fpxw1"></b> to watchlist ›</div><div id="fpxl"></div><div class="fpx-i" id="fpxo">See overview ↗</div></div>
+<div class="pop" id="fpop" style="display:none"><div class="pop-h"><b id="fph"></b><button onclick="fclose()">Done</button></div><div id="fpb"></div></div>
+
 <script>
 const D=__DATA__,$=id=>document.getElementById(id),RT=document.documentElement,COL=["#f6c744","#ff8a3d","#4aa3ff","#b36bff","#8a8a8a"],PER={"1W":5,"1M":21,"3M":63,"6M":126,"YTD":0,"1Y":999},PO='<option value="0">off</option><option value="10">10%</option><option value="20">20%</option><option value="30">30%</option><option value="50">50%</option><option value="100">100%</option>',PRE="NSE indices (all)";
 const GI='<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="5.5" height="5.5" rx="1"/><rect x="10.5" y="2" width="5.5" height="5.5" rx="1"/><rect x="2" y="10.5" width="5.5" height="5.5" rx="1"/><rect x="10.5" y="10.5" width="5.5" height="5.5" rx="1"/></svg>';
-const FC=["#ff5a52","#ff9f40","#26c99a","#4aa3ff","#b36bff"],FN=["Red","Orange","Green","Blue","Purple"],FE=["🔴","🟠","🟢","🔵","🟣"];
-const NUM=["mp","mm","mv","vd","ma","ad","fh","vsl","rs","p1","p3","p6","p12","so","tld","tlt","tlv","tlp","tlo","tlu","tlst","tldist","tldry","cpt","cpd","cpw","cpn","cpu"],KS=[0,1,2,3,4],DEF={mp:"20",mm:"10",mv:"100",vd:"30",ma:"3",ad:"20",fh:"100",vsl:"0",rs:"0",p1:"0",p3:"0",p6:"0",p12:"0",so:"p3",ix:"",ff:"",tld:"99",tlt:"3",tlv:"0",tlp:"100",tlo:false,tlu:false,tlst:"any",tldist:"20",tldry:"3",cpt:"any",cpd:"2",cpw:"30",cpn:false,cpu:false,k0:true,k1:true,k2:true,k3:true,k4:true};
-let per="YTD",view="c",M=-1,cols=1,rows=4,cur="",WL={},SC={},FLG={},AS=false,CS="",tm,R=[],FS="",cardN=0,LW=300,LT=240,rafId=0,svT=0,cvd=null,cad=null;
+const FC=["#ff5a52", "#2f81f7", "#7bc67e", "#f6c744", "#b36bff", "#22d3ee", "#f48fb1"],FN=["Red", "Blue", "Green", "Yellow", "Purple", "Cyan", "Pink"],FE=["\ud83d\udd34", "\ud83d\udd35", "\ud83d\udfe2", "\ud83d\udfe1", "\ud83d\udfe3", "\ud83e\ude75", "\ud83e\ude77"];
+const NUM=["c_pc", "a_pc", "b_pc", "c_mc", "a_mc", "b_mc", "c_vo", "a_vo", "b_vo", "d_vo", "c_ad", "a_ad", "b_ad", "d_ad", "c_hi", "a_hi", "b_hi", "c_vs", "a_vs", "b_vs", "c_rs", "a_rs", "b_rs", "c_p1", "a_p1", "b_p1", "c_p3", "a_p3", "b_p3", "c_p6", "a_p6", "b_p6", "c_p12", "a_p12", "b_p12", "so", "ff", "ix", "tlst", "tld", "tlt", "tlv", "tlp", "tldist", "tldry", "cpt", "cpd", "cpw", "stk0l", "stk0o", "stk0r", "stk1l", "stk1o", "stk1r", "stk2l", "stk2o", "stk2r", "stk3l", "stk3o", "stk3r", "stk4l", "stk4o", "stk4r"],CHK=["tlo", "tlu", "cpn", "cpu", "stk0c", "stk1c", "stk2c", "stk3c", "stk4c"],DEF={"c_pc": "above", "a_pc": "20", "b_pc": "0", "c_mc": "above", "a_mc": "10", "b_mc": "0", "c_vo": "above", "a_vo": "100", "b_vo": "0", "d_vo": "30", "c_ad": "above", "a_ad": "3", "b_ad": "0", "d_ad": "20", "c_hi": "off", "a_hi": "100", "b_hi": "0", "c_vs": "off", "a_vs": "0", "b_vs": "0", "c_rs": "off", "a_rs": "0", "b_rs": "0", "c_p1": "off", "a_p1": "0", "b_p1": "0", "c_p3": "off", "a_p3": "0", "b_p3": "0", "c_p6": "off", "a_p6": "0", "b_p6": "0", "c_p12": "off", "a_p12": "0", "b_p12": "0", "so": "p3", "ff": "", "ix": "", "tlst": "any", "tld": "99", "tlt": "3", "tlv": "0", "tlp": "100", "tldist": "20", "tldry": "3", "cpt": "any", "cpd": "2", "cpw": "30", "tlo": false, "tlu": false, "cpn": false, "cpu": false, "stk0l": "C", "stk0o": ">", "stk0r": "10", "stk0c": true, "stk1l": "10", "stk1o": ">", "stk1r": "20", "stk1c": true, "stk2l": "20", "stk2o": ">", "stk2r": "50", "stk2c": true, "stk3l": "50", "stk3o": ">", "stk3r": "150", "stk3c": true, "stk4l": "150", "stk4o": ">", "stk4r": "200", "stk4c": true};
+
+let per="YTD",view="c",M=-1,cols=1,rows=4,cur="",WL={},SC={},FLG={},FL={},AS=false,CS="",tm,R=[],FS="",cardN=0,LW=300,LT=240,rafId=0,svT=0,cvd=null,cad=null;
 const CB=12;  // charts drawn per batch; more are added as you scroll
-try{if(localStorage.theme)RT.dataset.theme=localStorage.theme;WL=JSON.parse(localStorage.wl||"{}");SC=JSON.parse(localStorage.scr||"{}");FLG=JSON.parse(localStorage.fl||"{}");AS=localStorage.as==="1";CS=localStorage.cs||"";const gg=JSON.parse(localStorage.grid||'{"c":1,"r":4}');cols=gg.c;rows=gg.r}catch(e){}
+try{if(localStorage.theme)RT.dataset.theme=localStorage.theme;WL=JSON.parse(localStorage.wl||"{}");SC=JSON.parse(localStorage.scr||"{}");FLG=JSON.parse(localStorage.fl||"{}");FL=JSON.parse(localStorage.fl2||"{}");AS=localStorage.as==="1";CS=localStorage.cs||"";const gg=JSON.parse(localStorage.grid||'{"c":1,"r":4}');cols=gg.c;rows=gg.r}catch(e){}
+for(const n in FLG)for(const s2 in FLG[n])if(FL[s2]==null)FL[s2]=FLG[n][s2];
 for(const k in SC)if(!SC[k].v)SC[k]={v:SC[k],fav:false,last:0};
 WL[PRE]=D.idxAll||[];
 const f=(v,d=2)=>v==null?"-":v.toFixed(d),cl=v=>v!=null&&v<0?"dn":"up",sg=v=>(v>=0?"+":"")+f(v),kv=v=>v>=1e6?f(v/1e6)+"M":f(v/1e3,0)+"K";
 const avgV=(x,n)=>{const a=x.d.slice(-n);return a.reduce((s,q)=>s+q[4],0)/a.length},adrN=(x,n)=>{const a=x.d.slice(-n);return(a.reduce((s,q)=>s+q[1]/q[2],0)/a.length-1)*100};
 const setC=(id,v)=>{const el=$(id);if(v===undefined)return;if(el.type==="checkbox")el.checked=!!v;else el.value=v};
 const clean=s=>(s||"").replace(/["'<>\\]/g,"").trim();
-const sv=()=>{try{localStorage.wl=JSON.stringify(WL);localStorage.scr=JSON.stringify(SC);localStorage.fl=JSON.stringify(FLG);localStorage.as=AS?"1":"0";localStorage.cs=CS;localStorage.grid=JSON.stringify({c:cols,r:rows})}catch(e){}};
+const sv=()=>{try{localStorage.wl=JSON.stringify(WL);localStorage.scr=JSON.stringify(SC);localStorage.fl2=JSON.stringify(FL);localStorage.as=AS?"1":"0";localStorage.cs=CS;localStorage.grid=JSON.stringify({c:cols,r:rows})}catch(e){}};
 function theme(){const d=RT.dataset.theme?RT.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches,n=d?"light":"dark";RT.dataset.theme=n;try{localStorage.theme=n}catch(e){}}
 function nDays(){if(per==="YTD"){const y=D.dates[D.dates.length-1].slice(0,4);return D.dates.filter(d=>d.slice(0,4)===y).length}return Math.min(PER[per],D.dates.length)}
 function chart(x,i,W,T){const Rr=W<200?28:44,PW=W-Rr,N=Math.max(2,nDays()),a=D.dates.length-N,sl=x.d.slice(a),dt=D.dates.slice(a),bw=PW/N,vh0=T*.17,PH=T-vh0-20,vb=T-14;
@@ -204,9 +188,9 @@ function chart(x,i,W,T){const Rr=W<200?28:44,PW=W-Rr,N=Math.max(2,nDays()),a=D.d
  else{let last="";dt.forEach((d,j)=>{const m=d.slice(0,7);if(m!==last){last=m;if(j>2)g+=`<text x="${(j+.5)*bw}" y="${T-2}" class="ax">${d.slice(5,7)}/${d.slice(2,4)}</text>`}})}
  const y=Y(x.c);return `<svg width="${W}" height="${T}" viewBox="0 0 ${W} ${T}"><clipPath id="c${i}t${T}"><rect width="${PW}" height="${PH}"/></clipPath>${g}<rect x="${PW+2}" y="${y-7}" width="${Rr-3}" height="14" rx="2" fill="${x.ch>=0?"var(--up)":"var(--dn)"}"/><text x="${PW+2+(Rr-3)/2}" y="${y+3}" text-anchor="middle" fill="#fff" font-size="9">${f(x.c,x.c<100?1:0)}</text></svg>`}
 const inCur=s=>!!(cur&&WL[cur]&&WL[cur].includes(s));
-const flagOf=s=>cur&&FLG[cur]?FLG[cur][s]:undefined;
+const flagOf=s=>FL[s];
 const flag=(col,fill,dim)=>`<svg width="14" height="16" viewBox="0 0 14 16" style="vertical-align:-2px;opacity:${dim?.35:1}"><path d="M1.5 1v14" stroke="${col}" stroke-width="1.6" stroke-linecap="round"/><path d="M1.5 1.5h10.5l-2.6 3.3 2.6 3.2H1.5z" fill="${fill?col:"none"}" stroke="${col}" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
-const star=s=>{const c=flagOf(s),inL=inCur(s);return `<span onclick="event.stopPropagation();fsOpen('${s}')" title="Flag" style="cursor:pointer;display:inline-flex;vertical-align:middle">${flag(c!=null?FC[c]:"#888",c!=null,!inL&&c==null)}</span>`};
+const star=s=>{const c=FL[s];return `<span onclick="fpOpen(event,'${s}')" title="Flag" style="cursor:pointer;display:inline-flex;vertical-align:middle">${flag(c!=null?FC[c]:"#888",c!=null,false)}</span>`};
 const tlTag=x=>!x.tl?"":x.tl.st==="pre"?`<span class="adr">▼ TL · <b>${f(x.tl.dist,1)}% below</b> · dry-up <b>${f(x.tl.dry,1)}x</b></span>`:`<span class="adr">▲ TL · <b>${x.tl.bd?x.tl.bd+"d ago":"today"}</b> · vol <b>${f(x.tl.bv,1)}x</b></span>`;
 const cpTag=x=>x.cp?`<span class="adr">${x.cp.t==="bull"?"🔨 Hammer":"☄ Shooting star"} · ${x.cp.age?x.cp.age+"d ago":"today"}</span>`:"";
 const card=(x,i,W,T)=>rows
@@ -220,22 +204,24 @@ function toggleView(){view=view==="c"?"l":"c";render()}
 function wlUI(){$("wl").innerHTML='<option value="">All stocks</option>'+Object.keys(WL).map(n=>`<option value="${n}" ${n===cur?"selected":""}>${n===PRE?"★ ":""}${n} (${WL[n].length})</option>`).join("")}
 function newWL(){const n=clean(prompt("Watchlist ka naam?"));if(!n||n===PRE||n in WL)return;WL[n]=[];FLG[n]={};cur=n;sv();wlUI();render()}
 function delWL(){if(!cur||cur===PRE)return;if(confirm("Delete "+cur+"?")){delete WL[cur];delete FLG[cur];cur="";sv();wlUI();render()}}
-function fsOpen(s){
- if(!cur){const names=Object.keys(WL).filter(n=>n!==PRE);if(names.length)cur=names[0];else{let k=1;while(("Watchlist "+k) in WL)k++;const n="Watchlist "+k;WL[n]=[];FLG[n]={};cur=n;sv()}wlUI()}
- FS=s;const c=flagOf(s),inL=inCur(s);
- $("fsh").innerHTML=`<b>${s}</b><select id="fsl" onchange="fsList(this.value)" style="width:100%;margin-top:8px;padding:10px">${Object.keys(WL).map(n=>`<option value="${n}" ${n===cur?"selected":""}>${n===PRE?"★ ":""}${n}</option>`).join("")}<option value="__new">+ Nayi list…</option></select>`;
- $("fsb").innerHTML=FE.map((e,i)=>`<button class="fb" onclick="fsSet(${i})">${e} ${FN[i]}${c===i?"  ✓":""}</button>`).join("")+`<button class="fb" onclick="fsSet(-1)">⚪ No flag${inL&&c==null?"  ✓":""}</button>`+(inL&&cur!==PRE?`<button class="fb" onclick="fsSet(-2)">✖ Remove from ${cur}</button>`:"");
- $("fs").style.display="block";document.body.style.overflow="hidden"}
-function fsList(v){if(v==="__new"){const n=clean(prompt("Nayi list ka naam?"));if(n&&!(n in WL)){WL[n]=[];FLG[n]={};cur=n;sv()}}else cur=v;wlUI();fsOpen(FS)}
-function fsSet(v){const s=FS;if(!cur)return;WL[cur]=WL[cur]||[];FLG[cur]=FLG[cur]||{};
- if(v===-2){WL[cur]=WL[cur].filter(x=>x!==s);delete FLG[cur][s]}
- else{if(!WL[cur].includes(s))WL[cur].push(s);if(v===-1)delete FLG[cur][s];else FLG[cur][s]=v}
- sv();fsClose();wlUI();render();if(M>=0)openM(M)}
-function fsClose(){$("fs").style.display="none";document.body.style.overflow=""}
+let FPS="",FG=null;
+function fpOpen(ev,s){ev.stopPropagation();FPS=s;const r=ev.currentTarget.getBoundingClientRect(),p=$("fpx"),H=300;
+ p.style.display="block";p.style.left=Math.max(8,Math.min(r.left,innerWidth-262))+"px";
+ p.style.top=(r.bottom+6+H>innerHeight?Math.max(8,r.top-H-6):r.bottom+6)+"px";
+ $("fpxs").textContent=s;$("fpxw1").textContent=s;$("fpxl").innerHTML="";
+ $("fpxo").onclick=()=>window.open("https://www.tradingview.com/chart/?symbol=NSE:"+FPS,"_blank");fpDots()}
+function fpDots(){$("fpxd").innerHTML=FC.map((c,i)=>`<span class="dot${FL[FPS]===i?" sel":""}" style="background:${c}" title="${FN[i]}" onclick="fpSet(${i})"></span>`).join("")}
+function fpSet(i){if(FL[FPS]===i)delete FL[FPS];else FL[FPS]=i;sv();closeFp();render()}
+function fpUnflagAll(){if(confirm("Sab stocks ka flag hatana hai?")){FL={};sv();closeFp();render()}}
+function fpBuildList(){$("fpxl").innerHTML=Object.keys(WL).map(n=>`<div class="fpx-l" onclick="fpMem('${n}')">${WL[n].includes(FPS)?"✓ ":"&nbsp;&nbsp;&nbsp;"}${n}${n===PRE?" ★":""}</div>`).join("")+`<div class="fpx-l" onclick="fpNew()">+ Nayi list…</div>`}
+function fpWatch(){if($("fpxl").innerHTML)$("fpxl").innerHTML="";else fpBuildList()}
+function fpMem(n){const l=WL[n]||(WL[n]=[]),i=l.indexOf(FPS);if(i<0)l.push(FPS);else l.splice(i,1);sv();fpBuildList();if(n===cur)render()}
+function fpNew(){const n=clean(prompt("Nayi list ka naam?"));if(!n||n in WL)return;WL[n]=[FPS];sv();wlUI();fpBuildList()}
+function closeFp(){$("fpx").style.display="none";FPS=""}
 function ffUI(){$("ff").innerHTML='<option value="">All flags</option><option value="none">No flag</option>'+FE.map((e,i)=>`<option value="${i}">${e} ${FN[i]}</option>`).join("")}
 function ixUI(){$("ix").innerHTML='<option value="">All indices</option>'+Object.keys(D.idx).map(n=>`<option value="${n}">${n} (${D.idx[n].length})</option>`).join("")}
-const snap=()=>{const o={};NUM.forEach(id=>o[id]=$(id).type==="checkbox"?$(id).checked:$(id).value);o.ix=$("ix").value;o.ff=$("ff").value;KS.forEach(i=>o["k"+i]=$("k"+i).checked);return o};
-const apply=o=>{NUM.forEach(id=>setC(id,o[id]));setC("ix",o.ix);setC("ff",o.ff);KS.forEach(i=>setC("k"+i,o["k"+i]))};
+const snap=()=>{const o={};NUM.forEach(id=>o[id]=$(id).value);CHK.forEach(id=>o[id]=$(id).checked);return o};
+const apply=o=>{NUM.forEach(id=>setC(id,o[id]));CHK.forEach(id=>setC(id,o[id]))};
 const smOpen=()=>!$("smenu").hidden;
 function scbUI(){$("scb").textContent=(CS||"Untitled screen")+(smOpen()?" ▴":" ▾")}
 function toggleScrMenu(e){e.stopPropagation();const m=$("smenu");m.hidden=!m.hidden;if(!m.hidden)scrUI();scbUI()}
@@ -254,8 +240,11 @@ function scrAct(a){
  closeMenu();render()}
 function loadScr(n){const o=SC[n];if(!o)return;apply(o.v);CS=n;o.last=Date.now();sv();closeMenu();render()}
 function favScr(n){SC[n].fav=!SC[n].fav;sv();scrUI()}
-function dlCsv(){const h=["Symbol","Close","Chg%","ADR20%","RS","VolX","FromHigh%","1M%","3M%","6M%","12M%","MktCapB"];
- const body=R.map(x=>[x.s,x.c,x.ch,x.a20,x.rs,x.vr,x.fh,x.p1,x.p3,x.p6,x.p12,x.mc].map(v=>v==null?"":v).join(","));
+function dlCsv(){const h=["Symbol","Close","Chg%","ADR20%","RS","VolX","FromHigh%","1M%","3M%","6M%","12M%","MktCapB","TL_Stage","TL_Touches","TL_BelowLine%","TL_DryUpX","BO_DaysAgo","BO_VolX","BO_Pct","Candle","Candle_WickPct","Candle_DaysAgo","Candle_SMA"];
+ const body=R.map(x=>{const t=x.tl,c=x.cp,pre=t&&t.st==="pre",brk=t&&t.st==="brk";
+  return [x.s,x.c,x.ch,x.a20,x.rs,x.vr,x.fh,x.p1,x.p3,x.p6,x.p12,x.mc,
+   t?(pre?"approaching":"breakout"):"",t?t.t:"",pre?t.dist:"",pre?t.dry:"",brk?t.bd:"",brk?t.bv:"",brk?t.bp:"",
+   c?(c.t==="bull"?"hammer":"shooting_star"):"",c?c.wk:"",c?c.age:"",c&&c.ns?"SMA"+c.ns:""].map(v=>v==null?"":(typeof v==="number"&&!Number.isInteger(v)?+v.toFixed(2):v)).join(",")});
  const blob=new Blob([[h.join(","),...body].join("\n")],{type:"text/csv"}),a=document.createElement("a");
  a.href=URL.createObjectURL(blob);a.download=(CS||"screener")+".csv";document.body.appendChild(a);a.click();a.remove();closeMenu()}
 function resetF(){Object.keys(DEF).forEach(id=>setC(id,DEF[id]));render()}
@@ -276,18 +265,42 @@ function openM(i){M=i;const x=R[i];$("mh").innerHTML=`<div class="ch"><span>${st
  $("md").style.display="block";document.body.style.overflow="hidden"}
 function closeM(){M=-1;$("md").style.display="none";document.body.style.overflow=""}
 const upOK=x=>{const s50=x.m[2][x.m[2].length-1],s200=x.m[4][x.m[4].length-1];return s50!=null&&s200!=null&&x.c>s50&&s50>s200};
+const NUMF=[["pc",x=>x.c],["mc",x=>x.mc],["vo",x=>x.av/1000],["ad",x=>x.adr],["hi",x=>x.fh==null?null:-x.fh],["vs",x=>x.vr],["rs",x=>x.rs],["p1",x=>x.p1],["p3",x=>x.p3],["p6",x=>x.p6],["p12",x=>x.p12]];
+const cmpF=(v,c,a,b)=>{if(v==null)return false;const lo=Math.min(a,b),hi=Math.max(a,b);switch(c){case"above":return v>=a;case"below":return v<=a;case"between":return v>=lo&&v<=hi;case"outside":return v<lo||v>hi;case"equal":return Math.abs(v-a)<=Math.max(Math.abs(a)*0.005,1e-9)}return true};
+const cmpOp=(a,op,b)=>{if(a==null||b==null)return false;if(op===">")return a>b;if(op==="<")return a<b;return Math.abs(a-b)<=0.005*Math.abs(b)};
+const IDXO={10:0,20:1,50:2,150:3,200:4};
+const OPV=(x,k)=>{if(k==="C")return x.c;const arr=x.m[IDXO[k]];return arr?arr[arr.length-1]:null};
+const NOP={above:"≥",below:"≤",between:"–",outside:"∉",equal:"="},OPL={C:"Close",10:"SMA10",20:"SMA20",50:"SMA50",150:"SMA150",200:"SMA200"};
+const selT=id=>{const el=$(id),o=el.options&&el.options[el.selectedIndex];return o?o.text:el.value};
+function fbtnUI(){
+ ["pc","mc","vo","ad","hi","vs","rs","p1","p3","p6","p12"].forEach(q=>{const c=$("c_"+q).value,a=$("a_"+q).value,b=$("b_"+q).value,dv=$("d_"+q)?$("d_"+q).value:"";
+  $("fb_"+q).textContent=c==="off"?"off":(dv?dv+"D ":"")+NOP[c]+" "+a+((c==="between"||c==="outside")?" – "+b:"")});
+ ["so","ff","ix","tlst","tld","tlt","cpt","cpd"].forEach(id=>{$("fb_"+id).textContent=selT(id)});
+ const off={tlv:v=>v<=0,tlp:v=>v>=100,tldist:v=>v>=20,tldry:v=>v>=3};
+ ["tlv","tlp","tldist","tldry","cpw"].forEach(id=>{const v=+$(id).value;$("fb_"+id).textContent=off[id]&&off[id](v)?"off":String(v)});
+ ["tlo","tlu","cpn","cpu"].forEach(id=>{const on=$(id).checked;$("fb_"+id).textContent=on?"on":"off";$("fbtn_"+id).className=on?"fbtn on":"fbtn"});
+ [0,1,2,3,4].forEach(i=>{const on=$("stk"+i+"c").checked;$("fb_stk"+i).textContent=OPL[$("stk"+i+"l").value]+" "+$("stk"+i+"o").value+" "+OPL[$("stk"+i+"r").value];$("fbtn_stk"+i).className=on?"fbtn on":"fbtn"});
+}
+function fbtap(g){const el=document.querySelector('#fstore .fg[data-id="'+g+'"]');if(!el)return;if(el.dataset.k==="chk"){const c=$(g);c.checked=!c.checked;chg();return}fopen(el)}
+function fopen(el){if(FG)fclose(true);FG=el;$("fpb").appendChild(el);$("fph").textContent=el.dataset.t;$("fpop").style.display="block";document.body.style.overflow="hidden"}
+function fclose(keep){if(FG){$("fstore").appendChild(FG);FG=null}$("fpop").style.display="none";document.body.style.overflow="";if(!keep)render()}
 function render(){
- const g=id=>+$(id).value,mp=g("mp"),mv=g("mv"),ma=g("ma"),mm=g("mm"),fh=g("fh"),vs=g("vsl"),rsm=g("rs"),vd=g("vd"),ad=g("ad"),k=$("so").value,ix=$("ix").value,ff=$("ff").value,tlo=$("tlo").checked,tlu=$("tlu").checked,tld=+$("tld").value,tlt=+$("tlt").value,tlv=g("tlv"),tlp=g("tlp"),tlst=$("tlst").value,tldist=g("tldist"),tldry=g("tldry"),cpt=$("cpt").value,cpd=+$("cpd").value,cpw=g("cpw"),cpn=$("cpn").checked,cpu=$("cpu").checked,cpAct=cpt!=="any"||cpn||cpu,tlAct=tlo||tlv>0||tlp<100||tld<99||tlt>3||tlst!=="any"||tldist<20||tldry<3,
-  tlOK=x=>{const t=x.tl;if(!t)return false;if(tlst!=="any"&&t.st!==tlst)return false;if(t.st==="brk"&&(t.bd>tld||t.bv<tlv))return false;if(t.st==="pre"&&(t.dist>tldist||t.dry>tldry))return false;return t.dp<=tlp&&t.t>=tlt},
-  cpOK=x=>{const p=x.cp;if(cpt!=="any"&&(!p||p.t!==cpt||p.age>cpd||p.wk<cpw))return false;if(cpn&&(!p||!p.ns))return false;return !cpu||upOK(x)},
-  pr={p1:g("p1"),p3:g("p3"),p6:g("p6"),p12:g("p12")},ks=KS.map(i=>$("k"+i).checked);
- $("vp").textContent=mp;$("vv").textContent=mv;$("va").textContent=ma;$("vm").textContent=mm;$("vf").textContent=fh>=100?"off":fh;$("vs").textContent=vs?vs+"x":"off";$("vr").textContent=rsm||"off";$("vtv").textContent=tlv||"off";$("vtp").textContent=tlp>=100?"off":tlp;$("vdi").textContent=tldist>=20?"off":tldist+"%";$("vdr").textContent=tldry>=3?"off":tldry;$("vcw").textContent=cpw;
+ const g=id=>+$(id).value,k=$("so").value,ix=$("ix").value,ff=$("ff").value,
+  tlo=$("tlo").checked,tlu=$("tlu").checked,tld=+$("tld").value,tlt=+$("tlt").value,tlv=g("tlv"),tlp=g("tlp"),tlst=$("tlst").value,tldist=g("tldist"),tldry=g("tldry"),
+  cpt=$("cpt").value,cpd=+$("cpd").value,cpw=g("cpw"),cpn=$("cpn").checked,cpu=$("cpu").checked,cpAct=cpt!=="any"||cpn||cpu,tlAct=tlo||tlv>0||tlp<100||tld<99||tlt>3||tlst!=="any"||tldist<20||tldry<3,
+  vd=+$("d_vo").value,ad=+$("d_ad").value;
+ const tlOK=x=>{const t=x.tl;if(!t)return false;if(tlst!=="any"&&t.st!==tlst)return false;if(t.st==="brk"&&(t.bd>tld||t.bv<tlv))return false;if(t.st==="pre"&&(t.dist>tldist||t.dry>tldry))return false;return t.dp<=tlp&&t.t>=tlt};
+ const cpOK=x=>{const p=x.cp;if(cpt!=="any"&&(!p||p.t!==cpt||p.age>cpd||p.wk<cpw))return false;if(cpn&&(!p||!p.ns))return false;return !cpu||upOK(x)};
+ const NF=NUMF.map(([id,get])=>({get,c:$("c_"+id).value,a:+$("a_"+id).value,b:+$("b_"+id).value}));
+ const numOK=x=>NF.every(q=>q.c==="off"||cmpF(q.get(x),q.c,q.a,q.b));
+ const stkR=[0,1,2,3,4].map(i=>({on:$("stk"+i+"c").checked,l:$("stk"+i+"l").value,o:$("stk"+i+"o").value,r:$("stk"+i+"r").value}));
+ const stackOK=x=>stkR.every(q=>!q.on||cmpOp(OPV(x,q.l),q.o,OPV(x,q.r)));
+ const ffOK=x=>ff==="none"?FL[x.s]==null:FL[x.s]===+ff;
  if(cvd!==vd){D.rows.forEach(x=>x.av=avgV(x,vd));cvd=vd}
  if(cad!==ad){D.rows.forEach(x=>x.adr=adrN(x,ad));cad=ad}
- const pOK=x=>["p1","p3","p6","p12"].every(c=>!pr[c]||(x[c]!=null&&x[c]>=pr[c]));
- const stackOK=x=>{const L=x.m.map(a=>a[a.length-1]),P=[[x.c,L[0]],[L[0],L[1]],[L[1],L[2]],[L[2],L[3]],[L[3],L[4]]];return P.every((p,j)=>!ks[j]||(p[0]!=null&&p[1]!=null&&p[0]>p[1]))};
+ fbtnUI();
  const curSet=new Set(cur&&WL[cur]?WL[cur]:[]),ixSet=new Set(ix&&D.idx[ix]?D.idx[ix]:[]);
- R=D.rows.filter(x=>x.c>mp&&x.av>mv*1000&&x.adr>ma&&(x.mc==null||x.mc>=mm)&&(fh>=100||(x.fh!=null&&-x.fh<=fh))&&(x.vr||0)>=vs&&(!rsm||(x.rs!=null&&x.rs>=rsm))&&pOK(x)&&stackOK(x)&&(!cur||curSet.has(x.s))&&(!ix||ixSet.has(x.s))&&(!ff||!cur||(ff==="none"?flagOf(x.s)==null:flagOf(x.s)===+ff))&&(!tlAct||tlOK(x))&&(!tlu||upOK(x))&&(!cpAct||cpOK(x))).sort((a,b)=>(b[k]??-1e9)-(a[k]??-1e9));
+ R=D.rows.filter(x=>numOK(x)&&stackOK(x)&&(!cur||curSet.has(x.s))&&(!ix||ixSet.has(x.s))&&(!ff||ffOK(x))&&(!tlAct||tlOK(x))&&(!tlu||upOK(x))&&(!cpAct||cpOK(x))).sort((a,b)=>(b[k]??-1e9)-(a[k]??-1e9));
  $("cnt").textContent=R.length+" stocks match";
  $("vt").textContent=view==="c"?"▦ Charts":"☰ List";
  $("twrap").style.display=view==="l"?"":"none";$("gr").style.display=view==="c"?"grid":"none";
@@ -297,14 +310,13 @@ function render(){
  if(smOpen())scrUI();
  scbUI()}
 function cp(){const t=$("tv");t.select();try{navigator.clipboard.writeText(t.value)}catch(e){document.execCommand("copy")}}
-ffUI();ixUI();["p1","p3","p6","p12"].forEach(i=>$(i).innerHTML=PO);
+ffUI();ixUI();
 gridUI();wlUI();seg();scbUI();
 apply(DEF);
-["mp","mm","mv","ma","fh","vsl","rs","tlv","tlp","tldist","tldry"].forEach(i=>{$(i).oninput=later;$(i).onchange=()=>chg()});
-["so","vd","ad","p1","p3","p6","p12"].forEach(i=>$(i).onchange=()=>chg());
-KS.forEach(i=>$("k"+i).onchange=()=>chg());["tlo","tlu","tld","tlt","tlst"].forEach(i=>$(i).onchange=()=>chg());["cpt","cpd","cpn","cpu"].forEach(i=>$(i).onchange=()=>chg());$("cpw").oninput=later;$("cpw").onchange=()=>chg();
+document.querySelectorAll("#fstore input,#fstore select").forEach(el=>{el.onchange=()=>chg();if(el.type==="range"||el.type==="number")el.oninput=later});
 $("fl").ontoggle=()=>render();
 document.addEventListener("click",e=>{if(smOpen()&&!(e.target.closest&&e.target.closest(".scrwrap")))closeMenu()});
+document.addEventListener("click",e=>{if($("fpx").style.display==="block"&&!(e.target.closest&&e.target.closest("#fpx")))closeFp()});
 addEventListener("resize",()=>{clearTimeout(tm);tm=setTimeout(()=>render(),200)});
 if(CS&&SC[CS])apply(SC[CS].v);
 D.rows.forEach(x=>{x.a20=adrN(x,20);x.bvk=x.tl&&x.tl.st==="brk"?x.tl.bv:null;x.tdk=x.tl&&x.tl.st==="pre"?-x.tl.dist:null});
