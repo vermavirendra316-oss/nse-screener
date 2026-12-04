@@ -34,6 +34,9 @@ INDEX_BASES = ["https://www.niftyindices.com/IndexConstituent/",
                "https://archives.nseindia.com/content/indices/",
                "https://nsearchives.nseindia.com/content/indices/"]
 
+SECTORS = {}  # symbol -> NSE industry (macro sector), filled from the index constituent files
+SECTOR_FILES = ["ind_niftytotalmarket_list.csv", "ind_nifty500list.csv", "ind_niftymicrocap250_list.csv"]
+
 TEMPLATE = r"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
@@ -89,11 +92,12 @@ th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--bd)}th:firs
 .ch{display:flex;justify-content:space-between;align-items:center;padding:0 3px;gap:6px}
 .sub{font-size:11px;color:var(--mut);padding:1px 3px 0}.sub b{color:var(--fg)}
 .adr{font-size:11px;color:var(--mut);margin-left:6px}.adr b{color:var(--fg)}
-.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
-.fbtn{min-height:46px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--fg);padding:5px 8px;text-align:left;display:flex;flex-direction:column;justify-content:center;font-size:12px;overflow:hidden}
-.fbtn span{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fbtn b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fgrid{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.fbtn{min-height:34px;max-width:100%;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--fg);padding:6px 11px;font-size:13px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-family:inherit}
+.fbtn span{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+.fbtn b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px}
 .fbtn.on{border-color:var(--up)}
+#fl[open] .fgrid{max-height:52dvh;overflow-y:auto;overscroll-behavior:contain;padding:2px 2px 8px}
 .fg{display:flex;flex-direction:column;gap:8px}
 .fg select,.fg input{width:100%;padding:10px;font-size:16px;box-sizing:border-box}
 .fg label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
@@ -150,7 +154,8 @@ textarea{width:100%;box-sizing:border-box;height:60px;margin-top:8px}
 <div id="res">
  <div class="tw" id="twrap" style="display:none"><table id="tb"></table></div>
  <div id="gr" class="grid"></div>
- <details><summary>TradingView list</summary><button onclick="cp()" style="margin-top:8px">Copy list</button><textarea id="tv" readonly></textarea></details>
+ <details id="bt"><summary>Backtest history</summary><div id="btb" class="mut">Kholo to chart dikhega.</div></details>
+<details><summary>TradingView list</summary><button onclick="cp()" style="margin-top:8px">Copy list</button><textarea id="tv" readonly></textarea></details>
 </div>
 </main>
 <div class="md" id="md" onclick="if(event.target===this)closeM()"><div class="mb"><div id="mh"></div><div class="seg" id="pm"></div><div id="ms"></div><button onclick="closeM()" style="width:100%;margin-top:8px">Close</button></div></div>
@@ -284,6 +289,76 @@ function fbtnUI(){
 function fbtap(g){const el=document.querySelector('#fstore .fg[data-id="'+g+'"]');if(!el)return;if(el.dataset.k==="chk"){const c=$(g);c.checked=!c.checked;chg();return}fopen(el)}
 function fopen(el){if(FG)fclose(true);FG=el;$("fpb").appendChild(el);$("fph").textContent=el.dataset.t;$("fpop").style.display="block";document.body.style.overflow="hidden"}
 function fclose(keep){if(FG){$("fstore").appendChild(FG);FG=null}$("fpop").style.display="none";document.body.style.overflow="";if(!keep)render()}
+let BTP=63,BTD=-1,BTK="",BTS=null,BTX={},BTSECS=[];
+const SECC=["#5dc1f0","#f06292","#81d88a","#efab55","#7b84e0","#f25d7a","#e1cd55","#2a9d8f","#f4695f","#8fe3d8","#e91e7a","#3f9be8","#f48fb1","#d4e157","#26c6b0","#ff8a00","#cddc39","#00e64d","#5ec8f2","#f57ca0","#8ed98b","#f0ad5a","#8a8ae0","#f55d83"];
+const SHORT={"Fast Moving Consumer Goods":"FMCG","Information Technology":"I.T","Oil Gas & Consumable Fuels":"Oil & Gas","Automobile and Auto Components":"Auto","Media Entertainment & Publication":"Media","Financial Services":"Financials","Construction Materials":"Cement & Materials","Telecommunication":"Telecom"};
+const secOf=x=>x.sc&&x.sc!=="nan"?(SHORT[x.sc]||x.sc):"n/a";
+function btPre(x){if(x.bt)return x.bt;const d=x.d,n=d.length,cl=d.map(q=>q[3]),hh=d.map(q=>q[1]),ll=d.map(q=>q[2]),vo=d.map(q=>q[4]),op=d.map(q=>q[0]);
+ const pv=new Float64Array(n+1),pr=new Float64Array(n+1),mxh=[];let mx=-Infinity;
+ for(let i=0;i<n;i++){pv[i+1]=pv[i]+vo[i];pr[i+1]=pr[i]+hh[i]/ll[i];mx=Math.max(mx,hh[i]);mxh.push(mx)}
+ x.bt={n,cl,hh,ll,op,vo,pv,pr,mxh};return x.bt}
+const avT=(b,t,vd)=>t+1>=vd?(b.pv[t+1]-b.pv[t+1-vd])/vd:null;
+const adrT=(b,t,ad)=>t+1>=ad?((b.pr[t+1]-b.pr[t+1-ad])/ad-1)*100:null;
+const vrT=(b,t)=>t>=29?b.vo[t]/((b.pv[t+1]-b.pv[t-29])/30):null;
+const pT=(b,t,k)=>t>=k?(b.cl[t]/b.cl[t-k]-1)*100:null;
+function cdAt(b,t){const rng=b.hh[t]-b.ll[t];if(!(rng>0))return null;const o=b.op[t],c=b.cl[t],h=b.hh[t],l=b.ll[t];
+ const body=Math.abs(c-o),up=h-Math.max(o,c),lo=Math.min(o,c)-l;
+ if(lo>=0.3*rng&&lo>=2*body&&up<=0.3*rng)return{t:"bull",wk:lo/rng*100};
+ if(up>=0.3*rng&&up>=2*body&&lo<=0.3*rng)return{t:"bear",wk:up/rng*100};return null}
+function backtest(){
+ const bk=JSON.stringify([snap(),cur,$("ff").value?FL:null]);if(bk===BTK)return BTS;
+ const g=id=>+$(id).value,NFd=NUMF.map(([id,get])=>({get,c:$("c_"+id).value,a:+$("a_"+id).value,b:+$("b_"+id).value})),
+  stk=[0,1,2,3,4].map(i=>({on:$("stk"+i+"c").checked,l:$("stk"+i+"l").value,o:$("stk"+i+"o").value,r:$("stk"+i+"r").value})),
+  cpt=$("cpt").value,cpw=g("cpw"),cpn=$("cpn").checked,cpu=$("cpu").checked,tlu=$("tlu").checked,
+  vd=+$("d_vo").value,ad=+$("d_ad").value,ix=$("ix").value,ff=$("ff").value,
+  curSet=new Set(cur&&WL[cur]?WL[cur]:[]),ixSet=new Set(ix&&D.idx[ix]?D.idx[ix]:[]),cpAct=cpt!=="any"||cpn||cpu;
+ const sigs=[];
+ for(const x of D.rows){
+  if(cur&&!curSet.has(x.s))continue;
+  if(ix&&!ixSet.has(x.s))continue;
+  if(ff&&!(ff==="none"?FL[x.s]==null:FL[x.s]===+ff))continue;
+  const b=btPre(x),sv=(k,t)=>k==="C"?b.cl[t]:(x.m[IDXO[k]][t]??null),sec=secOf(x);
+  for(let t=0;t<b.n;t++){
+   const y={c:b.cl[t],mc:x.mc,av:avT(b,t,vd),adr:adrT(b,t,ad),fh:(b.cl[t]/b.mxh[t]-1)*100,vr:vrT(b,t),rs:x.rs,p1:pT(b,t,21),p3:pT(b,t,63),p6:pT(b,t,126),p12:null};
+   if(!NFd.every(q=>q.c==="off"||cmpF(q.get(y),q.c,q.a,q.b)))continue;
+   if(!stk.every(q=>!q.on||cmpOp(sv(q.l,t),q.o,sv(q.r,t))))continue;
+   const a50=sv("50",t),a200=sv("200",t),up=a50!=null&&a200!=null&&b.cl[t]>a50&&a50>a200;
+   if(tlu&&!up)continue;
+   if(cpAct){const p=cdAt(b,t);
+     if(cpt!=="any"&&(!p||p.t!==cpt||p.wk<cpw))continue;
+     if(cpn&&(!p||![sv("10",t),sv("20",t),sv("50",t)].some(m=>m!=null&&b.ll[t]<=m*1.01&&b.cl[t]>=m*0.99)))continue;
+     if(cpu&&!up)continue;}
+   sigs.push({t,s:x.s,sec});
+  }
+ }
+ BTK=bk;BTS=sigs;return sigs}
+function btTog(i){const s=BTSECS[i];BTX[s]=!BTX[s];btRender()}
+function btCsv(){const n=D.dates.length,from=Math.max(0,n-BTP),rows=backtest().filter(q=>q.t>=from).map(q=>[D.dates[q.t],q.s,q.sec.replace(/,/g," ")].join(","));
+ const blob=new Blob([["Date,Symbol,Sector",...rows].join("\n")],{type:"text/csv"}),a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);a.download="backtest.csv";document.body.appendChild(a);a.click();a.remove()}
+function btRender(){
+ const sigs=backtest(),n=D.dates.length,from=Math.max(0,n-BTP),tot={};
+ sigs.forEach(q=>{tot[q.sec]=(tot[q.sec]||0)+1});
+ const secs=Object.keys(tot).sort((a,b)=>a==="n/a"?1:b==="n/a"?-1:tot[b]-tot[a]);BTSECS=secs;
+ const col=Object.fromEntries(secs.map((s,i)=>[s,s==="n/a"?"#9aa0a8":SECC[i%SECC.length]])),per=[];
+ for(let t=from;t<n;t++)per.push({});
+ sigs.forEach(q=>{if(q.t>=from&&!BTX[q.sec]){const o=per[q.t-from];o[q.sec]=(o[q.sec]||0)+1}});
+ const tots=per.map(o=>Object.values(o).reduce((a,b)=>a+b,0)),mx=Math.max(1,...tots),step=Math.max(1,Math.ceil(mx/4)),ym=step*Math.ceil(mx/step);
+ const W=Math.max(280,$("btb").clientWidth||340),H=230,L=28,Tp=6,B=20,PW=W-L-4,PH=H-Tp-B,bw=PW/per.length,Y=v=>Tp+PH-v/ym*PH;
+ let g="";
+ for(let v=0;v<=ym;v+=step)g+=`<line x1="${L}" x2="${W-4}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--bd)"/><text x="${L-4}" y="${Y(v)+3}" text-anchor="end" class="ax">${v}</text>`;
+ per.forEach((o,i)=>{let acc=0;const x=L+i*bw,t=from+i;
+  secs.forEach(s=>{const c=o[s]||0;if(!c)return;const y1=Y(acc+c),h=Y(acc)-y1;g+=`<rect x="${x+.3}" y="${y1}" width="${Math.max(.8,bw-.6)}" height="${h}" fill="${col[s]}"/>`;acc+=c});
+  g+=`<rect x="${x}" y="${Tp}" width="${bw}" height="${PH}" fill="${BTD===t?"rgba(128,128,128,.25)":"transparent"}" onclick="BTD=${t};btRender()"/>`});
+ const lab=Math.max(1,Math.floor(per.length/5));
+ per.forEach((o,i)=>{if(i%lab===0)g+=`<text x="${L+i*bw}" y="${H-5}" class="ax">${D.dates[from+i].slice(8)}/${D.dates[from+i].slice(5,7)}</text>`});
+ const leg=secs.map((s,i)=>`<span onclick="btTog(${i})" style="display:inline-flex;align-items:center;gap:5px;margin:3px 10px 3px 0;font-size:12px;cursor:pointer;opacity:${BTX[s]?.35:1}"><i style="width:12px;height:12px;border-radius:3px;background:${col[s]};display:inline-block"></i>${s}</span>`).join("");
+ const opt=[[5,"5 days"],[21,"1 month"],[63,"3 months"],[126,"6 months"],[252,"1 year"]].map(([v,t])=>`<option value="${v}"${v===BTP?" selected":""}>${t}</option>`).join("");
+ let h=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;color:var(--fg)"><span style="display:flex;gap:8px;align-items:center"><b style="font-size:13px">BACKTEST HISTORY</b><select onchange="BTP=+this.value;BTD=-1;btRender()">${opt}</select></span><button class="tg" onclick="btCsv()">Download csv</button></div>`;
+ h+=`<div class="mut" style="margin-bottom:6px">Bar par tap karo: us din ke stocks dikhenge.</div><div>${leg}</div><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`;
+ if(BTD>=0){const L2=sigs.filter(q=>q.t===BTD&&!BTX[q.sec]);
+  h+=`<div style="margin-top:8px;color:var(--fg)"><b>${D.dates[BTD]}</b> · ${L2.length} stocks</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">`+L2.map(q=>`<span style="border:1px solid var(--bd);border-left:4px solid ${col[q.sec]};border-radius:6px;padding:3px 8px;font-size:12px;color:var(--fg)">${q.s}</span>`).join("")+`</div>`}
+ $("btb").innerHTML=h}
 function render(){
  const g=id=>+$(id).value,k=$("so").value,ix=$("ix").value,ff=$("ff").value,
   tlo=$("tlo").checked,tlu=$("tlu").checked,tld=+$("tld").value,tlt=+$("tlt").value,tlv=g("tlv"),tlp=g("tlp"),tlst=$("tlst").value,tldist=g("tldist"),tldry=g("tldry"),
@@ -306,6 +381,7 @@ function render(){
  $("twrap").style.display=view==="l"?"":"none";$("gr").style.display=view==="c"?"grid":"none";
  $("tb").innerHTML=view==="l"?"<tr><th>Symbol</th><th>Close</th><th>Chg%</th><th>ADR%</th><th>AvgVol</th><th>Vol x</th><th>RS</th><th>52W hi%</th><th>1M%</th><th>3M%</th><th>6M%</th><th>12M%</th><th>MktCap(B)</th></tr>"+R.map((x,i)=>`<tr onclick="openM(${i})"><td>${star(x.s)} <b>${x.s}</b></td><td>${f(x.c)}</td><td class="${cl(x.ch)}">${f(x.ch)}</td><td>${f(x.adr)}</td><td>${kv(x.av)}</td><td>${f(x.vr,1)}</td><td>${x.rs??"-"}</td><td>${f(x.fh,1)}</td><td class="${cl(x.p1)}">${f(x.p1,1)}</td><td class="${cl(x.p3)}">${f(x.p3,1)}</td><td class="${cl(x.p6)}">${f(x.p6,1)}</td><td class="${cl(x.p12)}">${f(x.p12,1)}</td><td>${f(x.mc,1)}</td></tr>`).join(""):"";
  paintCards();
+ if($("bt").open)btRender();
  $("tv").value=R.map(x=>"NSE:"+x.s.replace(/[&-]/g,"_")).join(",");
  if(smOpen())scrUI();
  scbUI()}
@@ -315,6 +391,7 @@ gridUI();wlUI();seg();scbUI();
 apply(DEF);
 document.querySelectorAll("#fstore input,#fstore select").forEach(el=>{el.onchange=()=>chg();if(el.type==="range"||el.type==="number")el.oninput=later});
 $("fl").ontoggle=()=>render();
+$("bt").ontoggle=()=>{if($("bt").open)btRender()};
 document.addEventListener("click",e=>{if(smOpen()&&!(e.target.closest&&e.target.closest(".scrwrap")))closeMenu()});
 document.addEventListener("click",e=>{if($("fpx").style.display==="block"&&!(e.target.closest&&e.target.closest("#fpx")))closeFp()});
 addEventListener("resize",()=>{clearTimeout(tm);tm=setTimeout(()=>render(),200)});
@@ -347,6 +424,10 @@ def get_indices(log=print):
                     df = pd.read_csv(io.StringIO(rr.text))
                     df.columns = [c.strip() for c in df.columns]
                     syms = df["Symbol"].astype(str).str.strip().tolist()
+                    if "Industry" in df.columns:
+                        for sym_, ind_ in zip(syms, df["Industry"].astype(str).str.strip()):
+                            if ind_ and ind_.lower() != "nan":
+                                SECTORS[sym_] = ind_
                     break
                 except Exception:
                     continue
@@ -450,10 +531,46 @@ def candle_pattern(o, h, l, c, s10, s20, s50, back=3, min_wick=0.3, opp_max=0.3)
     return None
 
 
+def get_sectors(log=print):
+    """Fill SECTORS (symbol -> NSE industry) from the broad index files. Keeps a saved copy as fallback."""
+    scanner.DATA_DIR.mkdir(exist_ok=True)
+    cache_file = scanner.DATA_DIR / "sectors.json"
+    if cache_file.exists():
+        for k, v in json.loads(cache_file.read_text()).items():
+            SECTORS.setdefault(k, v)
+    ok = 0
+    for fn in SECTOR_FILES:
+        for base in INDEX_BASES:
+            try:
+                rr = requests.get(base + fn, headers={"User-Agent": "Mozilla/5.0"}, timeout=20)
+                rr.raise_for_status()
+                df = pd.read_csv(io.StringIO(rr.text))
+                df.columns = [c.strip() for c in df.columns]
+                for sym, ind in zip(df["Symbol"].astype(str).str.strip(), df["Industry"].astype(str).str.strip()):
+                    if ind and ind.lower() != "nan":
+                        SECTORS[sym] = ind
+                ok += 1
+                break
+            except Exception:
+                continue
+    cache_file.write_text(json.dumps(SECTORS))
+    log(f"Sector data: {len(SECTORS)} stocks ({ok} of {len(SECTOR_FILES)} broad lists downloaded)")
+    return SECTORS
+
+
+def _finite(d):
+    """Drop a detector result if any number in it is NaN/inf (NaN would break the page's JSON)."""
+    if d is None:
+        return None
+    nums = [v for v in d.values() if isinstance(v, (int, float))]
+    return d if all(np.isfinite(v) for v in nums) else None
+
+
 def build_page(path="screener.html", log=print):
     prices = scanner.load_prices()
     m = scanner.compute_all(prices)
     idx = get_indices(log)
+    get_sectors(log)
     idx_syms = {x for lst in idx.values() for x in lst}
     # Rows kept in the page: liquid stocks above 10 INR with ADR above 2%, plus every index member.
     # SMA, ADR, volume, RS and performance filters all run inside the page itself.
@@ -464,27 +581,39 @@ def build_page(path="screener.html", log=print):
     by = {t: g.sort_values("Date") for t, g in prices.groupby("Ticker")}
     ref = max((by[s + ".NS"] for s in loose["Symbol"]), key=len).tail(VIEW) if len(loose) else None
     dates = [d.strftime("%Y-%m-%d") for d in ref["Date"]] if ref is not None else []
-    rows = []
+    rows, errs = [], []
     for _, x in loose.iterrows():
         g = by[x["Symbol"] + ".NS"]
         t = g.tail(VIEW)
         if len(t) != len(dates):
             continue  # too little history (new listing)
+        if t[["Open", "High", "Low", "Close", "Volume"]].isna().any().any():
+            continue  # gaps in the candles: skip rather than write NaN into the page
         sm = [[r(v) for v in g["Close"].rolling(n).mean().tail(VIEW)] for n in scanner.SMA_LENGTHS]
         H, Lw, Cw, Vw = (t[c].to_numpy(dtype=float) for c in ("High", "Low", "Close", "Volume"))
-        tl = trendline_setup(H, Lw, Cw, Vw)
+        try:
+            tl = _finite(trendline_setup(H, Lw, Cw, Vw))
+        except Exception as e:  # one bad stock must not stop the daily build
+            tl = None
+            errs.append(f"{x['Symbol']} trendline: {e}")
         Ow = t["Open"].to_numpy(dtype=float)
         s10 = g["Close"].rolling(10).mean().tail(VIEW).to_numpy(dtype=float)
         s20 = g["Close"].rolling(20).mean().tail(VIEW).to_numpy(dtype=float)
         s50 = g["Close"].rolling(50).mean().tail(VIEW).to_numpy(dtype=float)
-        cp = candle_pattern(Ow, H, Lw, Cw, s10, s20, s50)
+        try:
+            cp = _finite(candle_pattern(Ow, H, Lw, Cw, s10, s20, s50))
+        except Exception as e:
+            cp = None
+            errs.append(f"{x['Symbol']} candle: {e}")
         mc = caps.get(x["Symbol"])
         rows.append(dict(
             s=x["Symbol"], c=r(x["Close"]), ch=r(x["Chg%"]), adr=r(x["ADR%"]), v=int(x["AvgVol30"]),
             mc=None if not mc else r(mc / 1e9, 1), p1=r(x["Perf1M%"], 1), p3=r(x["Perf3M%"], 1),
             p6=r(x["Perf6M%"], 1), p12=r(x["Perf12M%"], 1), fh=r(x["FromHigh%"], 1),
             vr=r(x["VolRatio"]), rs=r(x["RS"], 0),
-            d=t[["Open", "High", "Low", "Close", "Volume"]].round(2).values.tolist(), m=sm, tl=tl, cp=cp))
+            d=t[["Open", "High", "Low", "Close", "Volume"]].round(2).values.tolist(), m=sm, tl=tl, cp=cp, sc=SECTORS.get(x["Symbol"])))
+    if errs:
+        log(f"{len(errs)} detector errors, those stocks have no trendline/candle data. First: {errs[:3]}")
     present = {x["s"] for x in rows}
     idx_out = {n: [s for s in lst if s in present] for n, lst in idx.items()}
     idx_out = {n: lst for n, lst in idx_out.items() if lst}
