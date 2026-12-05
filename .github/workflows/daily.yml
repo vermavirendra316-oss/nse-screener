@@ -28,6 +28,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
+      - run: pip install pytest && pytest -q tests
       - uses: actions/cache@v4          # keeps downloaded prices between runs
         with:
           path: data
