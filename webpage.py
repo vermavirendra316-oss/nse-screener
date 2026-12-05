@@ -48,7 +48,7 @@ INDEX_TICKERS = {
     "Nifty FMCG": ("CNXFMCG", ["^CNXFMCG"]),
     "Nifty Realty": ("CNXREALTY", ["^CNXREALTY"]),
     "Nifty Private Bank": ("NIFTYPVTBANK", ["NIFTY_PVT_BANK.NS"]),
-    "Nifty Oil & Gas": ("CNXOILGAS", ["NIFTY_OIL_AND_GAS.NS", "^CNXOILGAS"]),
+    "Nifty Oil & Gas": ("NIFTY_OIL_AND_GAS", ["NIFTY_OIL_AND_GAS.NS", "^CNXOILGAS"]),
     "Nifty Healthcare": ("NIFTY_HEALTHCARE", ["NIFTY_HEALTHCARE.NS"]),
     "Nifty Energy": ("CNXENERGY", ["^CNXENERGY"]),
 }
@@ -599,7 +599,30 @@ def _finite(d):
     return d if all(np.isfinite(v) for v in nums) else None
 
 
-def get_index_rows(dates, log=print):
+def _synthetic(name, idx, by, when):
+    """Equal-weight index from constituents (used when Yahoo has no data). Volume = sum."""
+    parts, vols = [], []
+    for s in idx.get(name, []):
+        g = by.get(s + ".NS")
+        if g is None:
+            continue
+        g = g.set_index(pd.to_datetime(g["Date"]).dt.normalize())
+        g = g[~g.index.duplicated(keep="last")]
+        if g.index.min() > when[0]:
+            continue
+        base = g["Close"].reindex(when).ffill().iloc[0]
+        if not base > 0:
+            continue
+        parts.append(g[["Open", "High", "Low", "Close"]] / base * 100)
+        vols.append(g["Volume"])
+    if len(parts) < 3:
+        return None
+    h = pd.concat(parts).groupby(level=0).mean()
+    h["Volume"] = pd.concat(vols).groupby(level=0).sum()
+    return h
+
+
+def get_index_rows(dates, log=print, idx=None, by=None):
     """Candle rows for the index charts of the "NSE indices (all)" list (same shape as stock rows).
     An index that fails to download is skipped, so one bad ticker never breaks the build."""
     try:
@@ -620,9 +643,14 @@ def get_index_rows(dates, log=print):
             if h is not None and len(h) >= 60:
                 break
             h = None
+        syn = False
+        if h is None and idx and by:
+            h, syn = _synthetic(name, idx, by, when), True
         if h is None:
             log(f"  {name}: no index data, skipped")
             continue
+        if syn:
+            log(f"  {name}: Yahoo failed, using synthetic equal-weight index")
         try:
             h.index = pd.to_datetime(h.index).tz_localize(None).normalize()
             h = h[~h.index.duplicated(keep="last")][cols].dropna(subset=["Close"])
@@ -708,7 +736,7 @@ def build_page(path="screener.html", log=print):
     idx_out = {n: [s for s in lst if s in present] for n, lst in idx.items()}
     idx_out = {n: lst for n, lst in idx_out.items() if lst}
     idx_all = sorted({s for lst in idx_out.values() for s in lst})  # preloaded "NSE indices (all)" list
-    irows = get_index_rows(dates, log) if dates else []
+    irows = get_index_rows(dates, log, idx, by) if dates else []
     html = TEMPLATE.replace("__DATE__", prices["Date"].max().strftime("%d %b %Y")).replace(
         "__DATA__", json.dumps({"dates": dates, "rows": rows, "idx": idx_out, "idxAll": idx_all, "irows": irows},
                                separators=(",", ":")))
