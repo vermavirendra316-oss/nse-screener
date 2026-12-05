@@ -30,6 +30,7 @@ INDEX_FILES = {
     "Nifty Oil & Gas": ["ind_niftyoilgaslist.csv"],
     "Nifty Healthcare": ["ind_niftyhealthcarelist.csv"],
     "Nifty Energy": ["ind_niftyenergylist.csv"],
+    "Nifty Midcap 100": ["ind_niftymidcap100list.csv"],
 }
 INDEX_BASES = ["https://www.niftyindices.com/IndexConstituent/",
                "https://archives.nseindia.com/content/indices/",
@@ -51,6 +52,7 @@ INDEX_TICKERS = {
     "Nifty Oil & Gas": ("NIFTY_OIL_AND_GAS", ["NIFTY_OIL_AND_GAS.NS", "^CNXOILGAS"]),
     "Nifty Healthcare": ("NIFTY_HEALTHCARE", ["NIFTY_HEALTHCARE.NS"]),
     "Nifty Energy": ("CNXENERGY", ["^CNXENERGY"]),
+    "Nifty Midcap 100": ("CNXMIDCAP", ["NIFTY_MIDCAP_100.NS", "^CRSMID"]),
 }
 
 SECTORS = {}  # symbol -> NSE industry (macro sector), filled from the index constituent files
@@ -138,9 +140,14 @@ textarea{width:100%;box-sizing:border-box;height:60px;margin-top:8px}
 .md{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9;overflow:auto;padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom)}
 .mb{background:var(--bg);border-radius:12px;margin:12px auto;max-width:760px;padding:10px}
 .st{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:12px;margin:6px 0}.st div{background:var(--card);border-radius:6px;padding:5px;text-align:center}
+#mk{margin-top:6px}#mks{font-size:13px}
+.pill{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--bd);border-radius:99px;padding:6px 10px;background:var(--card);cursor:pointer;font-size:12px;margin:0 6px 6px 0}
+.pill.on{background:var(--fg);color:var(--bg)}
+#mkb table tr[onclick].on td{background:var(--card);font-weight:600}
 </style></head><body><main>
 <div id="top">
  <div class="hd"><div><h1>Screener</h1><div class="mut">NSE momentum · data as of __DATE__</div></div><button id="th" class="tg" onclick="theme()">◐ Theme</button></div>
+ <details id="mk"><summary id="mks">Market</summary><div id="mkb"></div></details>
  <div class="bar" id="tbar">
   <button id="vt" class="tg" onclick="toggleView()">▦ Charts</button>
   <div class="gwrap"><button id="gb" class="ibtn" title="Grid" onclick="$('gp').hidden=!$('gp').hidden"></button>
@@ -243,8 +250,8 @@ function fpNew(){const n=clean(prompt("New list name?"));if(!n||n in WL)return;W
 function closeFp(){$("fpx").style.display="none";FPS=""}
 function ffUI(){$("ff").innerHTML='<option value="">All flags</option><option value="none">No flag</option>'+FE.map((e,i)=>`<option value="${i}">${e} ${FN[i]}</option>`).join("")}
 function ixUI(){$("ix").innerHTML='<option value="">All indices</option>'+Object.keys(D.idx).map(n=>`<option value="${n}">${n} (${D.idx[n].length})</option>`).join("")}
-const snap=()=>{const o={};NUM.forEach(id=>o[id]=$(id).value);CHK.forEach(id=>o[id]=$(id).checked);return o};
-const apply=o=>{NUM.forEach(id=>setC(id,o[id]));CHK.forEach(id=>setC(id,o[id]))};
+const snap=()=>{const o={};NUM.forEach(id=>o[id]=$(id).value);CHK.forEach(id=>o[id]=$(id).checked);o.sec=SEC;o.gso=GSO;o.top=TOP;return o};
+const apply=o=>{NUM.forEach(id=>setC(id,o[id]));CHK.forEach(id=>setC(id,o[id]));SEC=o.sec||"";GSO=!!o.gso;TOP=!!o.top};
 const smOpen=()=>!$("smenu").hidden;
 function scbUI(){$("scb").textContent=(CS||"Untitled screen")+(smOpen()?" ▴":" ▾")}
 function toggleScrMenu(e){e.stopPropagation();const m=$("smenu"),open=m.hidden;closeMenus();$("gp").hidden=true;m.hidden=!open;if(open){scrUI();fit(m)}scbUI()}
@@ -280,7 +287,7 @@ function dlCsv(){const h=["Symbol","Close","Chg%","ADR20%","RS","VolX","FromHigh
    c?(c.t==="bull"?"hammer":"shooting_star"):"",c?c.wk:"",c?c.age:"",c&&c.ns?"SMA"+c.ns:""].map(v=>v==null?"":(typeof v==="number"&&!Number.isInteger(v)?+v.toFixed(2):v)).join(",")});
  const blob=new Blob([[h.join(","),...body].join("\n")],{type:"text/csv"}),a=document.createElement("a");
  a.href=URL.createObjectURL(blob);a.download=(CS||"screener")+".csv";document.body.appendChild(a);a.click();a.remove();closeMenu()}
-function resetF(){Object.keys(DEF).forEach(id=>setC(id,DEF[id]));render()}
+function resetF(){SEC="";GSO=false;TOP=false;Object.keys(DEF).forEach(id=>setC(id,DEF[id]));render()}
 function resetBtn(){resetF();if(AS&&CS){SC[CS].v=snap();sv()}}
 function chg(){if(AS&&CS&&SC[CS]){SC[CS].v=snap();saveSoon()}render()}
 function later(){if(!rafId)rafId=requestAnimationFrame(()=>{rafId=0;render()})}
@@ -394,6 +401,34 @@ function btRender(){
  if(BTD>=0){const L2=sigs.filter(q=>q.t===BTD&&!BTX[q.sec]);
   h+=`<div style="margin-top:8px;color:var(--fg)"><b>${D.dates[BTD]}</b> · ${L2.length} stocks</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">`+L2.map(q=>`<span style="border:1px solid var(--bd);border-left:4px solid ${col[q.sec]};border-radius:6px;padding:3px 8px;font-size:12px;color:var(--fg)">${q.s}</span>`).join("")+`</div>`}
  $("btb").innerHTML=h}
+let SEC="",GSO=false,TOP=false,MK=null;
+const LG={G:"🟢",Y:"🟡",R:"🔴"},LN={G:"GREEN LIGHT",Y:"YELLOW LIGHT",R:"RED LIGHT"},LM={G:"Trend & Momentum Favorable (Focus on Breakouts)",Y:"Choppy / Selective Environment (Trade Only Top Leading Sectors)",R:"Weak Environment (Avoid Fresh Breakouts / Sit Out)"},BENCH=["Nifty 50","Nifty Midcap 100"],WR={G:2,Y:1,R:0};
+const lst=a=>a[a.length-1],stOf=p=>p>=60?"G":p>=40?"Y":"R",worst=a=>a.reduce((m,s)=>WR[s]<WR[m]?s:m,"G"),esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+function mkCalc(){const rows=D.rows,n=rows.length||1;let a20=0,a50=0,adv=0,dec=0;const S={};
+ rows.forEach(x=>{const s20=lst(x.m[1]),s50=lst(x.m[2]),u20=s20!=null&&x.c>s20,u50=s50!=null&&x.c>s50;
+  if(u20)a20++;if(u50)a50++;if(x.ch>0)adv++;else if(x.ch<0)dec++;
+  const k=secOf(x);if(k==="n/a")return;const o=S[k]||(S[k]={n:0,u20:0,u50:0,ch:0,p1:0,np1:0});
+  o.n++;if(u20)o.u20++;if(u50)o.u50++;o.ch+=x.ch||0;if(x.p1!=null){o.p1+=x.p1;o.np1++}});
+ const sec=Object.keys(S).filter(k=>S[k].n>=3).map(k=>{const o=S[k],p20=o.u20/o.n*100;return{k,n:o.n,p20,p50:o.u50/o.n*100,ch:o.ch/o.n,p1:o.np1?o.p1/o.np1:0,st:stOf(p20)}});
+ sec.forEach(o=>o.sc=o.p20+2*o.p1);sec.sort((a,b)=>b.sc-a.sc);
+ const st={},cnt={G:0,Y:0,R:0};sec.forEach(o=>{st[o.k]=o.st;cnt[o.st]++});
+ const ib=D.irows.filter(x=>BENCH.includes(x.s)).map(x=>{const s20=lst(x.m[1]),s50=lst(x.m[2]);return{s:x.s,c:x.c,s20,s50,st:s50!=null&&x.c<s50?"R":s20!=null&&x.c<s20?"Y":"G"}});
+ const p20=a20/n*100,bst=p20>=50?"G":p20>=40?"Y":"R",ist=ib.length?worst(ib.map(q=>q.st)):null;
+ return{sec,st,cnt,ib,top:sec.slice(0,5).map(o=>o.k),p20,p50:a50/n*100,adv,dec,reg:ist?worst([ist,bst]):bst}}
+const secOK=x=>{if(!SEC&&!GSO&&!TOP)return true;const k=secOf(x);return !(SEC&&k!==SEC)&&!(GSO&&MK.st[k]!=="G")&&!(TOP&&!MK.top.includes(k))};
+function mkSum(){const m=MK,c={G:"var(--up)",Y:"#f6c744",R:"var(--dn)"}[m.reg];$("mks").innerHTML=`<span style="color:${c}">${LG[m.reg]} <b>${LN[m.reg]}</b></span> — ${LM[m.reg]}`}
+function selSec(i){const k=MK.sec[i].k;SEC=SEC===k?"":k;chg()}
+function togGso(){GSO=!GSO;chg()}
+function togTop(){TOP=!TOP;chg()}
+function mkUI(){const m=MK,pc=v=>f(v,0)+"%",
+ ib=m.ib.map(q=>`${LG[q.st]} ${q.s}: ${q.c>q.s20?">":"<"} SMA20, ${q.c>q.s50?">":"<"} SMA50`).join("<br>")||"Index data n/a, regime breadth se",
+ cn=["G","Y","R"].map(s=>`${LG[s]} ${m.cnt[s]} (${pc(m.cnt[s]/(m.sec.length||1)*100)})`).join(" &nbsp;"),
+ pill=(o,i)=>`<span class="pill${SEC===o.k?" on":""}" onclick="selSec(${i})">${LG[o.st]} <b>${esc(o.k)}</b> ${pc(o.p20)} <span>${sg(o.p1)}%</span></span>`;
+ $("mkb").innerHTML=`<div class="mut" style="margin:6px 0;color:var(--fg)">${ib}<br>&gt;SMA20: <b>${pc(m.p20)}</b> · &gt;SMA50: <b>${pc(m.p50)}</b> · Adv <b class="up">${m.adv}</b> / Dec <b class="dn">${m.dec}</b></div>
+<div style="margin:6px 0">Sectors: ${cn}</div>
+<div class="bar"><button class="tg${GSO?" on":""}" onclick="togGso()">Green Sectors Only</button><button class="tg${TOP?" on":""}" onclick="togTop()">Top 5 Only</button>${SEC?`<button class="tg" onclick="SEC='';chg()">✕ ${esc(SEC)}</button>`:""}</div>
+<div class="mut" style="margin:8px 0 4px">TOP SECTORS (tap = filter)</div><div>${m.sec.slice(0,5).map(pill).join("")}</div>
+<div class="tw"><table><tr><th>Sector</th><th>#</th><th>&gt;20</th><th>&gt;50</th><th>1D%</th><th>1M%</th><th></th></tr>${m.sec.map((o,i)=>`<tr onclick="selSec(${i})"${SEC===o.k?' class="on"':""}><td>${esc(o.k)}</td><td>${o.n}</td><td>${pc(o.p20)}</td><td>${pc(o.p50)}</td><td class="${cl(o.ch)}">${sg(o.ch)}</td><td class="${cl(o.p1)}">${sg(o.p1)}</td><td>${LG[o.st]}</td></tr>`).join("")}</table></div>`}
 function render(){
  const g=id=>+$(id).value,k=$("so").value,ix=$("ix").value,ff=$("ff").value,
   tlo=$("tlo").checked,tlu=$("tlu").checked,tld=+$("tld").value,tlt=+$("tlt").value,tlv=g("tlv"),tlp=g("tlp"),tlst=$("tlst").value,tldist=g("tldist"),tldry=g("tldry"),
@@ -411,23 +446,26 @@ function render(){
  fbtnUI();
  const curSet=new Set(cur&&WL[cur]?WL[cur]:[]),ixSet=new Set(ix&&D.idx[ix]?D.idx[ix]:[]);
  const ixMode=cur===PRE&&D.irows.length>0,dir=$("sd").value==="asc"?-1:1;
- R=(ixMode?D.irows.slice():D.rows.filter(x=>numOK(x)&&stackOK(x)&&(!cur||curSet.has(x.s))&&(!ix||ixSet.has(x.s))&&(!ff||ffOK(x))&&(!tlAct||tlOK(x))&&(!tlu||upOK(x))&&(!cpAct||cpOK(x)))).sort((a,b)=>{const p=a[k],q=b[k];if(p==null)return q==null?0:1;if(q==null)return -1;return(q-p)*dir});
+ R=(ixMode?D.irows.slice():D.rows.filter(x=>numOK(x)&&stackOK(x)&&(!cur||curSet.has(x.s))&&(!ix||ixSet.has(x.s))&&(!ff||ffOK(x))&&secOK(x)&&(!tlAct||tlOK(x))&&(!tlu||upOK(x))&&(!cpAct||cpOK(x)))).sort((a,b)=>{const p=a[k],q=b[k];if(p==null)return q==null?0:1;if(q==null)return -1;return(q-p)*dir});
  $("cnt").textContent=R.length+" total";
  $("vt").textContent=view==="c"?"▦ Charts":"☰ List";
  $("twrap").style.display=view==="l"?"":"none";$("gr").style.display=view==="c"?"grid":"none";
  $("tb").innerHTML=view==="l"?"<tr><th>Symbol</th><th>Close</th><th>Chg%</th><th>ADR%</th><th>AvgVol</th><th>Vol x</th><th>RS</th><th>52W hi%</th><th>1M%</th><th>3M%</th><th>6M%</th><th>12M%</th><th>MktCap(B)</th></tr>"+R.map((x,i)=>`<tr onclick="openM(${i})"><td>${star(x.s)} <b>${x.s}</b></td><td>${f(x.c)}</td><td class="${cl(x.ch)}">${f(x.ch)}</td><td>${f(x.adr)}</td><td>${kv(x.av)}</td><td>${f(x.vr,1)}</td><td>${x.rs??"-"}</td><td>${f(x.fh,1)}</td><td class="${cl(x.p1)}">${f(x.p1,1)}</td><td class="${cl(x.p3)}">${f(x.p3,1)}</td><td class="${cl(x.p6)}">${f(x.p6,1)}</td><td class="${cl(x.p12)}">${f(x.p12,1)}</td><td>${f(x.mc,1)}</td></tr>`).join(""):"";
  paintCards();
  if($("bt").open)btRender();
+ if($("mk").open)mkUI();
  $("tv").value=R.map(x=>"NSE:"+(x.tv||x.s.replace(/[&-]/g,"_"))).join(",");
  if(smOpen())scrUI();
  scbUI();sortUI()}
 function cp(){const t=$("tv");t.select();try{navigator.clipboard.writeText(t.value)}catch(e){document.execCommand("copy")}}
+MK=mkCalc();mkSum();
 ffUI();ixUI();
 gridUI();wlUI();seg();scbUI();
 apply(DEF);
 document.querySelectorAll("#fstore input,#fstore select").forEach(el=>{el.onchange=()=>chg();if(el.type==="range"||el.type==="number")el.oninput=later});
 $("fl").ontoggle=()=>render();
 $("bt").ontoggle=()=>{if($("bt").open)btRender()};
+$("mk").ontoggle=()=>{if($("mk").open)mkUI()};
 document.addEventListener("click",e=>{["smenu","lmenu","sortmenu"].forEach(i=>{const m=$(i);if(!m.hidden&&!e.composedPath().includes(m.parentElement))m.hidden=true});scbUI();
  if($("fpop").style.display==="block"&&!(e.target.closest&&e.target.closest("#fpop,.fbtn")))fclose()});
 document.addEventListener("click",e=>{if($("fpx").style.display==="block"&&!(e.target.closest&&e.target.closest("#fpx")))closeFp()});
