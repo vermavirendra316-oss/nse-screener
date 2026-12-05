@@ -31,6 +31,23 @@ INDEX_FILES = {
     "Nifty Healthcare": ["ind_niftyhealthcarelist.csv"],
     "Nifty Energy": ["ind_niftyenergylist.csv"],
     "Nifty Midcap 100": ["ind_niftymidcap100list.csv"],
+    "Nifty Defence": ["ind_niftyindiadefence_list.csv", "ind_niftyindiadefencelist.csv", "ind_niftyinddefence_list.csv"],
+    "Nifty Infra": ["ind_niftyinfralist.csv", "ind_niftyinfra_list.csv"],
+    "Nifty PSE": ["ind_niftypselist.csv", "ind_niftypse_list.csv"],
+    "Nifty Consumption": ["ind_niftyconsumptionlist.csv", "ind_niftyconsumption_list.csv"],
+    "Nifty Consumer Durables": ["ind_niftyconsumerdurableslist.csv", "ind_niftyconsumerdurables_list.csv"],
+    "Nifty Media": ["ind_niftymedialist.csv", "ind_niftymedia_list.csv"],
+    "Nifty Commodities": ["ind_niftycommoditieslist.csv", "ind_niftycommodities_list.csv"],
+    "Nifty EV & New Age Auto": ["ind_niftyevnewageautomotive_list.csv", "ind_niftyevandnewageautomotive_list.csv", "ind_niftyev_list.csv"],
+    "Nifty Housing": ["ind_niftyhousing_list.csv", "ind_niftyhousinglist.csv"],
+    "Nifty India Manufacturing": ["ind_niftyindiamanufacturing_list.csv", "ind_niftyindiamfg_list.csv"],
+    "Nifty Chemicals": ["ind_niftychemicals_list.csv", "ind_niftychemicalslist.csv"],
+    "Nifty Tourism": ["ind_niftyindiatourism_list.csv", "ind_niftyindtourism_list.csv"],
+    "Nifty Services Sector": ["ind_niftyservicelist.csv", "ind_niftyservicessector_list.csv", "ind_niftyservices_list.csv"],
+    "Nifty Mobility": ["ind_niftymobility_list.csv", "ind_niftymobilitylist.csv"],
+    "Nifty India Digital": ["ind_niftyindiadigital_list.csv", "ind_niftyinddigital_list.csv"],
+    "Nifty MNC": ["ind_niftymnclist.csv", "ind_niftymnc_list.csv"],
+    "Nifty Fin Services ex-Bank": ["ind_niftyfinancialservicesexbank_list.csv", "ind_niftyfinserviceexbank_list.csv", "ind_niftyfinservicesexbank_list.csv"],
 }
 INDEX_BASES = ["https://www.niftyindices.com/IndexConstituent/",
                "https://archives.nseindia.com/content/indices/",
@@ -53,6 +70,23 @@ INDEX_TICKERS = {
     "Nifty Healthcare": ("NIFTY_HEALTHCARE", ["NIFTY_HEALTHCARE.NS"]),
     "Nifty Energy": ("CNXENERGY", ["^CNXENERGY"]),
     "Nifty Midcap 100": ("CNXMIDCAP", ["NIFTY_MIDCAP_100.NS", "^CRSMID"]),
+    "Nifty Defence": ("NIFTY_IND_DEFENCE", []),
+    "Nifty Infra": ("CNXINFRA", []),
+    "Nifty PSE": ("CNXPSE", []),
+    "Nifty Consumption": ("CNXCONSUMPTION", []),
+    "Nifty Consumer Durables": ("NIFTY_CONSR_DURBL", []),
+    "Nifty Media": ("CNXMEDIA", []),
+    "Nifty Commodities": ("CNXCOMMODITIES", []),
+    "Nifty EV & New Age Auto": ("NIFTY_EV", []),
+    "Nifty Housing": ("NIFTY_HOUSING", []),
+    "Nifty India Manufacturing": ("NIFTYINDIAMFG", []),
+    "Nifty Chemicals": ("NIFTYCHEMICALS", []),
+    "Nifty Tourism": ("NIFTYINDTOURISM", []),
+    "Nifty Services Sector": ("NIFTYSERVSECTOR", []),
+    "Nifty Mobility": ("NIFTYMOBILITY", []),
+    "Nifty India Digital": ("NIFTYINDDIGITAL", []),
+    "Nifty MNC": ("NIFTYMNC", []),
+    "Nifty Fin Services ex-Bank": ("NIFTYFINSEREXBNK", []),
 }
 
 SECTORS = {}  # symbol -> NSE industry (macro sector), filled from the index constituent files
@@ -250,8 +284,8 @@ function fpNew(){const n=clean(prompt("New list name?"));if(!n||n in WL)return;W
 function closeFp(){$("fpx").style.display="none";FPS=""}
 function ffUI(){$("ff").innerHTML='<option value="">All flags</option><option value="none">No flag</option>'+FE.map((e,i)=>`<option value="${i}">${e} ${FN[i]}</option>`).join("")}
 function ixUI(){$("ix").innerHTML='<option value="">All indices</option>'+Object.keys(D.idx).map(n=>`<option value="${n}">${n} (${D.idx[n].length})</option>`).join("")}
-const snap=()=>{const o={};NUM.forEach(id=>o[id]=$(id).value);CHK.forEach(id=>o[id]=$(id).checked);o.sec=SEC;o.gso=GSO;o.top=TOP;return o};
-const apply=o=>{NUM.forEach(id=>setC(id,o[id]));CHK.forEach(id=>setC(id,o[id]));SEC=o.sec||"";GSO=!!o.gso;TOP=!!o.top};
+const snap=()=>{const o={};NUM.forEach(id=>o[id]=$(id).value);CHK.forEach(id=>o[id]=$(id).checked);o.sec=SEC;o.gso=GSO;o.top=TOP;o.mode=MODE;return o};
+const apply=o=>{NUM.forEach(id=>setC(id,o[id]));CHK.forEach(id=>setC(id,o[id]));SEC=o.sec||"";GSO=!!o.gso;TOP=!!o.top;MODE=o.mode||"m"};
 const smOpen=()=>!$("smenu").hidden;
 function scbUI(){$("scb").textContent=(CS||"Untitled screen")+(smOpen()?" ▴":" ▾")}
 function toggleScrMenu(e){e.stopPropagation();const m=$("smenu"),open=m.hidden;closeMenus();$("gp").hidden=true;m.hidden=!open;if(open){scrUI();fit(m)}scbUI()}
@@ -287,7 +321,7 @@ function dlCsv(){const h=["Symbol","Close","Chg%","ADR20%","RS","VolX","FromHigh
    c?(c.t==="bull"?"hammer":"shooting_star"):"",c?c.wk:"",c?c.age:"",c&&c.ns?"SMA"+c.ns:""].map(v=>v==null?"":(typeof v==="number"&&!Number.isInteger(v)?+v.toFixed(2):v)).join(",")});
  const blob=new Blob([[h.join(","),...body].join("\n")],{type:"text/csv"}),a=document.createElement("a");
  a.href=URL.createObjectURL(blob);a.download=(CS||"screener")+".csv";document.body.appendChild(a);a.click();a.remove();closeMenu()}
-function resetF(){SEC="";GSO=false;TOP=false;Object.keys(DEF).forEach(id=>setC(id,DEF[id]));render()}
+function resetF(){MODE="m";SEC="";GSO=false;TOP=false;Object.keys(DEF).forEach(id=>setC(id,DEF[id]));render()}
 function resetBtn(){resetF();if(AS&&CS){SC[CS].v=snap();sv()}}
 function chg(){if(AS&&CS&&SC[CS]){SC[CS].v=snap();saveSoon()}render()}
 function later(){if(!rafId)rafId=requestAnimationFrame(()=>{rafId=0;render()})}
@@ -401,34 +435,37 @@ function btRender(){
  if(BTD>=0){const L2=sigs.filter(q=>q.t===BTD&&!BTX[q.sec]);
   h+=`<div style="margin-top:8px;color:var(--fg)"><b>${D.dates[BTD]}</b> · ${L2.length} stocks</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">`+L2.map(q=>`<span style="border:1px solid var(--bd);border-left:4px solid ${col[q.sec]};border-radius:6px;padding:3px 8px;font-size:12px;color:var(--fg)">${q.s}</span>`).join("")+`</div>`}
  $("btb").innerHTML=h}
-let SEC="",GSO=false,TOP=false,MK=null;
+let SEC="",GSO=false,TOP=false,MODE="m",MK=null;
 const LG={G:"🟢",Y:"🟡",R:"🔴"},LN={G:"GREEN LIGHT",Y:"YELLOW LIGHT",R:"RED LIGHT"},LM={G:"Trend & Momentum Favorable (Focus on Breakouts)",Y:"Choppy / Selective Environment (Trade Only Top Leading Sectors)",R:"Weak Environment (Avoid Fresh Breakouts / Sit Out)"},BENCH=["Nifty 50","Nifty Midcap 100"],WR={G:2,Y:1,R:0};
-const lst=a=>a[a.length-1],stOf=p=>p>=60?"G":p>=40?"Y":"R",worst=a=>a.reduce((m,s)=>WR[s]<WR[m]?s:m,"G"),esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
-function mkCalc(){const rows=D.rows,n=rows.length||1;let a20=0,a50=0,adv=0,dec=0;const S={};
- rows.forEach(x=>{const s20=lst(x.m[1]),s50=lst(x.m[2]),u20=s20!=null&&x.c>s20,u50=s50!=null&&x.c>s50;
-  if(u20)a20++;if(u50)a50++;if(x.ch>0)adv++;else if(x.ch<0)dec++;
-  const k=secOf(x);if(k==="n/a")return;const o=S[k]||(S[k]={n:0,u20:0,u50:0,ch:0,p1:0,np1:0});
-  o.n++;if(u20)o.u20++;if(u50)o.u50++;o.ch+=x.ch||0;if(x.p1!=null){o.p1+=x.p1;o.np1++}});
- const sec=Object.keys(S).filter(k=>S[k].n>=3).map(k=>{const o=S[k],p20=o.u20/o.n*100;return{k,n:o.n,p20,p50:o.u50/o.n*100,ch:o.ch/o.n,p1:o.np1?o.p1/o.np1:0,st:stOf(p20)}});
+const lst=a=>a[a.length-1],stOf=p=>p>=60?"G":p>=40?"Y":"R",worst=a=>a.reduce((m,s)=>WR[s]<WR[m]?s:m,"G"),esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"),nm=s=>esc(s.replace(/^Nifty /,"")),ab=(x,i)=>{const v=lst(x.m[i]);return v!=null&&x.c>v},AM=()=>MODE==="t"?MK.thm:MK.mac;
+function mkGrp(G){const sec=Object.keys(G).filter(k=>G[k].length>=3).map(k=>{const r=G[k],n=r.length;let u20=0,u50=0,ch=0,p1=0,np=0;
+  r.forEach(x=>{if(ab(x,1))u20++;if(ab(x,2))u50++;ch+=x.ch||0;if(x.p1!=null){p1+=x.p1;np++}});const p20=u20/n*100;
+  return{k,n,p20,p50:u50/n*100,ch:ch/n,p1:np?p1/np:0,st:stOf(p20)}});
  sec.forEach(o=>o.sc=o.p20+2*o.p1);sec.sort((a,b)=>b.sc-a.sc);
  const st={},cnt={G:0,Y:0,R:0};sec.forEach(o=>{st[o.k]=o.st;cnt[o.st]++});
+ return{sec,st,cnt,top:sec.slice(0,5).map(o=>o.k)}}
+function mkCalc(){const rows=D.rows,n=rows.length||1,by={},G={},H={},mem={};let a20=0,a50=0,adv=0,dec=0;
+ rows.forEach(x=>{by[x.s]=x;if(ab(x,1))a20++;if(ab(x,2))a50++;if(x.ch>0)adv++;else if(x.ch<0)dec++;const k=secOf(x);if(k!=="n/a")(G[k]||(G[k]=[])).push(x)});
+ Object.keys(D.idx).filter(k=>!BENCH.includes(k)).forEach(k=>{const r=D.idx[k].map(s=>by[s]).filter(Boolean);if(r.length>=3){H[k]=r;r.forEach(x=>(mem[x.s]||(mem[x.s]=[])).push(k))}});
  const ib=D.irows.filter(x=>BENCH.includes(x.s)).map(x=>{const s20=lst(x.m[1]),s50=lst(x.m[2]);return{s:x.s,c:x.c,s20,s50,st:s50!=null&&x.c<s50?"R":s20!=null&&x.c<s20?"Y":"G"}});
  const p20=a20/n*100,bst=p20>=50?"G":p20>=40?"Y":"R",ist=ib.length?worst(ib.map(q=>q.st)):null;
- return{sec,st,cnt,ib,top:sec.slice(0,5).map(o=>o.k),p20,p50:a50/n*100,adv,dec,reg:ist?worst([ist,bst]):bst}}
-const secOK=x=>{if(!SEC&&!GSO&&!TOP)return true;const k=secOf(x);return !(SEC&&k!==SEC)&&!(GSO&&MK.st[k]!=="G")&&!(TOP&&!MK.top.includes(k))};
+ return{mac:mkGrp(G),thm:mkGrp(H),mem,ib,p20,p50:a50/n*100,adv,dec,reg:ist?worst([ist,bst]):bst}}
+const secOK=x=>{if(!SEC&&!GSO&&!TOP)return true;const A=AM(),ks=MODE==="t"?(MK.mem[x.s]||[]):[secOf(x)];return(!SEC||ks.includes(SEC))&&(!GSO||ks.some(k=>A.st[k]==="G"))&&(!TOP||ks.some(k=>A.top.includes(k)))};
 function mkSum(){const m=MK,c={G:"var(--up)",Y:"#f6c744",R:"var(--dn)"}[m.reg];$("mks").innerHTML=`<span style="color:${c}">${LG[m.reg]} <b>${LN[m.reg]}</b></span> — ${LM[m.reg]}`}
-function selSec(i){const k=MK.sec[i].k;SEC=SEC===k?"":k;chg()}
+function selSec(i){const k=AM().sec[i].k;SEC=SEC===k?"":k;chg()}
 function togGso(){GSO=!GSO;chg()}
 function togTop(){TOP=!TOP;chg()}
-function mkUI(){const m=MK,pc=v=>f(v,0)+"%",
+function setMode(m){MODE=m;SEC="";chg()}
+function mkUI(){const m=MK,A=AM(),pc=v=>f(v,0)+"%",
  ib=m.ib.map(q=>`${LG[q.st]} ${q.s}: ${q.c>q.s20?">":"<"} SMA20, ${q.c>q.s50?">":"<"} SMA50`).join("<br>")||"Index data n/a, regime breadth se",
- cn=["G","Y","R"].map(s=>`${LG[s]} ${m.cnt[s]} (${pc(m.cnt[s]/(m.sec.length||1)*100)})`).join(" &nbsp;"),
- pill=(o,i)=>`<span class="pill${SEC===o.k?" on":""}" onclick="selSec(${i})">${LG[o.st]} <b>${esc(o.k)}</b> ${pc(o.p20)} <span>${sg(o.p1)}%</span></span>`;
+ cn=["G","Y","R"].map(s=>`${LG[s]} ${A.cnt[s]} (${pc(A.cnt[s]/(A.sec.length||1)*100)})`).join(" &nbsp;"),
+ pill=(o,i)=>`<span class="pill${SEC===o.k?" on":""}" onclick="selSec(${i})">${LG[o.st]} <b>${nm(o.k)}</b> ${pc(o.p20)} <span>${sg(o.p1)}%</span></span>`;
  $("mkb").innerHTML=`<div class="mut" style="margin:6px 0;color:var(--fg)">${ib}<br>&gt;SMA20: <b>${pc(m.p20)}</b> · &gt;SMA50: <b>${pc(m.p50)}</b> · Adv <b class="up">${m.adv}</b> / Dec <b class="dn">${m.dec}</b></div>
+<div class="bar"><button class="tg${MODE==="m"?" on":""}" onclick="setMode('m')">Macro</button><button class="tg${MODE==="t"?" on":""}" onclick="setMode('t')">Thematic</button></div>
 <div style="margin:6px 0">Sectors: ${cn}</div>
-<div class="bar"><button class="tg${GSO?" on":""}" onclick="togGso()">Green Sectors Only</button><button class="tg${TOP?" on":""}" onclick="togTop()">Top 5 Only</button>${SEC?`<button class="tg" onclick="SEC='';chg()">✕ ${esc(SEC)}</button>`:""}</div>
-<div class="mut" style="margin:8px 0 4px">TOP SECTORS (tap = filter)</div><div>${m.sec.slice(0,5).map(pill).join("")}</div>
-<div class="tw"><table><tr><th>Sector</th><th>#</th><th>&gt;20</th><th>&gt;50</th><th>1D%</th><th>1M%</th><th></th></tr>${m.sec.map((o,i)=>`<tr onclick="selSec(${i})"${SEC===o.k?' class="on"':""}><td>${esc(o.k)}</td><td>${o.n}</td><td>${pc(o.p20)}</td><td>${pc(o.p50)}</td><td class="${cl(o.ch)}">${sg(o.ch)}</td><td class="${cl(o.p1)}">${sg(o.p1)}</td><td>${LG[o.st]}</td></tr>`).join("")}</table></div>`}
+<div class="bar"><button class="tg${GSO?" on":""}" onclick="togGso()">Green Sectors Only</button><button class="tg${TOP?" on":""}" onclick="togTop()">Top 5 Only</button>${SEC?`<button class="tg" onclick="SEC='';chg()">✕ ${nm(SEC)}</button>`:""}</div>
+<div class="mut" style="margin:8px 0 4px">TOP SECTORS (tap = filter)</div><div>${A.sec.slice(0,5).map(pill).join("")}</div>
+<div class="tw"><table><tr><th>Sector</th><th>#</th><th>&gt;20</th><th>&gt;50</th><th>1D%</th><th>1M%</th><th></th></tr>${A.sec.map((o,i)=>`<tr onclick="selSec(${i})"${SEC===o.k?' class="on"':""}><td>${nm(o.k)}</td><td>${o.n}</td><td>${pc(o.p20)}</td><td>${pc(o.p50)}</td><td class="${cl(o.ch)}">${sg(o.ch)}</td><td class="${cl(o.p1)}">${sg(o.p1)}</td><td>${LG[o.st]}</td></tr>`).join("")}</table></div>`}
 function render(){
  const g=id=>+$(id).value,k=$("so").value,ix=$("ix").value,ff=$("ff").value,
   tlo=$("tlo").checked,tlu=$("tlu").checked,tld=+$("tld").value,tlt=+$("tlt").value,tlv=g("tlv"),tlp=g("tlp"),tlst=$("tlst").value,tldist=g("tldist"),tldry=g("tldry"),
@@ -494,7 +531,7 @@ def get_indices(log=print):
         for fn in files:
             for base in INDEX_BASES:
                 try:
-                    rr = requests.get(base + fn, headers={"User-Agent": "Mozilla/5.0"}, timeout=20)
+                    rr = requests.get(base + fn, headers={"User-Agent": "Mozilla/5.0"}, timeout=12)
                     rr.raise_for_status()
                     df = pd.read_csv(io.StringIO(rr.text))
                     df.columns = [c.strip() for c in df.columns]
