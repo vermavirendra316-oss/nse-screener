@@ -535,7 +535,7 @@ $("mk").ontoggle=()=>{if($("mk").open)mkUI()};
 document.addEventListener("click",e=>{["smenu","lmenu","sortmenu"].forEach(i=>{const m=$(i);if(!m.hidden&&!e.composedPath().includes(m.parentElement))m.hidden=true});scbUI();
  if($("fpop").style.display==="block"&&!(e.target.closest&&e.target.closest("#fpop,.fbtn")))fclose()});
 document.addEventListener("click",e=>{if($("fpx").style.display==="block"&&!(e.target.closest&&e.target.closest("#fpx")))closeFp()});
-addEventListener("resize",()=>{clearTimeout(tm);tm=setTimeout(()=>render(),200)});
+let LWD=innerWidth;addEventListener("resize",()=>{if(innerWidth===LWD)return;LWD=innerWidth;clearTimeout(tm);tm=setTimeout(()=>keepRender(),200)});
 if(CS&&SC[CS])apply(SC[CS].v);
 ALL.forEach(x=>{x.a20=adrN(x,20);x.bvk=x.tl&&x.tl.st==="brk"?x.tl.bv:null;x.tdk=x.tl&&x.tl.st==="pre"?-x.tl.dist:null});
 addEventListener("scroll",()=>{if(innerHeight+scrollY>document.documentElement.scrollHeight-500)growCards()},{passive:true});
