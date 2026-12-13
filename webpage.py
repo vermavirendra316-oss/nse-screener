@@ -207,7 +207,7 @@ textarea{width:100%;box-sizing:border-box;height:60px;margin-top:8px}
    </div>
   </div>
   <select id="wl" onchange="cur=this.value;render()"></select>
-  <div class="scrwrap lwrap"><button class="tg" onclick="toggleListMenu(event)">☰ Lists ▾</button><div class="smenu" id="lmenu" hidden></div></div>
+  <div class="scrwrap lwrap"><button class="tg" onclick="toggleListMenu(event)">☰ Watchlist ▾</button><div class="smenu" id="lmenu" hidden></div></div>
   <button id="mkbtn" class="tg" onclick="tgDet('mk')">Market</button><button id="flbtn" class="tg" onclick="tgDet('fl')">Filters</button>
  </div>
  <details id="mk"><summary id="mks">Market</summary><div id="mkb"></div></details>
@@ -219,6 +219,8 @@ textarea{width:100%;box-sizing:border-box;height:60px;margin-top:8px}
    <div class="gp" id="gp" hidden><button class="tg" onclick="setGrid(1,0)">Auto (full size)</button><div id="gc"></div><div class="mut" id="gt"></div></div>
   </div>
   <div class="scrwrap sortwrap"><button id="sob" class="tg" onclick="toggleSort(event)">⇅ Sort</button><div class="smenu" id="sortmenu" hidden></div></div>
+  <div class="scrwrap"><button id="smab" class="tg" style="padding:6px 9px" onclick="toggleSma(event)">SMA ▾</button><div class="smenu" id="smamenu" style="width:170px" hidden></div></div>
+  <button id="tfb" class="tg" style="padding:6px 9px" title="Daily / Weekly" onclick="togTF()">D</button><button id="lgb" class="tg" style="padding:6px 9px" title="Auto / Log" onclick="togLog()">Auto</button>
   <span id="cnt"></span>
  </div>
 </div>
@@ -240,9 +242,9 @@ const FC=["#ff5a52","#2f81f7","#7bc67e","#f6c744","#b36bff"],FN=["Red","Blue","G
 const NUM=["c_pc", "a_pc", "b_pc", "c_mc", "a_mc", "b_mc", "c_vo", "a_vo", "b_vo", "d_vo", "c_ad", "a_ad", "b_ad", "d_ad", "c_hi", "a_hi", "b_hi", "c_vs", "a_vs", "b_vs", "c_rs", "a_rs", "b_rs", "c_p1", "a_p1", "b_p1", "c_p3", "a_p3", "b_p3", "c_p6", "a_p6", "b_p6", "c_p12", "a_p12", "b_p12", "so", "sd", "ff", "ix", "tlst", "tld", "tlt", "tlv", "tlp", "tldist", "tldry", "cpt", "cpd", "cpw", "stk0l", "stk0o", "stk0r", "stk1l", "stk1o", "stk1r", "stk2l", "stk2o", "stk2r", "stk3l", "stk3o", "stk3r", "stk4l", "stk4o", "stk4r"],CHK=["tlo", "tlu", "cpn", "cpu", "stk0c", "stk1c", "stk2c", "stk3c", "stk4c"],DEF={"c_pc": "above", "a_pc": "20", "b_pc": "0", "c_mc": "above", "a_mc": "10", "b_mc": "0", "c_vo": "above", "a_vo": "100", "b_vo": "0", "d_vo": "30", "c_ad": "above", "a_ad": "3", "b_ad": "0", "d_ad": "20", "c_hi": "off", "a_hi": "100", "b_hi": "0", "c_vs": "off", "a_vs": "0", "b_vs": "0", "c_rs": "off", "a_rs": "0", "b_rs": "0", "c_p1": "off", "a_p1": "0", "b_p1": "0", "c_p3": "off", "a_p3": "0", "b_p3": "0", "c_p6": "off", "a_p6": "0", "b_p6": "0", "c_p12": "off", "a_p12": "0", "b_p12": "0", "so": "p3", "sd": "desc", "ff": "", "ix": "", "tlst": "any", "tld": "99", "tlt": "3", "tlv": "0", "tlp": "100", "tldist": "20", "tldry": "3", "cpt": "any", "cpd": "2", "cpw": "30", "tlo": false, "tlu": false, "cpn": false, "cpu": false, "stk0l": "C", "stk0o": ">", "stk0r": "10", "stk0c": false, "stk1l": "10", "stk1o": ">", "stk1r": "20", "stk1c": false, "stk2l": "20", "stk2o": ">", "stk2r": "50", "stk2c": false, "stk3l": "50", "stk3o": ">", "stk3r": "150", "stk3c": false, "stk4l": "150", "stk4o": ">", "stk4r": "200", "stk4c": false};
 
 let per="YTD",view="c",M=-1,cols=1,rows=4,cur="",WL={},SC={},FLG={},FL={},AS=false,CS="",tm,R=[],cardN=0,LW=300,LT=240,rafId=0,svT=0,cvd=null,cad=null,KEEP=0;
-const CB=12;  // charts drawn per batch; more are added as you scroll
-try{if(localStorage.theme)RT.dataset.theme=localStorage.theme;WL=JSON.parse(localStorage.wl||"{}");SC=JSON.parse(localStorage.scr||"{}");FLG=JSON.parse(localStorage.fl||"{}");FL=JSON.parse(localStorage.fl2||"{}");AS=localStorage.as==="1";CS=localStorage.cs||"";const gg=JSON.parse(localStorage.grid||'{"c":1,"r":4}');cols=gg.c;rows=gg.r}catch(e){}
-for(const n in FLG)for(const s2 in FLG[n])if(FL[s2]==null)FL[s2]=FLG[n][s2];
+let TFW=false,LOGS=false,SMS={10:1,20:1,50:1,200:1},WD=null,D2W=null;const SL=[10,20,50,150,200],CB=12;  // charts drawn per batch; more are added as you scroll
+try{if(localStorage.theme)RT.dataset.theme=localStorage.theme;WL=JSON.parse(localStorage.wl||"{}");SC=JSON.parse(localStorage.scr||"{}");FLG=JSON.parse(localStorage.fl||"{}");FL=JSON.parse(localStorage.fl2||"{}");AS=localStorage.as==="1";{const o=JSON.parse(localStorage.opt||"{}");TFW=!!o.w;LOGS=!!o.l;if(o.s)SMS=o.s}CS=localStorage.cs||"";const gg=JSON.parse(localStorage.grid||'{"c":1,"r":4}');cols=gg.c;rows=gg.r}catch(e){}
+if(Object.keys(FLG).length){for(const n in FLG)for(const s2 in FLG[n])if(FL[s2]==null)FL[s2]=FLG[n][s2];FLG={};try{localStorage.fl2=JSON.stringify(FL);localStorage.removeItem("fl")}catch(e){}}
 for(const s2 in FL)if(FL[s2]>4)delete FL[s2];
 for(const k in SC)if(!SC[k].v)SC[k]={v:SC[k],fav:false,last:0};
 D.irows=D.irows||[];const ALL=D.rows.concat(D.irows),TVS=Object.fromEntries(D.irows.map(x=>[x.s,x.tv]));WL[PRE]=D.irows.length?D.irows.map(x=>x.s):(D.idxAll||[]);
@@ -250,18 +252,18 @@ const f=(v,d=2)=>v==null?"-":v.toFixed(d),cl=v=>v!=null&&v<0?"dn":"up",sg=v=>(v>
 const avgV=(x,n)=>{const a=x.d.slice(-n);return a.reduce((s,q)=>s+q[4],0)/a.length},adrN=(x,n)=>{const a=x.d.slice(-n);return(a.reduce((s,q)=>s+q[1]/q[2],0)/a.length-1)*100};
 const setC=(id,v)=>{const el=$(id);if(v===undefined)return;if(el.type==="checkbox")el.checked=!!v;else el.value=v};
 const clean=s=>(s||"").replace(/["'<>\\]/g,"").trim();
-const sv=()=>{try{localStorage.wl=JSON.stringify(WL);localStorage.scr=JSON.stringify(SC);localStorage.fl2=JSON.stringify(FL);localStorage.as=AS?"1":"0";localStorage.cs=CS;localStorage.grid=JSON.stringify({c:cols,r:rows})}catch(e){}};
+const sv=()=>{try{localStorage.wl=JSON.stringify(WL);localStorage.scr=JSON.stringify(SC);localStorage.fl2=JSON.stringify(FL);localStorage.as=AS?"1":"0";localStorage.cs=CS;localStorage.grid=JSON.stringify({c:cols,r:rows});localStorage.opt=JSON.stringify({w:TFW?1:0,l:LOGS?1:0,s:SMS})}catch(e){}};
 function tgDet(id){const d=$(id);d.open=!d.open;$(id==="mk"?"mkbtn":"flbtn").classList.toggle("on",d.open)}
 function toggleGp(){closeMenus();const g=$("gp");g.hidden=!g.hidden;if(!g.hidden)fit(g)}
 function theme(){const d=RT.dataset.theme?RT.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches,n=d?"light":"dark";RT.dataset.theme=n;try{localStorage.theme=n}catch(e){}}
 function nDays(){if(per==="YTD"){const y=D.dates[D.dates.length-1].slice(0,4);return D.dates.filter(d=>d.slice(0,4)===y).length}return Math.min(PER[per],D.dates.length)}
-function chart(x,i,W,T){const Rr=W<200?28:44,PW=W-Rr,N=Math.max(2,nDays()),a=D.dates.length-N,sl=x.d.slice(a),dt=D.dates.slice(a),bw=PW/N,vh0=T*.17,PH=T-vh0-20,vb=T-14;
- const tlPts=x.tl?[x.tl.ya,x.tl.e]:[],allS=x.m.flatMap(m=>m.slice(a)).filter(v=>v!=null),lo=Math.min(...sl.map(q=>q[2]),...allS,...tlPts),hi=Math.max(...sl.map(q=>q[1]),...tlPts),vm=Math.max(...sl.map(q=>q[4]))||1,Y=v=>6+(hi-v)/((hi-lo)||1)*(PH-8);let g="";
+function chart(x,i,W,T){const V=TFW?wv(x):x,DS=TFW?WD:D.dates,Rr=W<200?28:44,PW=W-Rr,N=Math.min(DS.length,Math.max(TFW?8:2,TFW?Math.ceil(nDays()/5):nDays())),a=DS.length-N,sl=V.d.slice(a),dt=DS.slice(a),bw=PW/N,vh0=T*.17,PH=T-vh0-20,vb=T-14;
+ const tlPts=x.tl?[x.tl.ya,x.tl.e]:[],allS=V.m.filter((m,j)=>SMS[SL[j]]).flatMap(m=>m.slice(a)).filter(v=>v!=null),lo=Math.min(...sl.map(q=>q[2]),...allS,...tlPts),hi=Math.max(...sl.map(q=>q[1]),...tlPts),vm=Math.max(...sl.map(q=>q[4]))||1,Y=v=>6+(LV(hi)-LV(v))/((LV(hi)-LV(lo))||1)*(PH-8);let g="";
  sl.forEach((q,j)=>{const cx=(j+.5)*bw,c=q[3]>=q[0]?"var(--up)":"var(--dn)",vh=q[4]/vm*vh0;
   g+=`<line x1="${cx}" x2="${cx}" y1="${Y(q[1])}" y2="${Y(q[2])}" stroke="${c}"/><rect x="${cx-bw*.35}" y="${Y(Math.max(q[0],q[3]))}" width="${bw*.7}" height="${Math.max(1,Math.abs(Y(q[0])-Y(q[3])))}" fill="${c}"/><rect x="${cx-bw*.35}" y="${vb-vh}" width="${bw*.7}" height="${vh}" fill="${c}" opacity=".5"/>`});
- x.m.forEach((m,j)=>{const p=m.slice(a).map((v,q)=>v==null?"":`${(q+.5)*bw},${Y(v)}`).filter(Boolean).join(" ");g+=`<polyline points="${p}" fill="none" stroke="${COL[j]}" stroke-width="1.2" clip-path="url(#c${i}t${T})"/>`});
- if(x.tl){const A0=x.tl.a,A1=D.dates.length-1,pts=[];for(let A=Math.max(A0,a);A<=A1;A++){const v=x.tl.ya+(x.tl.e-x.tl.ya)*(A-A0)/((A1-A0)||1);pts.push(`${(A-a+.5)*bw},${Y(v)}`)}g+=`<polyline points="${pts.join(" ")}" fill="none" stroke="var(--fg)" stroke-width="1.4"${x.tl.st==="pre"?' stroke-dasharray="4 3"':""} clip-path="url(#c${i}t${T})"/>`}
- for(let t=0;t<5;t++){const v=lo+(hi-lo)*t/4;g+=`<text x="${PW+3}" y="${Y(v)+3}" class="ax">${f(v,v<100?1:0)}</text>`}
+ V.m.forEach((m,j)=>{if(!SMS[SL[j]])return;const p=m.slice(a).map((v,q)=>v==null?"":`${(q+.5)*bw},${Y(v)}`).filter(Boolean).join(" ");g+=`<polyline points="${p}" fill="none" stroke="${COL[j]}" stroke-width="1.2" clip-path="url(#c${i}t${T})"/>`});
+ if(x.tl){const A0=x.tl.a,A1=D.dates.length-1,pts=[];let lw=-1;for(let A=A0;A<=A1;A++){const w=TFW?D2W[A]:A;if(w<a)continue;const v=x.tl.ya+(x.tl.e-x.tl.ya)*(A-A0)/((A1-A0)||1),s=`${(w-a+.5)*bw},${Y(v)}`;if(w===lw)pts[pts.length-1]=s;else pts.push(s);lw=w}g+=`<polyline points="${pts.join(" ")}" fill="none" stroke="var(--fg)" stroke-width="1.4"${x.tl.st==="pre"?' stroke-dasharray="4 3"':""} clip-path="url(#c${i}t${T})"/>`}
+ for(let t=0;t<5;t++){const v=LOGS?Math.exp(LV(lo)+(LV(hi)-LV(lo))*t/4):lo+(hi-lo)*t/4;g+=`<text x="${PW+3}" y="${Y(v)+3}" class="ax">${f(v,v<100?1:0)}</text>`}
  if(N<=30){const st=Math.ceil(N/5);dt.forEach((d,j)=>{if(j%st===0)g+=`<text x="${(j+.5)*bw}" y="${T-2}" class="ax">${d.slice(8)}/${d.slice(5,7)}</text>`})}
  else{let last="";dt.forEach((d,j)=>{const m=d.slice(0,7);if(m!==last){last=m;if(j>2)g+=`<text x="${(j+.5)*bw}" y="${T-2}" class="ax">${d.slice(5,7)}/${d.slice(2,4)}</text>`}})}
  const y=Y(x.c);return `<svg width="${W}" height="${T}" viewBox="0 0 ${W} ${T}"><clipPath id="c${i}t${T}"><rect width="${PW}" height="${PH}"/></clipPath>${g}<rect x="${PW+2}" y="${y-7}" width="${Rr-3}" height="14" rx="2" fill="${x.ch>=0?"var(--up)":"var(--dn)"}"/><text x="${PW+2+(Rr-3)/2}" y="${y+3}" text-anchor="middle" fill="#fff" font-size="9">${f(x.c,x.c<100?1:0)}</text></svg>`}
@@ -308,10 +310,10 @@ const smOpen=()=>!$("smenu").hidden;
 function scbUI(){$("scb").textContent=(CS||"Untitled screen")+(smOpen()?" ▴":" ▾")}
 function toggleScrMenu(e){e.stopPropagation();const m=$("smenu"),open=m.hidden;closeMenus();$("gp").hidden=true;m.hidden=!open;if(open){scrUI();fit(m)}scbUI()}
 function closeMenu(){$("smenu").hidden=true;scbUI()}
-function closeMenus(){["smenu","lmenu","sortmenu"].forEach(i=>$(i).hidden=true);scbUI()}
+function closeMenus(){["smenu","lmenu","sortmenu","smamenu"].forEach(i=>$(i).hidden=true);scbUI()}
 function fit(m){m.style.left="0px";const r=m.getBoundingClientRect();if(r.right>innerWidth-8)m.style.left=(innerWidth-8-r.right)+"px"}
 function toggleListMenu(e){e.stopPropagation();const m=$("lmenu"),open=m.hidden;closeMenus();$("gp").hidden=true;m.hidden=!open;
- if(open){m.innerHTML=`<div class="mi" onclick="closeMenus();newWL()"><span class="ic">+</span>New list…</div><div class="mi" onclick="closeMenus();delWL()"><span class="ic">🗑</span>Delete list${cur&&cur!==PRE?" · "+cur:""}</div>`;fit(m)}}
+ if(open){m.innerHTML=`<div class="mi" onclick="closeMenus();newWL()"><span class="ic">+</span>New watchlist…</div><div class="mi" onclick="closeMenus();delWL()"><span class="ic">🗑</span>Delete watchlist${cur&&cur!==PRE?" · "+cur:""}</div>`;fit(m)}}
 function sortUI(){$("sob").textContent="⇅ "+selT("so")+($("sd").value==="asc"?" ↑":" ↓")}
 function sortMenuUI(){const k=$("so").value,d=$("sd").value;
  $("sortmenu").innerHTML=Array.from($("so").options).map(o=>`<div class="mi" onclick="setSort('${o.value}')"><span class="ic">${o.value===k?"✓":""}</span>${o.text}</div>`).join("")+`<div class="sec">ORDER</div><div class="mi" onclick="setSortDir('desc')"><span class="ic">${d==="desc"?"✓":""}</span>High → Low</div><div class="mi" onclick="setSortDir('asc')"><span class="ic">${d==="asc"?"✓":""}</span>Low → High</div>`}
@@ -495,6 +497,16 @@ function ixChart(){const el=$("ixc");if(!(cur===PRE&&D.irows.length)){el.innerHT
  vis.forEach(o=>{g+=`<polyline points="${o.v.map((v,j)=>X(j).toFixed(1)+","+Y(v).toFixed(1)).join(" ")}" fill="none" stroke="${IXC.get(o.s)}" stroke-width="1.5"/>`});
  const dt=D.dates.slice(a);[0,Math.floor(N/2),N-1].forEach((j,k)=>{g+=`<text x="${k===2?PW:X(j)}" y="${H-4}" text-anchor="${k===0?"start":k===2?"end":"middle"}" class="ax">${dt[j].slice(8)}/${dt[j].slice(5,7)}</text>`});
  el.innerHTML=`<div class="card" style="cursor:default"><div class="ch"><b>Sector strength · ${per} % return</b><span><button class="tg" onclick="ixSet(5)">Top 5</button> <button class="tg" onclick="ixSet(0)">All</button></span></div><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg><div class="ixl">${S.map(o=>`<span style="opacity:${IXH[o.s]?.35:1}" onclick="ixTog('${o.s}')"><i style="background:${IXC.get(o.s)}"></i>${nm(o.s)} <b class="${cl(o.e)}">${sg(o.e)}%</b></span>`).join("")}</div></div>`}
+const LV=v=>LOGS?Math.log(v):v;
+function wkInit(){if(WD)return;WD=[];D2W=[];let lk="";D.dates.forEach(d=>{const t=Date.parse(d+"T00:00:00Z"),k=t-((new Date(t).getUTCDay()+6)%7)*864e5;if(k!==lk){WD.push(d);lk=k}else WD[WD.length-1]=d;D2W.push(WD.length-1)})}
+function wv(x){if(x.w)return x.w;wkInit();const d=[],m=x.m.map(()=>[]);let lw=-1;x.d.forEach((q,i)=>{const w=D2W[i];if(w!==lw){d.push([q[0],q[1],q[2],q[3],q[4]]);lw=w}else{const e=d[d.length-1];e[1]=Math.max(e[1],q[1]);e[2]=Math.min(e[2],q[2]);e[3]=q[3];e[4]+=q[4]}x.m.forEach((s,j)=>{if(w===m[j].length)m[j].push(s[i]);else m[j][w]=s[i]})});return x.w={d,m}}
+function togTF(){TFW=!TFW;sv();keepRender()}
+function togLog(){LOGS=!LOGS;sv();keepRender()}
+function optUI(){$("tfb").textContent=TFW?"W":"D";$("lgb").textContent=LOGS?"Log":"Auto"}
+function smaMenuUI(){$("smamenu").innerHTML=[10,20,50,200].map(n=>`<div class="mi" onclick="togSma(${n})"><span class="ic" style="color:${COL[SL.indexOf(n)]}">●</span>SMA ${n}<span class="sw${SMS[n]?" on":""}"></span></div>`).join("")}
+function toggleSma(e){e.stopPropagation();const m=$("smamenu"),open=m.hidden;closeMenus();$("gp").hidden=true;m.hidden=!open;if(open){smaMenuUI();fit(m)}}
+function togSma(n){SMS[n]=SMS[n]?0:1;sv();smaMenuUI();keepRender()}
+function upCnt(){const q=document.querySelectorAll(view==="c"?"#gr .card":"#tb tr[onclick]"),h=innerHeight;let n=0;for(const e of q){if(e.getBoundingClientRect().top<h)n++;else break}$("cnt").innerHTML="<b>"+n+" / "+R.length+"</b>"}
 function render(){
  const g=id=>+$(id).value,k=$("so").value,ix=$("ix").value,ff=$("ff").value,
   tlo=$("tlo").checked,tlu=$("tlu").checked,tld=+$("tld").value,tlt=+$("tlt").value,tlv=g("tlv"),tlp=g("tlp"),tlst=$("tlst").value,tldist=g("tldist"),tldry=g("tldry"),
@@ -513,7 +525,7 @@ function render(){
  const curSet=new Set(curList()),ixSet=new Set(ix&&D.idx[ix]?D.idx[ix]:[]);
  const ixMode=cur===PRE&&D.irows.length>0,dir=$("sd").value==="asc"?-1:1;
  R=(ixMode?D.irows.slice():D.rows.filter(x=>numOK(x)&&stackOK(x)&&(!cur||curSet.has(x.s))&&(!ix||ixSet.has(x.s))&&(!ff||ffOK(x))&&secOK(x)&&(!tlAct||tlOK(x))&&(!tlu||upOK(x))&&(!cpAct||cpOK(x)))).sort((a,b)=>{const p=a[k],q=b[k];if(p==null)return q==null?0:1;if(q==null)return -1;return(q-p)*dir});
- $("cnt").textContent=R.length+" total";
+ 
  $("vt").textContent=view==="c"?"▦ Charts":"☰ List";
  $("twrap").style.display=view==="l"?"":"none";$("gr").style.display=view==="c"?"grid":"none";
  $("tb").innerHTML=view==="l"?"<tr><th>Symbol</th><th>Close</th><th>Chg%</th><th>ADR%</th><th>AvgVol</th><th>Vol x</th><th>RS</th><th>52W hi%</th><th>1M%</th><th>3M%</th><th>6M%</th><th>12M%</th><th>MktCap(B)</th></tr>"+R.map((x,i)=>`<tr onclick="openM(${i})"><td>${star(x.s)} <b>${x.s}</b></td><td>${f(x.c)}</td><td class="${cl(x.ch)}">${f(x.ch)}</td><td>${f(x.adr)}</td><td>${kv(x.av)}</td><td>${f(x.vr,1)}</td><td>${x.rs??"-"}</td><td>${f(x.fh,1)}</td><td class="${cl(x.p1)}">${f(x.p1,1)}</td><td class="${cl(x.p3)}">${f(x.p3,1)}</td><td class="${cl(x.p6)}">${f(x.p6,1)}</td><td class="${cl(x.p12)}">${f(x.p12,1)}</td><td>${f(x.mc,1)}</td></tr>`).join(""):"";
@@ -522,7 +534,7 @@ function render(){
  if($("mk").open)mkUI();
  $("tv").value=R.map(x=>"NSE:"+(x.tv||x.s.replace(/[&-]/g,"_"))).join(",");
  if(smOpen())scrUI();
- scbUI();sortUI()}
+ scbUI();sortUI();upCnt();optUI()}
 function cp(){const t=$("tv");t.select();try{navigator.clipboard.writeText(t.value)}catch(e){document.execCommand("copy")}}
 MK=mkCalc();mkSum();
 ffUI();ixUI();
@@ -532,13 +544,13 @@ document.querySelectorAll("#fstore input,#fstore select").forEach(el=>{el.onchan
 $("fl").ontoggle=()=>render();
 $("bt").ontoggle=()=>{if($("bt").open)btRender()};
 $("mk").ontoggle=()=>{if($("mk").open)mkUI()};
-document.addEventListener("click",e=>{["smenu","lmenu","sortmenu"].forEach(i=>{const m=$(i);if(!m.hidden&&!e.composedPath().includes(m.parentElement))m.hidden=true});scbUI();
+document.addEventListener("click",e=>{["smenu","lmenu","sortmenu","smamenu"].forEach(i=>{const m=$(i);if(!m.hidden&&!e.composedPath().includes(m.parentElement))m.hidden=true});scbUI();
  if($("fpop").style.display==="block"&&!(e.target.closest&&e.target.closest("#fpop,.fbtn")))fclose()});
 document.addEventListener("click",e=>{if($("fpx").style.display==="block"&&!(e.target.closest&&e.target.closest("#fpx")))closeFp()});
 let LWD=innerWidth;addEventListener("resize",()=>{if(innerWidth===LWD)return;LWD=innerWidth;clearTimeout(tm);tm=setTimeout(()=>keepRender(),200)});
 if(CS&&SC[CS])apply(SC[CS].v);
 ALL.forEach(x=>{x.a20=adrN(x,20);x.bvk=x.tl&&x.tl.st==="brk"?x.tl.bv:null;x.tdk=x.tl&&x.tl.st==="pre"?-x.tl.dist:null});
-addEventListener("scroll",()=>{if(innerHeight+scrollY>document.documentElement.scrollHeight-500)growCards()},{passive:true});
+let cq=0;addEventListener("scroll",()=>{if(innerHeight+scrollY>document.documentElement.scrollHeight-500)growCards();if(!cq)cq=requestAnimationFrame(()=>{cq=0;upCnt()})},{passive:true});
 addEventListener("pagehide",sv);
 render();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
