@@ -13,7 +13,7 @@ import requests
 
 import scanner
 
-VIEW = 252  # candles stored per stock (about one year)
+VIEW = 500  # candles stored per stock (about one year)
 
 INDEX_FILES = {
     "Nifty 50": ["ind_nifty50list.csv"],
@@ -206,7 +206,7 @@ textarea{width:100%;box-sizing:border-box;height:60px;margin-top:8px}
     <div id="sList"></div>
    </div>
   </div>
-  <select id="wl" onchange="cur=this.value;render()"></select>
+  <div class="scrwrap"><button id="wlb" class="tg" style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" onclick="toggleWlMenu(event)">All stocks ▾</button><div class="smenu" id="wmenu" hidden></div></div>
   <div class="scrwrap lwrap"><button class="tg" onclick="toggleListMenu(event)">☰ Watchlist ▾</button><div class="smenu" id="lmenu" hidden></div></div>
   <button id="mkbtn" class="tg" onclick="tgDet('mk')">Market</button><button id="flbtn" class="tg" onclick="tgDet('fl')">Filters</button>
  </div>
@@ -236,7 +236,7 @@ textarea{width:100%;box-sizing:border-box;height:60px;margin-top:8px}
 <div class="pop" id="fpop" style="display:none"><div class="pop-h"><b id="fph"></b><button onclick="fclose()">Done</button></div><div id="fpb"></div></div>
 
 <script>
-const D=__DATA__,$=id=>document.getElementById(id),RT=document.documentElement,COL=["#f6c744","#ff8a3d","#4aa3ff","#b36bff","#8a8a8a"],PER={"1W":5,"1M":21,"3M":63,"6M":126,"YTD":0,"1Y":999},PRE="NSE indices (all)";
+const D=__DATA__,$=id=>document.getElementById(id),RT=document.documentElement,COL=["#f6c744","#ff8a3d","#4aa3ff","#b36bff","#8a8a8a"],PER={"1W":5,"1M":21,"3M":63,"6M":126,"YTD":0,"1Y":252,"2Y":999},PRE="NSE indices (all)";
 const GI='<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2" width="5.5" height="5.5" rx="1"/><rect x="10.5" y="2" width="5.5" height="5.5" rx="1"/><rect x="2" y="10.5" width="5.5" height="5.5" rx="1"/><rect x="10.5" y="10.5" width="5.5" height="5.5" rx="1"/></svg>';
 const FC=["#ff5a52","#2f81f7","#7bc67e","#f6c744","#b36bff"],FN=["Red","Blue","Green","Yellow","Purple"],FE=["\ud83d\udd34","\ud83d\udd35","\ud83d\udfe2","\ud83d\udfe1","\ud83d\udfe3"];
 const NUM=["c_pc", "a_pc", "b_pc", "c_mc", "a_mc", "b_mc", "c_vo", "a_vo", "b_vo", "d_vo", "c_ad", "a_ad", "b_ad", "d_ad", "c_hi", "a_hi", "b_hi", "c_vs", "a_vs", "b_vs", "c_rs", "a_rs", "b_rs", "c_p1", "a_p1", "b_p1", "c_p3", "a_p3", "b_p3", "c_p6", "a_p6", "b_p6", "c_p12", "a_p12", "b_p12", "so", "sd", "ff", "ix", "tlst", "tld", "tlt", "tlv", "tlp", "tldist", "tldry", "cpt", "cpd", "cpw", "stk0l", "stk0o", "stk0r", "stk1l", "stk1o", "stk1r", "stk2l", "stk2o", "stk2r", "stk3l", "stk3o", "stk3r", "stk4l", "stk4o", "stk4r"],CHK=["tlo", "tlu", "cpn", "cpu", "stk0c", "stk1c", "stk2c", "stk3c", "stk4c"],DEF={"c_pc": "above", "a_pc": "20", "b_pc": "0", "c_mc": "above", "a_mc": "10", "b_mc": "0", "c_vo": "above", "a_vo": "100", "b_vo": "0", "d_vo": "30", "c_ad": "above", "a_ad": "3", "b_ad": "0", "d_ad": "20", "c_hi": "off", "a_hi": "100", "b_hi": "0", "c_vs": "off", "a_vs": "0", "b_vs": "0", "c_rs": "off", "a_rs": "0", "b_rs": "0", "c_p1": "off", "a_p1": "0", "b_p1": "0", "c_p3": "off", "a_p3": "0", "b_p3": "0", "c_p6": "off", "a_p6": "0", "b_p6": "0", "c_p12": "off", "a_p12": "0", "b_p12": "0", "so": "p3", "sd": "desc", "ff": "", "ix": "", "tlst": "any", "tld": "99", "tlt": "3", "tlv": "0", "tlp": "100", "tldist": "20", "tldry": "3", "cpt": "any", "cpd": "2", "cpw": "30", "tlo": false, "tlu": false, "cpn": false, "cpu": false, "stk0l": "C", "stk0o": ">", "stk0r": "10", "stk0c": false, "stk1l": "10", "stk1o": ">", "stk1r": "20", "stk1c": false, "stk2l": "20", "stk2o": ">", "stk2r": "50", "stk2c": false, "stk3l": "50", "stk3o": ">", "stk3r": "150", "stk3c": false, "stk4l": "150", "stk4o": ">", "stk4r": "200", "stk4c": false};
@@ -283,7 +283,12 @@ function setP(p){per=p;seg();render();if(M>=0)openM(M)}
 function gridUI(){let h="";for(let r=0;r<4;r++)for(let c=0;c<4;c++)h+=`<button class="gc ${rows&&c<cols&&r<rows?"on":""}" onclick="setGrid(${c+1},${r+1})"></button>`;$("gc").innerHTML=h;$("gt").textContent=rows?`${cols} × ${rows} charts per screen`:"Auto: full size";$("gb").innerHTML=GI}
 function setGrid(c,r){cols=c;rows=r;$("gp").hidden=true;gridUI();sv();render()}
 function toggleView(){view=view==="c"?"l":"c";render()}
-function wlUI(){const fc=FN.map((_,i)=>Object.values(FL).filter(v=>v===i).length);$("wl").innerHTML='<option value="">All stocks</option>'+Object.keys(WL).map(n=>`<option value="${n}" ${n===cur?"selected":""}>${n===PRE?"★ ":""}${n} (${WL[n].length})</option>`).join("")+FN.map((n,i)=>`<option value="@f${i}" ${cur==="@f"+i?"selected":""}>${FE[i]} ${n} (${fc[i]})</option>`).join("")}
+function wlName(){return !cur?"All stocks":cur.startsWith("@f")?FE[+cur.slice(2)]+" "+FN[+cur.slice(2)]:cur}
+function wlUI(){$("wlb").textContent=wlName()+" ▾";
+ const fc=FN.map((_,i)=>Object.values(FL).filter(v=>v===i).length),it=(v,t)=>`<div class="si ${v===cur?"on":""}" data-v="${v}" onclick="pickWl(this.dataset.v)"><span>${t}</span></div>`;
+ $("wmenu").innerHTML=it("","All stocks")+Object.keys(WL).map(n=>it(n,(n===PRE?"★ ":"")+esc(n)+" ("+WL[n].length+")")).join("")+FN.map((n,i)=>it("@f"+i,FE[i]+" "+n+" ("+fc[i]+")")).join("")}
+function pickWl(v){cur=v;closeMenus();wlUI();render()}
+function toggleWlMenu(e){e.stopPropagation();const m=$("wmenu"),open=m.hidden;closeMenus();$("gp").hidden=true;m.hidden=!open;if(open)fit(m)}
 function newWL(){const n=clean(prompt("Watchlist name?"));if(!n||n===PRE||n in WL)return;WL[n]=[];cur=n;sv();wlUI();render()}
 function delWL(){if(!cur||cur===PRE||cur.startsWith("@f"))return;if(confirm("Delete "+cur+"?")){delete WL[cur];cur="";sv();wlUI();render()}}
 let FPS="",FG=null;
@@ -304,13 +309,13 @@ function fpNew(){const n=clean(prompt("New list name?"));if(!n||n in WL)return;W
 function closeFp(){$("fpx").style.display="none";FPS=""}
 function ffUI(){$("ff").innerHTML='<option value="">All flags</option><option value="none">No flag</option>'+FE.map((e,i)=>`<option value="${i}">${e} ${FN[i]}</option>`).join("")}
 function ixUI(){$("ix").innerHTML='<option value="">All indices</option>'+Object.keys(D.idx).map(n=>`<option value="${n}">${n} (${D.idx[n].length})</option>`).join("")}
-const snap=()=>{const o={};NUM.forEach(id=>o[id]=$(id).value);CHK.forEach(id=>o[id]=$(id).checked);o.sec=SEC;o.gso=GSO;o.top=TOP;o.mode=MODE;return o};
-const apply=o=>{NUM.forEach(id=>setC(id,o[id]));CHK.forEach(id=>setC(id,o[id]));SEC=o.sec||"";GSO=!!o.gso;TOP=!!o.top;MODE=o.mode||"m"};
+const snap=()=>{const o={};NUM.forEach(id=>o[id]=$(id).value);CHK.forEach(id=>o[id]=$(id).checked);o.sec=SEC;o.gso=GSO;o.top=TOP;o.mode=MODE;o.bas=BAS;return o};
+const apply=o=>{NUM.forEach(id=>setC(id,o[id]));CHK.forEach(id=>setC(id,o[id]));SEC=o.sec||"";GSO=!!o.gso;TOP=!!o.top;MODE=o.mode||"m";BAS=o.bas||"ma"};
 const smOpen=()=>!$("smenu").hidden;
 function scbUI(){$("scb").textContent=(CS||"Untitled screen")+(smOpen()?" ▴":" ▾")}
 function toggleScrMenu(e){e.stopPropagation();const m=$("smenu"),open=m.hidden;closeMenus();$("gp").hidden=true;m.hidden=!open;if(open){scrUI();fit(m)}scbUI()}
 function closeMenu(){$("smenu").hidden=true;scbUI()}
-function closeMenus(){["smenu","lmenu","sortmenu","smamenu"].forEach(i=>$(i).hidden=true);scbUI()}
+function closeMenus(){["smenu","lmenu","sortmenu","smamenu","wmenu"].forEach(i=>$(i).hidden=true);scbUI()}
 function fit(m){m.style.left="0px";const r=m.getBoundingClientRect();if(r.right>innerWidth-8)m.style.left=(innerWidth-8-r.right)+"px"}
 function toggleListMenu(e){e.stopPropagation();const m=$("lmenu"),open=m.hidden;closeMenus();$("gp").hidden=true;m.hidden=!open;
  if(open){m.innerHTML=`<div class="mi" onclick="closeMenus();newWL()"><span class="ic">+</span>New watchlist…</div><div class="mi" onclick="closeMenus();delWL()"><span class="ic">🗑</span>Delete watchlist${cur&&cur!==PRE?" · "+cur:""}</div>`;fit(m)}}
@@ -341,7 +346,7 @@ function dlCsv(){const h=["Symbol","Close","Chg%","ADR20%","RS","VolX","FromHigh
    c?(c.t==="bull"?"hammer":"shooting_star"):"",c?c.wk:"",c?c.age:"",c&&c.ns?"SMA"+c.ns:""].map(v=>v==null?"":(typeof v==="number"&&!Number.isInteger(v)?+v.toFixed(2):v)).join(",")});
  const blob=new Blob([[h.join(","),...body].join("\n")],{type:"text/csv"}),a=document.createElement("a");
  a.href=URL.createObjectURL(blob);a.download=(CS||"screener")+".csv";document.body.appendChild(a);a.click();a.remove();closeMenu()}
-function resetF(){MODE="m";SEC="";GSO=false;TOP=false;Object.keys(DEF).forEach(id=>setC(id,DEF[id]));render()}
+function resetF(){MODE="m";BAS="ma";SEC="";GSO=false;TOP=false;Object.keys(DEF).forEach(id=>setC(id,DEF[id]));render()}
 function resetBtn(){resetF();if(AS&&CS){SC[CS].v=snap();sv()}}
 function chg(){if(AS&&CS&&SC[CS]){SC[CS].v=snap();saveSoon()}render()}
 function later(){if(!rafId)rafId=requestAnimationFrame(()=>{rafId=0;render()})}
@@ -454,13 +459,14 @@ function btRender(){
  if(BTD>=0){const L2=sigs.filter(q=>q.t===BTD&&!BTX[q.sec]);
   h+=`<div style="margin-top:8px;color:var(--fg)"><b>${D.dates[BTD]}</b> · ${L2.length} stocks</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">`+L2.map(q=>`<span style="border:1px solid var(--bd);border-left:4px solid ${col[q.sec]};border-radius:6px;padding:3px 8px;font-size:12px;color:var(--fg)">${q.s}</span>`).join("")+`</div>`}
  $("btb").innerHTML=h}
-let SEC="",GSO=false,TOP=false,MODE="m",MK=null;
+let SEC="",GSO=false,TOP=false,MODE="m",MK=null,BAS="ma";
 const LG={G:"🟢",Y:"🟡",R:"🔴"},LN={G:"GREEN LIGHT",Y:"YELLOW LIGHT",R:"RED LIGHT"},LM={G:"Trend & Momentum Favorable (Focus on Breakouts)",Y:"Choppy / Selective Environment (Trade Only Top Leading Sectors)",R:"Weak Environment (Avoid Fresh Breakouts / Sit Out)"},BENCH=["Nifty 50","Nifty Midcap 100"],WR={G:2,Y:1,R:0};
-const lst=a=>a[a.length-1],stOf=p=>p>=60?"G":p>=40?"Y":"R",worst=a=>a.reduce((m,s)=>WR[s]<WR[m]?s:m,"G"),esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"),nm=s=>esc(s.replace(/^Nifty /,"")),ab=(x,i)=>{const v=lst(x.m[i]);return v!=null&&x.c>v},AM=()=>MODE==="t"?MK.thm:MK.mac;
-function mkGrp(G){const sec=Object.keys(G).filter(k=>G[k].length>=3).map(k=>{const r=G[k],n=r.length;let u20=0,u50=0,ch=0,p1=0,np=0;
-  r.forEach(x=>{if(ab(x,1))u20++;if(ab(x,2))u50++;ch+=x.ch||0;if(x.p1!=null){p1+=x.p1;np++}});const p20=u20/n*100;
-  return{k,n,p20,p50:u50/n*100,ch:ch/n,p1:np?p1/np:0,st:stOf(p20)}});
- sec.forEach(o=>o.sc=o.p20+2*o.p1);sec.sort((a,b)=>b.sc-a.sc);
+const lst=a=>a[a.length-1],stOf=p=>p>=60?"G":p>=40?"Y":"R",worst=a=>a.reduce((m,s)=>WR[s]<WR[m]?s:m,"G"),esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"),nm=s=>esc(s.replace(/^Nifty /,"")),ab=(x,i)=>{const v=lst(x.m[i]);return v!=null&&x.c>v},AM=()=>MK[(MODE==="t"?"thm":"mac")+(BAS==="rs"?"R":"")];
+function mkGrp(G,rb){const sec=Object.keys(G).filter(k=>G[k].length>=3).map(k=>{const r=G[k],n=r.length;let u20=0,u50=0,ch=0,p1=0,np=0,rs=0,nr=0,h70=0;
+  r.forEach(x=>{if(ab(x,1))u20++;if(ab(x,2))u50++;ch+=x.ch||0;if(x.p1!=null){p1+=x.p1;np++}if(x.rs!=null){rs+=x.rs;nr++;if(x.rs>70)h70++}});
+  const p20=u20/n*100,ar=nr?rs/nr:0;
+  return{k,n,p20,p50:u50/n*100,ch:ch/n,p1:np?p1/np:0,rs:ar,p70:nr?h70/nr*100:0,st:rb?(ar>=70?"G":ar>=40?"Y":"R"):stOf(p20)}});
+ sec.forEach(o=>o.sc=rb?o.rs:o.p20+2*o.p1);sec.sort((a,b)=>b.sc-a.sc);
  const st={},cnt={G:0,Y:0,R:0};sec.forEach(o=>{st[o.k]=o.st;cnt[o.st]++});
  return{sec,st,cnt,top:sec.slice(0,5).map(o=>o.k)}}
 function mkCalc(){const rows=D.rows,n=rows.length||1,by={},G={},H={},mem={};let a20=0,a50=0,adv=0,dec=0;
@@ -468,23 +474,44 @@ function mkCalc(){const rows=D.rows,n=rows.length||1,by={},G={},H={},mem={};let 
  Object.keys(D.idx).filter(k=>!BENCH.includes(k)).forEach(k=>{const r=D.idx[k].map(s=>by[s]).filter(Boolean);if(r.length>=3){H[k]=r;r.forEach(x=>(mem[x.s]||(mem[x.s]=[])).push(k))}});
  const ib=D.irows.filter(x=>BENCH.includes(x.s)).map(x=>{const s20=lst(x.m[1]),s50=lst(x.m[2]);return{s:x.s,c:x.c,s20,s50,st:s50!=null&&x.c<s50?"R":s20!=null&&x.c<s20?"Y":"G"}});
  const p20=a20/n*100,bst=p20>=50?"G":p20>=40?"Y":"R",ist=ib.length?worst(ib.map(q=>q.st)):null;
- return{mac:mkGrp(G),thm:mkGrp(H),mem,ib,p20,p50:a50/n*100,adv,dec,reg:ist?worst([ist,bst]):bst}}
+ return{mac:mkGrp(G),thm:mkGrp(H),macR:mkGrp(G,1),thmR:mkGrp(H,1),mem,ib,p20,p50:a50/n*100,adv,dec,reg:ist?worst([ist,bst]):bst}}
 const secOK=x=>{if(!SEC&&!GSO&&!TOP)return true;const A=AM(),ks=MODE==="t"?(MK.mem[x.s]||[]):[secOf(x)];return(!SEC||ks.includes(SEC))&&(!GSO||ks.some(k=>A.st[k]==="G"))&&(!TOP||ks.some(k=>A.top.includes(k)))};
 function mkSum(){const m=MK,c={G:"var(--up)",Y:"#f6c744",R:"var(--dn)"}[m.reg];$("mks").innerHTML=`<span style="color:${c}">${LG[m.reg]} <b>${LN[m.reg]}</b></span> — ${LM[m.reg]}`;$("mkbtn").innerHTML=LG[m.reg]+" Market"}
 function selSec(i){const k=AM().sec[i].k;SEC=SEC===k?"":k;chg()}
 function togGso(){GSO=!GSO;chg()}
 function togTop(){TOP=!TOP;chg()}
 function setMode(m){MODE=m;SEC="";chg()}
-function mkUI(){const m=MK,A=AM(),pc=v=>f(v,0)+"%",
- ib=m.ib.map(q=>`${LG[q.st]} ${q.s}: ${q.c>q.s20?">":"<"} SMA20, ${q.c>q.s50?">":"<"} SMA50`).join("<br>")||"Index data n/a, regime breadth se",
+function setBas(b){BAS=b;SEC="";chg()}
+function mkUI(){const m=MK,A=AM(),Q=BAS==="rs",pc=v=>f(v,0)+"%",
+ ib=m.ib.map(q=>`${LG[q.st]} ${q.s}: ${q.c>q.s20?">":"<"} SMA20, ${q.c>q.s50?">":"<"} SMA50`).join("<br>")||"Index data n/a",
  cn=["G","Y","R"].map(s=>`${LG[s]} ${A.cnt[s]} (${pc(A.cnt[s]/(A.sec.length||1)*100)})`).join(" &nbsp;"),
- pill=(o,i)=>`<span class="pill${SEC===o.k?" on":""}" onclick="selSec(${i})">${LG[o.st]} <b>${nm(o.k)}</b> ${pc(o.p20)} <span>${sg(o.p1)}%</span></span>`;
+ pill=(o,i)=>`<span class="pill${SEC===o.k?" on":""}" onclick="selSec(${i})">${LG[o.st]} <b>${nm(o.k)}</b> ${Q?f(o.rs,0):pc(o.p20)} <span>${sg(o.p1)}%</span></span>`;
  $("mkb").innerHTML=`<div style="margin:6px 0">${$("mks").innerHTML}</div><div class="mut" style="margin:6px 0;color:var(--fg)">${ib}<br>&gt;SMA20: <b>${pc(m.p20)}</b> · &gt;SMA50: <b>${pc(m.p50)}</b> · Adv <b class="up">${m.adv}</b> / Dec <b class="dn">${m.dec}</b></div>
-<div class="bar"><button class="tg${MODE==="m"?" on":""}" onclick="setMode('m')">Macro</button><button class="tg${MODE==="t"?" on":""}" onclick="setMode('t')">Thematic</button></div>
+<div class="bar"><button class="tg${BAS==="ma"?" on":""}" onclick="setBas('ma')">MA</button><button class="tg${Q?" on":""}" onclick="setBas('rs')">RS</button><button class="tg${MODE==="m"?" on":""}" onclick="setMode('m')">Macro</button><button class="tg${MODE==="t"?" on":""}" onclick="setMode('t')">Thematic</button></div>
 <div style="margin:6px 0">Sectors: ${cn}</div>
 <div class="bar"><button class="tg${GSO?" on":""}" onclick="togGso()">Green Sectors Only</button><button class="tg${TOP?" on":""}" onclick="togTop()">Top 5 Only</button>${SEC?`<button class="tg" onclick="SEC='';chg()">✕ ${nm(SEC)}</button>`:""}</div>
 <div class="mut" style="margin:8px 0 4px">TOP SECTORS (tap = filter)</div><div>${A.sec.slice(0,5).map(pill).join("")}</div>
-<div class="tw"><table><tr><th>Sector</th><th>#</th><th>&gt;20</th><th>&gt;50</th><th>1D%</th><th>1M%</th><th></th></tr>${A.sec.map((o,i)=>`<tr onclick="selSec(${i})"${SEC===o.k?' class="on"':""}><td>${nm(o.k)}</td><td>${o.n}</td><td>${pc(o.p20)}</td><td>${pc(o.p50)}</td><td class="${cl(o.ch)}">${sg(o.ch)}</td><td class="${cl(o.p1)}">${sg(o.p1)}</td><td>${LG[o.st]}</td></tr>`).join("")}</table></div>`}
+<div class="tw"><table><tr><th>Sector</th><th>#</th>${Q?"<th>RS</th><th>RS&gt;70</th>":"<th>&gt;20</th><th>&gt;50</th>"}<th>1D%</th><th>1M%</th><th></th></tr>${A.sec.map((o,i)=>`<tr onclick="selSec(${i})"${SEC===o.k?' class="on"':""}><td>${nm(o.k)}</td><td>${o.n}</td>${Q?`<td>${f(o.rs,0)}</td><td>${pc(o.p70)}</td>`:`<td>${pc(o.p20)}</td><td>${pc(o.p50)}</td>`}<td class="${cl(o.ch)}">${sg(o.ch)}</td><td class="${cl(o.p1)}">${sg(o.p1)}</td><td>${LG[o.st]}</td></tr>`).join("")}</table></div>${Q?'<div id="rsc"></div>':""}`;
+ if(Q)rsChart()}
+let RSP=null,RSL=[];const RSH={};
+function rsPct(){if(RSP)return RSP;const n=D.dates.length,Rw=D.rows,P=Rw.map(()=>new Array(n).fill(null));
+ for(let t=126;t<n;t++){const v=Rw.map((x,i)=>[(x.d[t][3]/x.d[t-63][3]+x.d[t][3]/x.d[t-126][3]-2)/2,i]);
+  v.sort((p,q)=>p[0]-q[0]);const m=v.length-1||1;v.forEach((o,r)=>P[o[1]][t]=1+98*r/m)}
+ return RSP=P}
+function rsTog(i){RSH[RSL[i].s]=!RSH[RSL[i].s];rsChart()}
+function rsSet(n){for(const k in RSH)delete RSH[k];if(n)RSL.slice(n).forEach(o=>RSH[o.s]=1);rsChart()}
+function rsChart(){const el=$("rsc");if(!el)return;const A=AM(),n=D.dates.length,P=rsPct(),bs={};D.rows.forEach((x,i)=>bs[x.s]=i);
+ const N=Math.max(2,Math.min(nDays(),n-126)),a=n-N,W=Math.max(270,(el.clientWidth||340)-14),H=300,Rr=30,PW=W-Rr,PH=H-24;
+ const S=A.sec.map((o,gi)=>{const ids=MODE==="t"?(D.idx[o.k]||[]).map(s=>bs[s]).filter(i=>i!=null):D.rows.map((x,i)=>secOf(x)===o.k?i:-1).filter(i=>i>=0),v=[];
+  for(let t=a;t<n;t++){let s=0,c=0;ids.forEach(i=>{const p=P[i][t];if(p!=null){s+=p;c++}});v.push(c?s/c:null)}
+  return{s:o.k,v,e:v[v.length-1],c:`hsl(${Math.round(gi*137.5)%360} 70% 50%)`}}).filter(o=>o.e!=null).sort((p,q)=>q.e-p.e);RSL=S;
+ const vis=S.filter(o=>!RSH[o.s]),all=vis.flatMap(o=>o.v).filter(v=>v!=null),lo=all.length?Math.min(...all):0,hi=all.length?Math.max(...all):100,
+  Y=v=>6+(hi-v)/((hi-lo)||1)*PH,X=j=>j/(N-1)*PW;let g="";
+ for(let t=0;t<=4;t++){const v=lo+(hi-lo)*t/4;g+=`<line x1="0" x2="${PW}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--bd)" stroke-width=".5"/><text x="${PW+3}" y="${Y(v)+3}" class="ax">${f(v,0)}</text>`}
+ [40,70].forEach(v=>{if(v>lo&&v<hi)g+=`<line x1="0" x2="${PW}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--mut)" stroke-dasharray="3 3"/>`});
+ vis.forEach(o=>{g+=`<polyline points="${o.v.map((v,j)=>v==null?"":X(j).toFixed(1)+","+Y(v).toFixed(1)).filter(Boolean).join(" ")}" fill="none" stroke="${o.c}" stroke-width="1.5"/>`});
+ const dt=D.dates.slice(a);[0,Math.floor(N/2),N-1].forEach((j,k)=>{g+=`<text x="${k===2?PW:X(j)}" y="${H-4}" text-anchor="${k===0?"start":k===2?"end":"middle"}" class="ax">${dt[j].slice(8)}/${dt[j].slice(5,7)}</text>`});
+ el.innerHTML=`<div class="card" style="cursor:default;margin-top:8px"><div class="ch"><b>Sector RS · avg RS (${per})</b><span><button class="tg" onclick="rsSet(5)">Top 5</button> <button class="tg" onclick="rsSet(0)">All</button></span></div><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg><div class="ixl">${S.map((o,i)=>`<span style="opacity:${RSH[o.s]?.35:1}" onclick="rsTog(${i})"><i style="background:${o.c}"></i>${nm(o.s)} <b>${f(o.e,0)}</b></span>`).join("")}</div></div>`}
 const IXC=new Map(D.irows.map((x,i)=>[x.s,`hsl(${Math.round(i*137.5)%360} 70% 50%)`])),IXH={};let IXL=[];
 function ixTog(s){IXH[s]=!IXH[s];ixChart()}
 function ixSet(n){for(const k in IXH)delete IXH[k];if(n)IXL.slice(n).forEach(o=>IXH[o.s]=1);ixChart()}
@@ -544,7 +571,7 @@ document.querySelectorAll("#fstore input,#fstore select").forEach(el=>{el.onchan
 $("fl").ontoggle=()=>render();
 $("bt").ontoggle=()=>{if($("bt").open)btRender()};
 $("mk").ontoggle=()=>{if($("mk").open)mkUI()};
-document.addEventListener("click",e=>{["smenu","lmenu","sortmenu","smamenu"].forEach(i=>{const m=$(i);if(!m.hidden&&!e.composedPath().includes(m.parentElement))m.hidden=true});scbUI();
+document.addEventListener("click",e=>{if(!$("gp").hidden&&!e.composedPath().includes($("gp").parentElement))$("gp").hidden=true;["smenu","lmenu","sortmenu","smamenu","wmenu"].forEach(i=>{const m=$(i);if(!m.hidden&&!e.composedPath().includes(m.parentElement))m.hidden=true});scbUI();
  if($("fpop").style.display==="block"&&!(e.target.closest&&e.target.closest("#fpop,.fbtn")))fclose()});
 document.addEventListener("click",e=>{if($("fpx").style.display==="block"&&!(e.target.closest&&e.target.closest("#fpx")))closeFp()});
 let LWD=innerWidth;addEventListener("resize",()=>{if(innerWidth===LWD)return;LWD=innerWidth;clearTimeout(tm);tm=setTimeout(()=>keepRender(),200)});
@@ -753,7 +780,7 @@ def get_index_rows(dates, log=print, idx=None, by=None):
         h = None
         for tk in tickers:
             try:
-                h = yf.Ticker(tk).history(period="2y", auto_adjust=False)
+                h = yf.Ticker(tk).history(period="3y", auto_adjust=False)
             except Exception:
                 h = None
             if h is not None and len(h) >= 60:

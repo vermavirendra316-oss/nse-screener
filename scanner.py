@@ -33,7 +33,7 @@ NSE_LIST_URLS = [
     "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv",
     "https://archives.nseindia.com/content/equities/EQUITY_L.csv",
 ]
-HISTORY_DAYS = 430      # ~14 months, enough for SMA200
+HISTORY_DAYS = 1100     # ~3 years: 500 chart days + 200 for SMA200
 BATCH_SIZE = 100        # tickers per yfinance request
 SMA_LENGTHS = (10, 20, 50, 150, 200)
 
@@ -137,11 +137,16 @@ def update_prices(full: bool = False, log=print) -> None:
     tickers = [s + ".NS" for s in get_symbols()]
     full_start = (pd.Timestamp.today() - pd.Timedelta(days=HISTORY_DAYS)).strftime("%Y-%m-%d")
 
-    if full or not PRICES_FILE.exists():
+    need_full = full or not PRICES_FILE.exists()
+    if not need_full:
+        old = load_prices()
+        if old["Date"].min() > pd.Timestamp(full_start) + pd.Timedelta(days=45):
+            log("Saved history is too short, doing a one-time full download ...")
+            need_full = True
+    if need_full:
         log("Full download (this takes a few minutes the first time) ...")
         out = _download(tickers, full_start, log)
     else:
-        old = load_prices()
         start = (old["Date"].max() - pd.Timedelta(days=7)).strftime("%Y-%m-%d")
         recent = _download(tickers, start, log)
 
