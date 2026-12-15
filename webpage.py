@@ -494,9 +494,10 @@ function mkUI(){const m=MK,A=AM(),Q=BAS==="rs",pc=v=>f(v,0)+"%",
 <div class="tw"><table><tr><th>Sector</th><th>#</th>${Q?"<th>RS</th><th>RS&gt;70</th>":"<th>&gt;20</th><th>&gt;50</th>"}<th>1D%</th><th>1M%</th><th></th></tr>${A.sec.map((o,i)=>`<tr onclick="selSec(${i})"${SEC===o.k?' class="on"':""}><td>${nm(o.k)}</td><td>${o.n}</td>${Q?`<td>${f(o.rs,0)}</td><td>${pc(o.p70)}</td>`:`<td>${pc(o.p20)}</td><td>${pc(o.p50)}</td>`}<td class="${cl(o.ch)}">${sg(o.ch)}</td><td class="${cl(o.p1)}">${sg(o.p1)}</td><td>${LG[o.st]}</td></tr>`).join("")}</table></div>${Q?'<div id="rsc"></div>':""}`;
  if(Q)rsChart()}
 let RSP=null,RSL=[];const RSH={};
-function rsPct(){if(RSP)return RSP;const n=D.dates.length,Rw=D.rows,P=Rw.map(()=>new Array(n).fill(null));
- for(let t=126;t<n;t++){const v=Rw.map((x,i)=>[(x.d[t][3]/x.d[t-63][3]+x.d[t][3]/x.d[t-126][3]-2)/2,i]);
-  v.sort((p,q)=>p[0]-q[0]);const m=v.length-1||1;v.forEach((o,r)=>P[o[1]][t]=1+98*r/m)}
+function rsPct(){if(RSP)return RSP;const n=D.dates.length,Rw=D.rows,P=Rw.map(()=>new Array(n).fill(null)),W=[[63,.4],[126,.2],[189,.2],[252,.2]];
+ for(let t=126;t<n;t++){const v=[];Rw.forEach((x,i)=>{let a=0,w=0;W.forEach(([k,q])=>{if(t>=k){a+=q*(x.d[t][3]/x.d[t-k][3]-1);w+=q}});v.push([a/w,i])});
+  v.sort((p,q)=>p[0]-q[0]);const m=v.length;v.forEach((o,r)=>P[o[1]][t]=Math.round((r+1)/m*98+1))}
+ Rw.forEach((x,i)=>{if(x.rs!=null)P[i][n-1]=x.rs});
  return RSP=P}
 function rsTog(i){RSH[RSL[i].s]=!RSH[RSL[i].s];rsChart()}
 function rsSet(n){for(const k in RSH)delete RSH[k];if(n)RSL.slice(n).forEach(o=>RSH[o.s]=1);rsChart()}
