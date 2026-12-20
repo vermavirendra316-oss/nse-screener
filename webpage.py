@@ -470,7 +470,7 @@ const lst=a=>a[a.length-1],stOf=p=>p>=60?"G":p>=40?"Y":"R",worst=a=>a.reduce((m,
 function mkGrp(G,rb){const sec=Object.keys(G).filter(k=>G[k].length>=3).map(k=>{const r=G[k],n=r.length;let u20=0,u50=0,ch=0,p1=0,np=0,rs=0,nr=0,h70=0;
   r.forEach(x=>{if(ab(x,1))u20++;if(ab(x,2))u50++;ch+=x.ch||0;if(x.p1!=null){p1+=x.p1;np++}if(x.rs!=null){rs+=x.rs;nr++;if(x.rs>70)h70++}});
   const p20=u20/n*100,ar=nr?rs/nr:0;
-  return{k,n,p20,p50:u50/n*100,ch:ch/n,p1:np?p1/np:0,rs:ar,p70:nr?h70/nr*100:0,st:rb?(ar>=60?"G":ar>=40?"Y":"R"):stOf(p20)}});
+  return{k,n,p20,p50:u50/n*100,ch:ch/n,p1:np?p1/np:0,rs:ar,p70:nr?h70/nr*100:0,st:rb?(ar>=70?"G":ar>=50?"Y":"R"):stOf(p20)}});
  sec.forEach(o=>o.sc=rb?o.rs:o.p20+2*o.p1);sec.sort((a,b)=>b.sc-a.sc);
  const st={},cnt={G:0,Y:0,R:0};sec.forEach(o=>{st[o.k]=o.st;cnt[o.st]++});
  return{sec,st,cnt,top:sec.slice(0,5).map(o=>o.k)}}
@@ -492,7 +492,7 @@ function mkUI(){const m=MK,A=AM(),Q=BAS==="rs",pc=v=>f(v,0)+"%",
  ib=m.ib.map(q=>`${LG[q.st]} ${q.s}: ${q.c>q.s20?">":"<"} SMA20, ${q.c>q.s50?">":"<"} SMA50`).join("<br>")||"Index data n/a",
  cs=g=>["G","Y","R"].map(s=>`${LG[s]} ${g.cnt[s]}`).join(" "),
  dA=`<div class="card" style="cursor:default;margin:6px 0"><b>MA DASHBOARD</b><div style="margin:4px 0">${LG[m.reg]} <b>${LN[m.reg]}</b> — ${LM[m.reg]}</div><div class="mut" style="color:var(--fg)">${ib}<br>&gt;SMA20: <b>${pc(m.p20)}</b> · &gt;SMA50: <b>${pc(m.p50)}</b> · Adv <b class="up">${m.adv}</b> / Dec <b class="dn">${m.dec}</b><br>Sectors: ${cs(MODE==="t"?m.thm:m.mac)}</div><div class="mut" style="margin-top:4px">Rule: index &lt; SMA50 = red, &lt; SMA20 = yellow; breadth &gt;SMA20 ≥50% green, ≥40% yellow, else red; worst wins. Sector: % stocks &gt;SMA20 ≥60 green, ≥40 yellow.</div></div>`,
- dR=`<div class="card" style="cursor:default;margin:6px 0"><b>RS DASHBOARD</b><div style="margin:4px 0">${LG[m.regR]} <b>${LN[m.regR]}</b> — ${LM[m.regR]}</div><div class="mut" style="color:var(--fg)">RS≥70 leaders above SMA50: <b>${pc(m.pl)}</b><br>Sectors: ${cs(MODE==="t"?m.thmR:m.macR)}</div><div class="mut" style="margin-top:4px">Rule: leaders (RS≥70) above SMA50 ≥60% green, ≥40% yellow, else red. Sector: avg RS ≥60 green, ≥40 yellow.</div></div>`,
+ dR=`<div class="card" style="cursor:default;margin:6px 0"><b>RS DASHBOARD</b><div style="margin:4px 0">${LG[m.regR]} <b>${LN[m.regR]}</b> — ${LM[m.regR]}</div><div class="mut" style="color:var(--fg)">RS≥70 leaders above SMA50: <b>${pc(m.pl)}</b><br>Sectors: ${cs(MODE==="t"?m.thmR:m.macR)}</div><div class="mut" style="margin-top:4px">Rule: leaders (RS≥70) above SMA50 ≥60% green, ≥40% yellow, else red. Sector: avg RS ≥70 green, ≥50 yellow, else red.</div></div>`,
  cn=["G","Y","R"].map(s=>`${LG[s]} ${A.cnt[s]} (${pc(A.cnt[s]/(A.sec.length||1)*100)})`).join(" &nbsp;"),
  pill=(o,i)=>`<span class="pill${SEC===o.k?" on":""}" onclick="selSec(${i})">${LG[o.st]} <b>${nm(o.k)}</b> ${Q?f(o.rs,0):pc(o.p20)} <span>${sg(o.p1)}%</span></span>`;
  $("mkb").innerHTML=`${dA}${dR}
@@ -510,21 +510,22 @@ function rsPct(){if(RSP)return RSP;const n=D.dates.length,Rw=D.rows,P=Rw.map(()=
  return RSP=P}
 function rsTog(i){RSH[RSL[i].s]=!RSH[RSL[i].s];rsChart()}
 function rsSet(n){for(const k in RSH)delete RSH[k];if(n)RSL.slice(n).forEach(o=>RSH[o.s]=1);rsChart()}
-let CMP=null;
+let CMP=null,RSI=0;
 function colMap(){if(CMP)return CMP;const nms=[...new Set([...MK.macR.sec.map(o=>o.k),...MK.thmR.sec.map(o=>o.k),...D.irows.map(x=>x.s)])].sort();CMP={};nms.forEach((k,i)=>CMP[k]=`hsl(${Math.round(i*137.5)%360} 70% 50%)`);return CMP}
 function rsChart(){const el=$("rsc");if(!el)return;const Q=BAS==="rs",A=AM(),n=D.dates.length,P=Q?rsPct():null,bs={},CM=colMap();D.rows.forEach((x,i)=>bs[x.s]=i);
  const N=Math.max(2,Math.min(nDays(),n-126)),a=n-N,W=Math.max(270,(el.clientWidth||340)-14),H=300,Rr=30,PW=W-Rr,PH=H-24,
   val=(i,t)=>{if(Q)return P[i][t];const x=D.rows[i],s=x.m[1][t];return s==null?null:x.d[t][3]>s?100:0};
- const S=A.sec.map(o=>{const ids=MODE==="t"?(D.idx[o.k]||[]).map(s=>bs[s]).filter(i=>i!=null):D.rows.map((x,i)=>secOf(x)===o.k?i:-1).filter(i=>i>=0),v=[];
-  for(let t=a;t<n;t++){let s=0,c=0;ids.forEach(i=>{const p=val(i,t);if(p!=null){s+=p;c++}});v.push(c?s/c:null)}
-  return{s:o.k,v,e:v[v.length-1],c:CM[o.k]}}).filter(o=>o.e!=null).sort((p,q)=>q.e-p.e);RSL=S;
+ const S=A.sec.map(o=>{const ids=MODE==="t"?(D.idx[o.k]||[]).map(s=>bs[s]).filter(i=>i!=null):D.rows.map((x,i)=>secOf(x)===o.k?i:-1).filter(i=>i>=0),rw=[];
+  for(let t=a-4;t<n;t++){let s=0,c=0;ids.forEach(i=>{const p=val(i,t);if(p!=null){s+=p;c++}});rw.push(c?s/c:null)}
+  const v=rw.slice(4).map((x,k)=>{if(Q)return x;const w=rw.slice(k,k+5).filter(q=>q!=null);return w.length?w.reduce((p,q)=>p+q,0)/w.length:null});
+  return{s:o.k,v,e:v[v.length-1],c:CM[o.k]}}).filter(o=>o.e!=null).sort((p,q)=>q.e-p.e);RSL=S;if(!RSI){RSI=1;S.slice(5).forEach(o=>RSH[o.s]=1)}
  const vis=S.filter(o=>!RSH[o.s]),all=vis.flatMap(o=>o.v).filter(v=>v!=null),lo=all.length?Math.min(...all):0,hi=all.length?Math.max(...all):100,
   Y=v=>6+(hi-v)/((hi-lo)||1)*PH,X=j=>j/(N-1)*PW;let g="";
  for(let t=0;t<=4;t++){const v=lo+(hi-lo)*t/4;g+=`<line x1="0" x2="${PW}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--bd)" stroke-width=".5"/><text x="${PW+3}" y="${Y(v)+3}" class="ax">${f(v,0)}</text>`}
- (Q?[60,80]:[40,60]).forEach(v=>{if(v>lo&&v<hi)g+=`<line x1="0" x2="${PW}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--mut)" stroke-dasharray="3 3"/><text x="2" y="${Y(v)-2}" class="ax">${v}</text>`});
+ (Q?[50,70]:[40,60]).forEach(v=>{if(v>lo&&v<hi)g+=`<line x1="0" x2="${PW}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--mut)" stroke-dasharray="3 3"/><text x="2" y="${Y(v)-2}" class="ax">${v}</text>`});
  vis.forEach(o=>{g+=`<polyline points="${o.v.map((v,j)=>v==null?"":X(j).toFixed(1)+","+Y(v).toFixed(1)).filter(Boolean).join(" ")}" fill="none" stroke="${o.c}" stroke-width="1.5"/>`});
  const dt=D.dates.slice(a);[0,Math.floor(N/2),N-1].forEach((j,k)=>{g+=`<text x="${k===2?PW:X(j)}" y="${H-4}" text-anchor="${k===0?"start":k===2?"end":"middle"}" class="ax">${dt[j].slice(8)}/${dt[j].slice(5,7)}</text>`});
- el.innerHTML=`<div class="card" style="cursor:default;margin-top:8px"><div class="ch"><b>${Q?"Sector RS · avg RS":"Sector MA · % above SMA20"} (${per})</b><span><button class="tg" onclick="rsSet(5)">Top 5</button> <button class="tg" onclick="rsSet(0)">All</button></span></div><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg><div class="ixl">${S.map((o,i)=>`<span style="opacity:${RSH[o.s]?.35:1}" onclick="rsTog(${i})"><i style="background:${o.c}"></i>${nm(o.s)} <b>${f(o.e,0)}</b></span>`).join("")}</div></div>`}
+ el.innerHTML=`<div class="card" style="cursor:default;margin-top:8px"><div class="ch"><b>${Q?"Sector RS · avg RS":"Sector MA · % above SMA20, 5D avg"} (${per})</b><span><button class="tg" onclick="rsSet(5)">Top 5</button> <button class="tg" onclick="rsSet(0)">All</button></span></div><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg><div class="ixl">${S.map((o,i)=>`<span style="opacity:${RSH[o.s]?.35:1}" onclick="rsTog(${i})"><i style="background:${o.c}"></i>${nm(o.s)} <b>${f(o.e,0)}</b></span>`).join("")}</div></div>`}
 const IXC=new Map(D.irows.map((x,i)=>[x.s,`hsl(${Math.round(i*137.5)%360} 70% 50%)`])),IXH={};let IXL=[];
 function ixTog(s){IXH[s]=!IXH[s];ixChart()}
 function ixSet(n){for(const k in IXH)delete IXH[k];if(n)IXL.slice(n).forEach(o=>IXH[o.s]=1);ixChart()}
