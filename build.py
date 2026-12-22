@@ -1,9 +1,11 @@
 """Daily job (run by GitHub Actions): refresh prices, then build the site in site/."""
+import io
 import json
 import shutil
 from pathlib import Path
 
 import pandas as pd
+import requests
 
 import scanner
 import webpage
@@ -28,6 +30,26 @@ def write_chart_data(folder="site"):
     print(f"Chart data written for {len(symbols)} stocks")
 
 
+def write_names(folder="site"):
+    """names.json for app.html: {symbol: company name}. Never stops the build."""
+    cache = scanner.DATA_DIR / "names.json"
+    names = json.loads(cache.read_text()) if cache.exists() else {}
+    for url in scanner.NSE_LIST_URLS:
+        try:
+            r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
+            r.raise_for_status()
+            df = pd.read_csv(io.StringIO(r.text))
+            df.columns = [c.strip() for c in df.columns]
+            names = dict(zip(df["SYMBOL"].astype(str).str.strip(),
+                             df["NAME OF COMPANY"].astype(str).str.strip()))
+            cache.write_text(json.dumps(names))
+            break
+        except Exception as e:
+            print(f"Company names not downloaded: {e}")
+    (Path(folder) / "names.json").write_text(json.dumps(names, separators=(",", ":")))
+    print(f"Names written for {len(names)} stocks")
+
+
 def write_meta(folder="site"):
     """meta.json for app.html: {symbol: [market cap in billion INR, RS rating]}."""
     m = scanner.compute_all(scanner.load_prices())
@@ -47,5 +69,6 @@ webpage.build_page("site/index.html")
 webpage.write_pwa("site")
 write_chart_data("site")
 write_meta("site")
+write_names("site")
 for name in ("app.html", "firebase-config.js"):  # login app, served at /app.html
     shutil.copy(Path(__file__).parent / name, Path("site") / name)

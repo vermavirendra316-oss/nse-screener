@@ -35,6 +35,17 @@ body.dash main{max-width:none;padding:6px}
 .wb{overflow:auto}
 .wr{display:grid;grid-template-columns:1fr auto 62px;gap:8px;padding:5px 8px;border-bottom:1px solid var(--bd);font-size:12px;cursor:pointer;text-align:right}
 .wr b{text-align:left}.wr.on{background:var(--card)}
+.wr,.wh{grid-template-columns:var(--g)!important;gap:6px!important;align-items:center}
+.wr>*,.wh>*{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.wr small{display:block;color:var(--mut);font-size:10px;overflow:hidden;text-overflow:ellipsis}
+.wr .l,.wh .l{text-align:left}
+.wh{display:grid;padding:3px 8px;font-size:11px;color:var(--mut);text-align:right;border-bottom:1px solid var(--bd);position:sticky;top:0;background:var(--bg);cursor:pointer}
+.ws{display:flex;justify-content:space-between;padding:4px 8px;background:var(--card);font-size:11px;font-weight:600}
+.ws span:last-child{cursor:pointer;color:var(--mut)}
+.wm{position:absolute;right:4px;top:30px;bottom:30px;width:190px;overflow:auto;z-index:3;background:var(--bg);border:1px solid var(--bd);border-radius:8px;font-size:12px}
+.wm div,.wm label{display:block;padding:6px 10px;cursor:pointer}
+.wm div:hover,.wm label:hover{background:var(--card)}
+.wm p{margin:0;padding:6px 10px 2px;color:var(--mut);font-size:11px;border-top:1px solid var(--bd)}
 .up{color:#26a69a}.dn{color:#ef5350}
 .wf{display:flex;gap:4px;padding:3px 20px 3px 4px;border-top:1px solid var(--bd);font-size:11px;align-items:center}.wf span{margin-right:auto}
 .rz{position:absolute;right:0;bottom:0;width:22px;height:22px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 50%,var(--mut) 50%);opacity:.6}
@@ -139,7 +150,7 @@ function place(p) {
 
 function drag(handle, p, resize) {
   handle.onpointerdown = e => {
-    if (e.target.closest("button,select") || (!resize && !wide())) return;
+    if (e.target.closest("button,select,input") || (!resize && !wide())) return;
     e.preventDefault();
     handle.setPointerCapture(e.pointerId);
     const start = { ...p.cfg }, W = $("board").clientWidth;
@@ -206,55 +217,206 @@ function makeChart(p, head, close) {
   draw(p);
 }
 
+const FC = ["#ff5a52", "#2f81f7", "#7bc67e", "#f6c744", "#b36bff"];
+const flags = () => read("fl2", {});
+const COLS = { flag: ["", "14px"], sym: ["Symbol", "minmax(0,1fr)"], name: ["Name", "minmax(0,1.3fr)"], price: ["Price", "62px"], chg: ["Chg", "52px"], pct: ["Chg%", "54px"], vol: ["Vol", "50px"] };
+const DEFCOLS = ["flag", "sym", "price", "pct"];
+const isSec = s => s.startsWith("###");
+const vol = v => v >= 1e7 ? (v / 1e7).toFixed(1) + "Cr" : v >= 1e5 ? (v / 1e5).toFixed(1) + "L" : Math.round(v / 1e3) + "K";
+const cleanName = t => (t || "").replace(/[^\w &-]/g, "").replace(/^_+/, "").trim().slice(0, 30);
+const ask = (q, d = "") => cleanName(prompt(q, d));
+let names = {};
+
 function makeList(p, head, close) {
-  p.sel = el("select"); p.sel.ariaLabel = "Watchlist";
-  p.sel.onchange = () => { p.cfg.list = p.sel.value; renderWatch(); saveLayout(); };
+  p.sel = el("select"); p.sel.ariaLabel = "Open list";
+  p.sel.onchange = () => openList(p, p.sel.value);
   p.star = button("☆", () => {
     if (!symbols.includes(opt.sym)) return;
     const l = wl.lists[listName(p)], i = l.indexOf(opt.sym);
     if (i < 0) l.push(opt.sym); else l.splice(i, 1);
     saveWatch();
   }, "Add or remove current symbol");
-  head.append(el("b"), p.sel, p.star, close);
+  p.more = button("≡", () => menu(p, "list"), "List menu");
+  p.gear = button("⚙", () => menu(p, "cols"), "Columns");
+  head.append(el("b"), p.sel, p.star, p.more, p.gear, close);
   p.body = el("div", "pb wb");
+  p.menu = el("div", "wm"); p.menu.hidden = true;
+  p.file = el("input"); p.file.type = "file"; p.file.accept = ".txt,.csv"; p.file.hidden = true;
+  p.file.onchange = () => upload(p);
   const foot = el("div", "wf");
   p.count = el("span");
-  p.add = button("+ List", () => {
-    const n = (prompt("New watchlist name") || "").replace(/[^\w &-]/g, "").replace(/^_+/, "").trim().slice(0, 30);
-    if (!n) return;
-    if (!Object.hasOwn(wl.lists, n)) wl.lists[n] = [];
-    p.cfg.list = n; saveWatch(); saveLayout();
-  });
-  p.del = button("Delete", () => {
-    const n = listName(p);
-    if (!confirm(`Delete "${n}"?`)) return;
-    delete wl.lists[n];
-    if (!Object.keys(wl.lists).length) wl.lists.Watchlist = [];
-    wl.active = Object.keys(wl.lists)[0]; saveWatch();
-  });
-  foot.append(p.count, p.add, p.del);
-  p.box.append(head, p.body, foot);
+  p.sortb = button("", () => {
+    const order = ["", "pct:-1", "pct:1", "sym:1"];
+    p.cfg.sort = order[(order.indexOf(p.cfg.sort || "") + 1) % order.length];
+    fillList(p); saveLayout();
+  }, "Change sort");
+  foot.append(p.count, p.sortb);
+  p.box.append(head, p.body, foot, p.menu, p.file);
   fillList(p);
 }
 
 const listName = p => Object.hasOwn(wl.lists, p.cfg.list) ? p.cfg.list : wl.active;
 
-function fillList(p) {
-  const name = listName(p), list = wl.lists[name] || [];
+function openList(p, n) {
+  const old = listName(p);
+  p.cfg.recent = [old, ...(p.cfg.recent || []).filter(x => x !== old && x !== n)].slice(0, 4);
+  p.cfg.list = n; p.menu.hidden = true; fillList(p); saveLayout();
+}
+
+function newList(p, items, suggested) {
+  const n = ask("List name", suggested);
+  if (!n) return;
+  if (Object.hasOwn(wl.lists, n)) { note(`"${n}" already exists.`); return; }
+  wl.lists[n] = items; openList(p, n); saveWatch();
+}
+
+function menu(p, kind) {
+  if (!wlReady) return;
+  if (!p.menu.hidden && p.kind === kind) { p.menu.hidden = true; return; }
+  p.kind = kind; p.menu.hidden = false;
+  const item = (text, fn) => { const d = el("div", "", text); d.onclick = () => { p.menu.hidden = true; fn(); }; return d; };
+  if (kind === "cols") {
+    const cur = p.cfg.cols || DEFCOLS;
+    p.menu.replaceChildren(...Object.keys(COLS).filter(k => k !== "sym").map(k => {
+      const lab = el("label", "", " " + (COLS[k][0] || "Flag")), box = el("input");
+      box.type = "checkbox"; box.checked = cur.includes(k);
+      box.onchange = () => {
+        const now = p.cfg.cols || DEFCOLS;
+        p.cfg.cols = Object.keys(COLS).filter(x => x === "sym" || (x === k ? box.checked : now.includes(x)));
+        fillList(p); saveLayout();
+      };
+      lab.prepend(box); return lab;
+    }));
+    return;
+  }
+  const name = listName(p), list = wl.lists[name];
+  const recent = (p.cfg.recent || []).filter(n => Object.hasOwn(wl.lists, n) && n !== name);
+  p.menu.replaceChildren(
+    item("Copy symbols (share)", () => navigator.clipboard.writeText(tvText(list)).then(() => note("Symbols copied."), () => note("Copy failed."))),
+    item("Download .txt", () => {
+      const a = el("a"); a.href = URL.createObjectURL(new Blob([tvText(list)], { type: "text/plain" }));
+      a.download = name + ".txt"; a.click(); URL.revokeObjectURL(a.href);
+    }),
+    item("Upload list", () => p.file.click()),
+    item("Make a copy", () => newList(p, [...list], name + " copy")),
+    item("Rename", () => {
+      const n = ask("New name", name);
+      if (!n || n === name) return;
+      if (Object.hasOwn(wl.lists, n)) { note(`"${n}" already exists.`); return; }
+      wl.lists = Object.fromEntries(Object.entries(wl.lists).map(([k, v]) => [k === name ? n : k, v]));
+      if (wl.active === name) wl.active = n;
+      panels.forEach(q => { if (q.cfg.list === name) q.cfg.list = n; });
+      p.cfg.list = n; saveWatch(); saveLayout();
+    }),
+    item("Add section", () => { const n = ask("Section name"); if (n) { list.push("###" + n); saveWatch(); } }),
+    item("Clear list", () => { if (confirm(`Clear "${name}"?`)) { list.length = 0; saveWatch(); } }),
+    item("Create new list", () => newList(p, [], "")),
+    item("Delete list", () => {
+      if (!confirm(`Delete "${name}"?`)) return;
+      delete wl.lists[name];
+      if (!Object.keys(wl.lists).length) wl.lists.Watchlist = [];
+      if (!Object.hasOwn(wl.lists, wl.active)) wl.active = Object.keys(wl.lists)[0];
+      saveWatch();
+    }),
+    ...(recent.length ? [el("p", "", "Recently used"), ...recent.map(n => item(n, () => openList(p, n)))] : [])
+  );
+}
+
+const tvText = list => list.map(s => isSec(s) ? s : "NSE:" + s.replace(/[&-]/g, "_")).join(",");
+
+async function upload(p) {
+  const f = p.file.files[0];
+  if (!f) return;
+  const key = s => s.replace(/[&-]/g, "_"), map = new Map(symbols.map(s => [key(s), s]));
+  const items = [];
+  for (let t of (await f.text()).split(/[,\r\n]+/)) {
+    t = t.trim();
+    if (isSec(t)) items.push("###" + cleanName(t.slice(3)));
+    else {
+      const s = map.get(key(t.replace(/^NSE:/i, "").toUpperCase()));
+      if (s && !items.includes(s)) items.push(s);
+    }
+  }
+  p.file.value = "";
+  if (!items.length) { note("No NSE symbols found in that file."); return; }
+  newList(p, items, f.name.replace(/\.\w+$/, ""));
+}
+
+async function fillList(p) {
+  const name = listName(p), list = wl.lists[name] || [], token = p.token = (p.token || 0) + 1;
   p.sel.replaceChildren(...Object.keys(wl.lists).map(n => new Option(n, n, false, n === name)));
   p.star.textContent = list.includes(opt.sym) ? "★" : "☆";
-  p.count.textContent = list.length + " items";
-  for (const b of [p.sel, p.star, p.add, p.del]) b.disabled = !wlReady;
-  p.body.replaceChildren(...list.map(s => {
-    const row = el("div", "wr" + (s === opt.sym ? " on" : "")), price = el("span", "", "…"), chg = el("span");
-    row.append(el("b", "", s), price, chg);
-    row.onclick = () => load(s);
-    data(s).then(d => {
-      const c = d[d.length - 1][4], prev = d[d.length - 2]?.[4] ?? c, v = (c / prev - 1) * 100;
-      price.textContent = c; chg.textContent = (v >= 0 ? "+" : "") + v.toFixed(2) + "%"; chg.className = v >= 0 ? "up" : "dn";
-    }).catch(() => { price.textContent = "-"; });
-    return row;
+  p.count.textContent = list.filter(s => !isSec(s)).length + " items";
+  const [key, dir] = (p.cfg.sort || "").split(":");
+  p.sortb.textContent = key === "pct" ? "Chg% " + (dir === "1" ? "↑" : "↓") : key === "sym" ? "A-Z" : "Manual";
+  for (const b of [p.sel, p.star, p.more, p.gear]) b.disabled = !wlReady;
+
+  const vals = new Map(await Promise.all(list.filter(s => !isSec(s)).map(s => data(s).then(d => {
+    const x = d[d.length - 1], prev = d[d.length - 2]?.[4] ?? x[4];
+    return [s, { price: x[4], chg: x[4] - prev, pct: (x[4] / prev - 1) * 100, vol: x[5] }];
+  }).catch(() => [s, null]))));
+  if (token !== p.token || !panels.includes(p)) return;
+
+  // Sorting stays inside each section.
+  const groups = [{ title: null, rows: [] }];
+  for (const s of list) {
+    if (isSec(s)) groups.push({ title: s, rows: [] }); else groups[groups.length - 1].rows.push(s);
+  }
+  if (key) for (const g of groups) g.rows.sort((a, b) => key === "sym" ? a.localeCompare(b) : ((vals.get(a)?.pct ?? -1e9) - (vals.get(b)?.pct ?? -1e9)) * +dir);
+
+  const cols = p.cfg.cols || DEFCOLS;
+  const grid = cols.map(k => COLS[k][1]).join(" ");
+  const left = k => k === "sym" || k === "name" ? "l" : "";
+  const head = el("div", "wh");
+  head.style.setProperty("--g", grid);
+  head.append(...cols.map(k => {
+    const h = el("span", left(k), COLS[k][0]);
+    if (k === "sym" || k === "pct") h.onclick = () => {
+      p.cfg.sort = k + ":" + (key === k ? -dir : k === "sym" ? 1 : -1);
+      fillList(p); saveLayout();
+    };
+    return h;
   }));
+  const fl = flags(), out = [head];
+  for (const g of groups) {
+    if (g.title) {
+      const sec = el("div", "ws"), x = el("span", "", "✕");
+      x.onclick = () => { list.splice(list.indexOf(g.title), 1); saveWatch(); };
+      sec.append(el("span", "", g.title.slice(3)), x); out.push(sec);
+    }
+    for (const s of g.rows) {
+      const v = vals.get(s), row = el("div", "wr" + (s === opt.sym ? " on" : ""));
+      row.style.setProperty("--g", grid);
+      row.onclick = () => load(s);
+      for (const k of cols) {
+        const c = el("span", left(k));
+        if (k === "flag") {
+          c.textContent = fl[s] == null ? "⚐" : "⚑";
+          c.style.color = FC[fl[s]] || "var(--mut)";
+          c.onclick = e => {
+            e.stopPropagation();
+            const all = flags(), next = all[s] == null ? 0 : all[s] + 1;
+            if (next < FC.length) all[s] = next; else delete all[s];
+            try { localStorage.fl2 = JSON.stringify(all); } catch {}
+            renderWatch();
+          };
+        } else if (k === "sym") {
+          c.append(el("b", "", s));
+          if (!cols.includes("name") && names[s]) c.append(el("small", "", names[s]));
+        } else if (k === "name") c.textContent = names[s] || "-";
+        else if (!v) c.textContent = "-";
+        else {
+          c.textContent = k === "price" ? v.price : k === "vol" ? vol(v.vol) : (v[k] >= 0 ? "+" : "") + v[k].toFixed(2) + (k === "pct" ? "%" : "");
+          if (k === "chg" || k === "pct") c.className = v[k] >= 0 ? "up" : "dn";
+        }
+        row.append(c);
+      }
+      out.push(row);
+    }
+  }
+  const y = p.body.scrollTop;
+  p.body.replaceChildren(...out);
+  p.body.scrollTop = y;
 }
 
 function renderWatch() { panels.filter(p => p.cfg.t === "w").forEach(fillList); }
@@ -345,6 +507,7 @@ async function enter() {
     if (!r.ok) throw 0;
     symbols = await r.json();
     meta = await fetch("meta.json").then(m => m.ok ? m.json() : {}).catch(() => ({}));
+    names = await fetch("names.json").then(m => m.ok ? m.json() : {}).catch(() => ({}));
     $("syms").replaceChildren(...symbols.map(s => new Option("", s)));
     load(symbols.includes(opt.sym) ? opt.sym : symbols[0]);
   } catch { ready = false; note("No data yet. Run the Daily screener workflow in GitHub Actions, then reload."); }
