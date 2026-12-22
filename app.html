@@ -17,17 +17,27 @@ h1{font-size:20px;margin:0 0 6px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--bd)}
 .row div{flex:1;min-width:180px}
 [hidden]{display:none!important}
-main{max-width:1100px;padding-top:10px}
-.bar{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
-.bar input{font:inherit;font-size:16px;width:150px;padding:4px 8px;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px;text-transform:uppercase}
-.bar button,.bar a.btn{padding:2px 9px;min-height:30px}
+.bar{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.bar input{font:inherit;font-size:16px;width:130px;padding:3px 8px;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px;text-transform:uppercase}
+.bar button,.bar select,.bar a.btn{font:inherit;font-size:12px;padding:2px 8px;min-height:28px;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px}
 .bar button.on{background:var(--fg);color:var(--bg)}
-#chart{height:68vh;min-height:320px}
-#info{min-height:21px}
-.bar select{font:inherit;font-size:13px;min-height:30px;max-width:150px;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px}
-#chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
-#chips button{padding:2px 8px}
-#chips button.on{background:var(--fg);color:var(--bg)}
+#home{max-width:none}
+body.dash main{max-width:none;padding:6px}
+#note{color:var(--mut);font-size:12px}
+#board{position:relative;margin-top:6px}
+.pn{position:absolute;display:flex;flex-direction:column;border:1px solid var(--bd);border-radius:8px;background:var(--bg);overflow:hidden;box-sizing:border-box}
+.ph{display:flex;gap:4px;align-items:center;padding:3px 4px;background:var(--card);cursor:move;touch-action:none;user-select:none}
+.ph b{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px}
+.ph button,.ph select,.wf button{font-size:12px;padding:1px 7px;min-width:26px;max-width:140px;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:6px}
+.pi{font-size:11px;padding:1px 6px;color:var(--mut)}
+.pb{flex:1;min-height:0}
+.wb{overflow:auto}
+.wr{display:grid;grid-template-columns:1fr auto 62px;gap:8px;padding:5px 8px;border-bottom:1px solid var(--bd);font-size:12px;cursor:pointer;text-align:right}
+.wr b{text-align:left}.wr.on{background:var(--card)}
+.up{color:#26a69a}.dn{color:#ef5350}
+.wf{display:flex;gap:4px;padding:3px 20px 3px 4px;border-top:1px solid var(--bd);font-size:11px;align-items:center}.wf span{margin-right:auto}
+.rz{position:absolute;right:0;bottom:0;width:22px;height:22px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 50%,var(--mut) 50%);opacity:.6}
+@media(max-width:799px){.pn{position:relative;left:0!important;top:0!important;width:100%!important;margin-bottom:6px}.ph{cursor:default;touch-action:auto}#board{height:auto!important}}
 </style>
 </head>
 <body>
@@ -36,13 +46,13 @@ main{max-width:1100px;padding-top:10px}
   <section id="msg"><h1 id="title">Loading…</h1><p id="text" class="mut"></p><button id="in" hidden>Sign in with Google</button></section>
   <section id="home" hidden>
     <div class="bar"><input id="q" list="syms" placeholder="Search symbol" autocomplete="off" aria-label="Search symbol"><datalist id="syms"></datalist>
-      <button id="tf">D</button><button id="log">Auto</button>
+      <button id="log">Auto</button>
       <button data-sma="10">10</button><button data-sma="20">20</button><button data-sma="50">50</button><button data-sma="200">200</button>
+      <select id="preset" aria-label="Layout"><option value="">Layout</option><option value="1">1 chart</option><option value="2">2 charts (D + W)</option></select>
+      <button id="addc">+ Chart</button><button id="addw">+ Watchlist</button>
       <a class="btn" href="./">Screener</a></div>
-    <div class="bar"><select id="wl" aria-label="Watchlist"></select><button id="wnew">+ List</button><button id="wdel">Delete</button><button id="star">☆ Add</button></div>
-    <div id="info" class="mut"></div>
-    <div id="chart"></div>
-    <div id="chips"></div>
+    <div id="note"></div>
+    <div id="board"></div>
   </section>
   <section id="admin" hidden><h1 style="margin-top:24px">Users</h1><div id="list"></div></section>
 </main>
@@ -59,125 +69,189 @@ function show(title, text = "") {
   $("msg").hidden = false; $("home").hidden = true;
   stopWatch();
 }
-function enter() { $("msg").hidden = true; $("home").hidden = false; initChart(); }
-
 const SMA = { 10: "#f6c744", 20: "#ff8a3d", 50: "#4aa3ff", 200: "#8a8a8a" };
 const read = (k, d) => { try { return JSON.parse(localStorage[k]) ?? d; } catch { return d; } };
-const opt = read("appOpt", { sym: "RELIANCE", w: false, log: false, sma: [10, 20, 50, 200] });
+const opt = read("appOpt", { sym: "RELIANCE", log: false, sma: [10, 20, 50, 200] });
 const save = () => { try { localStorage.appOpt = JSON.stringify(opt); } catch {} };
-let chart, candles, vols, lines = {}, rows = [], symbols = [], req = 0;
+const note = t => { $("note").textContent = t; };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const button = (text, fn, label) => { const b = el("button", "", text); b.onclick = fn; if (label) b.ariaLabel = label; return b; };
+const wide = () => matchMedia("(min-width:800px)").matches;
+let symbols = [], panels = [], ready = false, layRef = null, laySet = null, layOk = false, layTimer;
+const cache = new Map();
 
-async function initChart() {
-  if (chart) return;
+function data(sym) {
+  if (!cache.has(sym)) cache.set(sym, fetch(`d/${encodeURIComponent(sym)}.json`)
+    .then(r => { if (!r.ok) throw 0; return r.json(); })
+    .catch(e => { cache.delete(sym); throw e; }));
+  return cache.get(sym);
+}
+
+const boardH = () => Math.max(420, innerHeight - 130);
+function preset(n) {
+  const h = boardH();
+  return n === "1"
+    ? [{ t: "c", tf: "D", x: 0, y: 0, w: 76, h }, { t: "w", x: 76, y: 0, w: 24, h }]
+    : [{ t: "c", tf: "D", x: 0, y: 0, w: 41, h }, { t: "c", tf: "W", x: 41, y: 0, w: 41, h }, { t: "w", x: 82, y: 0, w: 18, h }];
+}
+
+function saveLayout() {
+  if (!layOk) return;
+  clearTimeout(layTimer);
+  const ref = layRef, body = { panels: panels.map(({ cfg }) => ({ ...cfg })) };
+  layTimer = setTimeout(() => laySet(ref, body).catch(e => note("Layout not saved: " + (e.code || e.message))), 800);
+}
+
+async function startLayout(ref, get, set) {
+  if (layRef) return;
+  layRef = ref; laySet = set;
+  let saved;
+  try { saved = (await get(ref)).data()?.panels; if (layRef !== ref) return; layOk = true; }
+  catch (e) { if (layRef !== ref) return; note("Saved layout did not load, changes will not be saved."); }
+  build(Array.isArray(saved) && saved.length ? saved : preset(wide() ? "2" : "1"));
+}
+
+function resetDash() {
+  clearTimeout(layTimer);
+  panels.forEach(p => p.chart?.remove());
+  panels = []; layRef = null; layOk = false;
+  $("board").replaceChildren();
+  document.body.classList.remove("dash");
+}
+
+function build(list) {
+  panels.forEach(p => p.chart?.remove());
+  panels = []; $("board").replaceChildren();
+  list.forEach(c => addPanel({ ...c }));
+}
+
+function fitBoard() {
+  $("board").style.height = Math.max(0, ...panels.map(p => p.cfg.y + p.cfg.h)) + "px";
+}
+
+function place(p) {
+  const { x, y, w, h } = p.cfg;
+  Object.assign(p.box.style, { left: x + "%", top: y + "px", width: w + "%", height: h + "px" });
+}
+
+function drag(handle, p, resize) {
+  handle.onpointerdown = e => {
+    if (e.target.closest("button,select") || (!resize && !wide())) return;
+    e.preventDefault();
+    handle.setPointerCapture(e.pointerId);
+    const start = { ...p.cfg }, W = $("board").clientWidth;
+    panels.forEach(q => q.box.style.zIndex = q === p ? 2 : 1);
+    handle.onpointermove = m => {
+      const dx = (m.clientX - e.clientX) / W * 100, dy = m.clientY - e.clientY, c = p.cfg;
+      if (resize) {
+        if (wide()) c.w = Math.min(100 - c.x, Math.max(14, start.w + dx));
+        c.h = Math.max(180, start.h + dy);
+      } else {
+        c.x = Math.min(100 - c.w, Math.max(0, start.x + dx));
+        c.y = Math.max(0, start.y + dy);
+      }
+      place(p); fitBoard();
+    };
+    handle.onpointerup = handle.onpointercancel = () => { handle.onpointermove = null; saveLayout(); };
+  };
+}
+
+function addPanel(cfg) {
+  const p = { cfg, box: el("div", "pn") }, head = el("div", "ph"), grip = el("div", "rz");
+  const close = button("✕", () => {
+    p.chart?.remove(); p.box.remove(); panels = panels.filter(q => q !== p); fitBoard(); saveLayout();
+  }, "Close panel");
+  panels.push(p); $("board").append(p.box); place(p);
+  if (cfg.t === "c") makeChart(p, head, close); else makeList(p, head, close);
+  p.box.append(grip);
+  drag(head, p, false); drag(grip, p, true);
+  fitBoard();
+}
+
+function makeChart(p, head, close) {
+  p.title = el("b");
+  p.tfb = button(p.cfg.tf, () => { p.cfg.tf = p.cfg.tf === "D" ? "W" : "D"; p.tfb.textContent = p.cfg.tf; draw(p); saveLayout(); }, "Timeframe");
+  head.append(p.title, p.tfb, close);
+  p.info = el("div", "pi");
+  const body = el("div", "pb");
+  p.box.append(head, p.info, body);
   const L = window.LightweightCharts;
-  if (!L) { $("info").textContent = "Chart library did not load. Reload the page."; return; }
+  if (!L) { p.info.textContent = "Chart library did not load. Reload the page."; return; }
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  chart = L.createChart($("chart"), { autoSize: true,
+  p.chart = L.createChart(body, { autoSize: true,
     layout: { background: { color: css("--bg") }, textColor: css("--mut") },
     grid: { vertLines: { color: css("--card") }, horzLines: { color: css("--card") } },
     rightPriceScale: { borderColor: css("--bd") }, timeScale: { borderColor: css("--bd") } });
-  candles = chart.addCandlestickSeries({ upColor: "#26a69a", downColor: "#ef5350", wickUpColor: "#26a69a", wickDownColor: "#ef5350", borderVisible: false });
-  vols = chart.addHistogramSeries({ priceScaleId: "vol", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false });
-  chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
-  candles.priceScale().applyOptions({ scaleMargins: { top: 0.06, bottom: 0.2 } });
-  for (const n in SMA) lines[n] = chart.addLineSeries({ color: SMA[n], lineWidth: 1, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
-  $("q").onchange = () => load($("q").value);
-  $("q").onfocus = () => $("q").select();
-  $("tf").onclick = () => { opt.w = !opt.w; save(); draw(); };
-  $("log").onclick = () => { opt.log = !opt.log; save(); toolbar(); };
-  document.querySelectorAll("[data-sma]").forEach(b => b.onclick = () => {
-    const n = +b.dataset.sma;
-    opt.sma = opt.sma.includes(n) ? opt.sma.filter(x => x !== n) : [...opt.sma, n];
-    save(); toolbar();
-  });
-  $("wl").onchange = () => { wl.active = $("wl").value; saveWatch(); };
-  $("wnew").onclick = () => {
+  p.candles = p.chart.addCandlestickSeries({ upColor: "#26a69a", downColor: "#ef5350", wickUpColor: "#26a69a", wickDownColor: "#ef5350", borderVisible: false });
+  p.vols = p.chart.addHistogramSeries({ priceScaleId: "vol", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false });
+  p.chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+  p.candles.priceScale().applyOptions({ scaleMargins: { top: 0.06, bottom: 0.2 } });
+  p.lines = {};
+  for (const n in SMA) p.lines[n] = p.chart.addLineSeries({ color: SMA[n], lineWidth: 1, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
+  draw(p);
+}
+
+function makeList(p, head, close) {
+  p.sel = el("select"); p.sel.ariaLabel = "Watchlist";
+  p.sel.onchange = () => { p.cfg.list = p.sel.value; renderWatch(); saveLayout(); };
+  p.star = button("☆", () => {
+    if (!symbols.includes(opt.sym)) return;
+    const l = wl.lists[listName(p)], i = l.indexOf(opt.sym);
+    if (i < 0) l.push(opt.sym); else l.splice(i, 1);
+    saveWatch();
+  }, "Add or remove current symbol");
+  head.append(el("b"), p.sel, p.star, close);
+  p.body = el("div", "pb wb");
+  const foot = el("div", "wf");
+  p.count = el("span");
+  p.add = button("+ List", () => {
     const n = (prompt("New watchlist name") || "").replace(/[^\w &-]/g, "").replace(/^_+/, "").trim().slice(0, 30);
     if (!n) return;
     if (!Object.hasOwn(wl.lists, n)) wl.lists[n] = [];
-    wl.active = n; saveWatch();
-  };
-  $("wdel").onclick = () => {
-    if (!confirm(`Delete "${wl.active}"?`)) return;
-    delete wl.lists[wl.active];
+    p.cfg.list = n; saveWatch(); saveLayout();
+  });
+  p.del = button("Delete", () => {
+    const n = listName(p);
+    if (!confirm(`Delete "${n}"?`)) return;
+    delete wl.lists[n];
     if (!Object.keys(wl.lists).length) wl.lists.Watchlist = [];
     wl.active = Object.keys(wl.lists)[0]; saveWatch();
-  };
-  $("star").onclick = () => {
-    if (!symbols.includes(opt.sym)) return;
-    const list = wl.lists[wl.active], i = list.indexOf(opt.sym);
-    if (i < 0) list.push(opt.sym); else list.splice(i, 1);
-    saveWatch();
-  };
-  toolbar();
-  try {
-    const r = await fetch("symbols.json");
-    if (!r.ok) throw 0;
-    symbols = await r.json();
-    $("syms").replaceChildren(...symbols.map(s => new Option("", s)));
-    load(symbols.includes(opt.sym) ? opt.sym : symbols[0]);
-  } catch { $("info").textContent = "No data yet. Run the Daily screener workflow in GitHub Actions, then reload."; }
+  });
+  foot.append(p.count, p.add, p.del);
+  p.box.append(head, p.body, foot);
+  fillList(p);
 }
 
-// Watchlists: one Firestore document per user, users/{uid}/data/watchlists = { lists, active }
-let wl = { lists: { Watchlist: [] }, active: "Watchlist" }, wlRef = null, wlStop = null, wlReady = false;
-let wlSave;
+const listName = p => Object.hasOwn(wl.lists, p.cfg.list) ? p.cfg.list : wl.active;
 
-function stopWatch() {
-  wlStop?.(); wlStop = wlRef = null; wlReady = false;
-  wl = { lists: { Watchlist: [] }, active: "Watchlist" };
-}
-
-function startWatch(ref, listen) {
-  if (wlRef) return;
-  wlRef = ref;
-  renderWatch();
-  wlStop = listen(ref, { includeMetadataChanges: true }, s => {
-    if (!s.exists() && s.metadata.fromCache) return;
-    const d = s.data();
-    if (d?.lists && Object.keys(d.lists).length) wl = { lists: d.lists, active: Object.hasOwn(d.lists, d.active) ? d.active : Object.keys(d.lists)[0] };
-    wlReady = true;
-    renderWatch();
-  }, e => { $("info").textContent = "Watchlist error: " + (e.code || e.message) + ". Check the Firestore rules."; });
-}
-
-function renderWatch() {
-  const list = wl.lists[wl.active] || [];
-  $("wl").replaceChildren(...Object.keys(wl.lists).map(n => new Option(`${n} (${wl.lists[n].length})`, n, false, n === wl.active)));
-  $("star").textContent = list.includes(opt.sym) ? "★ Remove" : "☆ Add";
-  for (const id of ["wl", "wnew", "wdel", "star"]) $(id).disabled = !wlReady;
-  $("chips").replaceChildren(...list.map(s => {
-    const b = document.createElement("button");
-    b.textContent = s;
-    b.className = s === opt.sym ? "on" : "";
-    b.onclick = () => load(s);
-    return b;
+function fillList(p) {
+  const name = listName(p), list = wl.lists[name] || [];
+  p.sel.replaceChildren(...Object.keys(wl.lists).map(n => new Option(n, n, false, n === name)));
+  p.star.textContent = list.includes(opt.sym) ? "★" : "☆";
+  p.count.textContent = list.length + " items";
+  for (const b of [p.sel, p.star, p.add, p.del]) b.disabled = !wlReady;
+  p.body.replaceChildren(...list.map(s => {
+    const row = el("div", "wr" + (s === opt.sym ? " on" : "")), price = el("span", "", "…"), chg = el("span");
+    row.append(el("b", "", s), price, chg);
+    row.onclick = () => load(s);
+    data(s).then(d => {
+      const c = d[d.length - 1][4], prev = d[d.length - 2]?.[4] ?? c, v = (c / prev - 1) * 100;
+      price.textContent = c; chg.textContent = (v >= 0 ? "+" : "") + v.toFixed(2) + "%"; chg.className = v >= 0 ? "up" : "dn";
+    }).catch(() => { price.textContent = "-"; });
+    return row;
   }));
 }
 
-function toolbar() {
-  $("tf").textContent = opt.w ? "W" : "D";
-  $("log").textContent = opt.log ? "Log" : "Auto";
-  candles.priceScale().applyOptions({ mode: opt.log ? 1 : 0 });
-  document.querySelectorAll("[data-sma]").forEach(b => {
-    const on = opt.sma.includes(+b.dataset.sma);
-    b.classList.toggle("on", on);
-    lines[b.dataset.sma].applyOptions({ visible: on });
-  });
-}
+function renderWatch() { panels.filter(p => p.cfg.t === "w").forEach(fillList); }
 
-async function load(value) {
-  const sym = (value || "").trim().toUpperCase();
-  if (!symbols.includes(sym)) { $("info").textContent = `${sym || "Symbol"} not found.`; return; }
-  const mine = ++req;
-  $("info").textContent = "Loading " + sym + "…";
-  try {
-    const r = await fetch(`d/${encodeURIComponent(sym)}.json`);
-    if (!r.ok) throw 0;
-    const data = await r.json();
-    if (mine !== req) return;
-    rows = data; opt.sym = sym; save(); $("q").value = sym; $("q").blur(); draw(); renderWatch();
-  } catch { if (mine === req) $("info").textContent = sym + ": data did not load. Try again."; }
+function toolbar() {
+  $("log").textContent = opt.log ? "Log" : "Auto";
+  document.querySelectorAll("[data-sma]").forEach(b => b.classList.toggle("on", opt.sma.includes(+b.dataset.sma)));
+  for (const p of panels) {
+    if (!p.chart) continue;
+    p.candles.priceScale().applyOptions({ mode: opt.log ? 1 : 0 });
+    for (const n in SMA) p.lines[n].applyOptions({ visible: opt.sma.includes(+n) });
+  }
 }
 
 function weekly(daily) {
@@ -192,22 +266,87 @@ function weekly(daily) {
   return out;
 }
 
-function draw() {
-  if (!rows.length) return;
-  const a = opt.w ? weekly(rows) : rows;
-  candles.setData(a.map(([time, open, high, low, close]) => ({ time, open, high, low, close })));
-  vols.setData(a.map(q => ({ time: q[0], value: q[5], color: q[4] >= q[1] ? "#26a69a66" : "#ef535066" })));
+async function draw(p) {
+  if (!p.chart || !symbols.includes(opt.sym)) return;
+  const sym = opt.sym;
+  p.title.textContent = sym;
+  let rows;
+  try { rows = await data(sym); } catch { p.info.textContent = sym + ": data did not load. Tap the symbol again."; return; }
+  if (!panels.includes(p) || sym !== opt.sym || !rows.length) return;
+  const w = p.cfg.tf === "W", a = w ? weekly(rows) : rows;
+  p.candles.setData(a.map(([time, open, high, low, close]) => ({ time, open, high, low, close })));
+  p.vols.setData(a.map(q => ({ time: q[0], value: q[5], color: q[4] >= q[1] ? "#26a69a66" : "#ef535066" })));
   for (const n in SMA) {
     let sum = 0; const pts = [];
     a.forEach((q, i) => { sum += q[4]; if (i >= n) sum -= a[i - n][4]; if (i >= n - 1) pts.push({ time: q[0], value: sum / n }); });
-    lines[n].setData(pts);
+    p.lines[n].setData(pts);
   }
   const x = a[a.length - 1], prev = a[a.length - 2];
   const chg = prev ? (x[4] / prev[4] - 1) * 100 : 0;
   const adr = rows.slice(-20).reduce((s, q) => s + q[2] / q[3], 0) / Math.min(20, rows.length);
-  $("info").textContent = `${opt.sym}  ${x[4]}  (${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%)  · ADR ${((adr - 1) * 100).toFixed(2)}% · ${rows[rows.length - 1][0]}`;
+  p.info.textContent = `${x[4]} (${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%) · ADR ${((adr - 1) * 100).toFixed(2)}% · ${rows[rows.length - 1][0]}`;
   toolbar();
-  chart.timeScale().setVisibleLogicalRange({ from: a.length - (opt.w ? 80 : 120), to: a.length + 3 });
+  p.chart.timeScale().setVisibleLogicalRange({ from: a.length - (w ? 80 : 120), to: a.length + 3 });
+}
+
+function load(value) {
+  const sym = (value || "").trim().toUpperCase();
+  if (!symbols.includes(sym)) { note(`${sym || "Symbol"} not found.`); return; }
+  note(""); opt.sym = sym; save(); $("q").value = sym; $("q").blur();
+  panels.forEach(draw); renderWatch();
+}
+
+async function enter() {
+  $("msg").hidden = true; $("home").hidden = false;
+  document.body.classList.add("dash");
+  if (ready) return;
+  ready = true;
+  $("q").onchange = () => load($("q").value);
+  $("q").onfocus = () => $("q").select();
+  $("log").onclick = () => { opt.log = !opt.log; save(); toolbar(); };
+  document.querySelectorAll("[data-sma]").forEach(b => b.onclick = () => {
+    const n = +b.dataset.sma;
+    opt.sma = opt.sma.includes(n) ? opt.sma.filter(x => x !== n) : [...opt.sma, n];
+    save(); toolbar();
+  });
+  $("preset").onchange = () => {
+    const v = $("preset").value; $("preset").value = "";
+    if (v) { build(preset(v)); saveLayout(); }
+  };
+  const bottom = () => Math.max(0, ...panels.map(p => p.cfg.y + p.cfg.h));
+  $("addc").onclick = () => { addPanel({ t: "c", tf: "D", x: 0, y: bottom(), w: 50, h: 360 }); saveLayout(); };
+  $("addw").onclick = () => { addPanel({ t: "w", x: 0, y: bottom(), w: 25, h: 360 }); saveLayout(); };
+  toolbar();
+  try {
+    const r = await fetch("symbols.json");
+    if (!r.ok) throw 0;
+    symbols = await r.json();
+    $("syms").replaceChildren(...symbols.map(s => new Option("", s)));
+    load(symbols.includes(opt.sym) ? opt.sym : symbols[0]);
+  } catch { ready = false; note("No data yet. Run the Daily screener workflow in GitHub Actions, then reload."); }
+}
+
+// Watchlists: one Firestore document per user, users/{uid}/data/watchlists = { lists, active }
+let wl = { lists: { Watchlist: [] }, active: "Watchlist" }, wlRef = null, wlStop = null, wlReady = false;
+let wlSave;
+
+function stopWatch() {
+  resetDash();
+  wlStop?.(); wlStop = wlRef = null; wlReady = false;
+  wl = { lists: { Watchlist: [] }, active: "Watchlist" };
+}
+
+function startWatch(ref, listen) {
+  if (wlRef) return;
+  wlRef = ref;
+  renderWatch();
+  wlStop = listen(ref, { includeMetadataChanges: true }, s => {
+    if (!s.exists() && s.metadata.fromCache) return;
+    const d = s.data();
+    if (d?.lists && Object.keys(d.lists).length) wl = { lists: d.lists, active: Object.hasOwn(d.lists, d.active) ? d.active : Object.keys(d.lists)[0] };
+    wlReady = true;
+    renderWatch();
+  }, e => { note("Watchlist error: " + (e.code || e.message) + ". Check the Firestore rules."); });
 }
 
 if (firebaseConfig.apiKey.startsWith("PASTE")) {
@@ -217,13 +356,13 @@ if (firebaseConfig.apiKey.startsWith("PASTE")) {
 function saveWatch() {
   if (!wlReady) return;
   renderWatch();
-  wlSave(wlRef, wl).catch(e => { $("info").textContent = "Watchlist not saved: " + (e.code || e.message); });
+  wlSave(wlRef, wl).catch(e => { note("Watchlist not saved: " + (e.code || e.message)); });
 }
 function start() {
   const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
   let stops = [], run = 0;
   wlSave = setDoc;
-  const open = uid => { enter(); startWatch(doc(db, "users", uid, "data", "watchlists"), onSnapshot); };
+  const open = uid => { enter(); startWatch(doc(db, "users", uid, "data", "watchlists"), onSnapshot); startLayout(doc(db, "users", uid, "data", "layout"), getDoc, setDoc); };
   const fail = e => show("Something went wrong", (e.code || e.message) + " - reload the page and check the Firestore rules.");
 
   $("in").onclick = () => signInWithPopup(auth, new GoogleAuthProvider())
