@@ -17,15 +17,30 @@ h1{font-size:20px;margin:0 0 6px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--bd)}
 .row div{flex:1;min-width:180px}
 [hidden]{display:none!important}
+main{max-width:1100px;padding-top:10px}
+.bar{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.bar input{font:inherit;font-size:16px;width:150px;padding:4px 8px;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px;text-transform:uppercase}
+.bar button,.bar a.btn{padding:2px 9px;min-height:30px}
+.bar button.on{background:var(--fg);color:var(--bg)}
+#chart{height:68vh;min-height:320px}
+#info{min-height:21px}
 </style>
 </head>
 <body>
 <header><b>NSE Dashboard</b><span id="who" class="mut"></span><button id="out" hidden>Sign out</button></header>
 <main>
   <section id="msg"><h1 id="title">Loading…</h1><p id="text" class="mut"></p><button id="in" hidden>Sign in with Google</button></section>
-  <section id="home" hidden><h1>Welcome</h1><p class="mut">Your account is approved. Charts and watchlists are coming in the next phase.</p><a class="btn" href="./">Open screener</a></section>
+  <section id="home" hidden>
+    <div class="bar"><input id="q" list="syms" placeholder="Search symbol" autocomplete="off" aria-label="Search symbol"><datalist id="syms"></datalist>
+      <button id="tf">D</button><button id="log">Auto</button>
+      <button data-sma="10">10</button><button data-sma="20">20</button><button data-sma="50">50</button><button data-sma="200">200</button>
+      <a class="btn" href="./">Screener</a></div>
+    <div id="info" class="mut"></div>
+    <div id="chart"></div>
+  </section>
   <section id="admin" hidden><h1 style="margin-top:24px">Users</h1><div id="list"></div></section>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
@@ -37,7 +52,101 @@ function show(title, text = "") {
   $("title").textContent = title; $("text").textContent = text;
   $("msg").hidden = false; $("home").hidden = true;
 }
-function enter() { $("msg").hidden = true; $("home").hidden = false; }
+function enter() { $("msg").hidden = true; $("home").hidden = false; initChart(); }
+
+const SMA = { 10: "#f6c744", 20: "#ff8a3d", 50: "#4aa3ff", 200: "#8a8a8a" };
+const read = (k, d) => { try { return JSON.parse(localStorage[k]) ?? d; } catch { return d; } };
+const opt = read("appOpt", { sym: "RELIANCE", w: false, log: false, sma: [10, 20, 50, 200] });
+const save = () => { try { localStorage.appOpt = JSON.stringify(opt); } catch {} };
+let chart, candles, vols, lines = {}, rows = [], symbols = [], req = 0;
+
+async function initChart() {
+  if (chart) return;
+  const L = window.LightweightCharts;
+  if (!L) { $("info").textContent = "Chart library load nahi hui. Page reload karein."; return; }
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  chart = L.createChart($("chart"), { autoSize: true,
+    layout: { background: { color: css("--bg") }, textColor: css("--mut") },
+    grid: { vertLines: { color: css("--card") }, horzLines: { color: css("--card") } },
+    rightPriceScale: { borderColor: css("--bd") }, timeScale: { borderColor: css("--bd") } });
+  candles = chart.addCandlestickSeries({ upColor: "#26a69a", downColor: "#ef5350", wickUpColor: "#26a69a", wickDownColor: "#ef5350", borderVisible: false });
+  vols = chart.addHistogramSeries({ priceScaleId: "vol", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false });
+  chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+  candles.priceScale().applyOptions({ scaleMargins: { top: 0.06, bottom: 0.2 } });
+  for (const n in SMA) lines[n] = chart.addLineSeries({ color: SMA[n], lineWidth: 1, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
+  $("q").onchange = () => load($("q").value);
+  $("q").onfocus = () => $("q").select();
+  $("tf").onclick = () => { opt.w = !opt.w; save(); draw(); };
+  $("log").onclick = () => { opt.log = !opt.log; save(); toolbar(); };
+  document.querySelectorAll("[data-sma]").forEach(b => b.onclick = () => {
+    const n = +b.dataset.sma;
+    opt.sma = opt.sma.includes(n) ? opt.sma.filter(x => x !== n) : [...opt.sma, n];
+    save(); toolbar();
+  });
+  toolbar();
+  try {
+    const r = await fetch("symbols.json");
+    if (!r.ok) throw 0;
+    symbols = await r.json();
+    $("syms").replaceChildren(...symbols.map(s => new Option("", s)));
+    load(symbols.includes(opt.sym) ? opt.sym : symbols[0]);
+  } catch { $("info").textContent = "Data abhi nahi mila. GitHub Actions me Daily screener run karein, phir reload."; }
+}
+
+function toolbar() {
+  $("tf").textContent = opt.w ? "W" : "D";
+  $("log").textContent = opt.log ? "Log" : "Auto";
+  candles.priceScale().applyOptions({ mode: opt.log ? 1 : 0 });
+  document.querySelectorAll("[data-sma]").forEach(b => {
+    const on = opt.sma.includes(+b.dataset.sma);
+    b.classList.toggle("on", on);
+    lines[b.dataset.sma].applyOptions({ visible: on });
+  });
+}
+
+async function load(value) {
+  const sym = (value || "").trim().toUpperCase();
+  if (!symbols.includes(sym)) { $("info").textContent = `${sym || "Symbol"} nahi mila.`; return; }
+  const mine = ++req;
+  $("info").textContent = "Loading " + sym + "…";
+  try {
+    const r = await fetch(`d/${encodeURIComponent(sym)}.json`);
+    if (!r.ok) throw 0;
+    const data = await r.json();
+    if (mine !== req) return;
+    rows = data; opt.sym = sym; save(); $("q").value = sym; $("q").blur(); draw();
+  } catch { if (mine === req) $("info").textContent = sym + " ka data load nahi hua. Dobara try karein."; }
+}
+
+function weekly(daily) {
+  const out = []; let last = "";
+  for (const [d, o, h, l, c, v] of daily) {
+    const t = new Date(d + "T00:00:00Z");
+    t.setUTCDate(t.getUTCDate() - (t.getUTCDay() + 6) % 7);
+    const k = t.toISOString().slice(0, 10), w = out[out.length - 1];
+    if (k !== last) { out.push([d, o, h, l, c, v]); last = k; }
+    else { w[2] = Math.max(w[2], h); w[3] = Math.min(w[3], l); w[4] = c; w[5] += v; }
+  }
+  return out;
+}
+
+function draw() {
+  if (!rows.length) return;
+  const a = opt.w ? weekly(rows) : rows;
+  candles.setData(a.map(([time, open, high, low, close]) => ({ time, open, high, low, close })));
+  vols.setData(a.map(q => ({ time: q[0], value: q[5], color: q[4] >= q[1] ? "#26a69a66" : "#ef535066" })));
+  for (const n in SMA) {
+    let sum = 0; const pts = [];
+    a.forEach((q, i) => { sum += q[4]; if (i >= n) sum -= a[i - n][4]; if (i >= n - 1) pts.push({ time: q[0], value: sum / n }); });
+    lines[n].setData(pts);
+  }
+  const x = a[a.length - 1], prev = a[a.length - 2];
+  const chg = prev ? (x[4] / prev[4] - 1) * 100 : 0;
+  const adr = rows.slice(-20).reduce((s, q) => s + q[2] / q[3], 0) / Math.min(20, rows.length);
+  $("info").textContent = `${opt.sym}  ${x[4]}  (${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%)  · ADR ${((adr - 1) * 100).toFixed(2)}% · ${rows[rows.length - 1][0]}`;
+  toolbar();
+  chart.timeScale().setVisibleLogicalRange({ from: a.length - (opt.w ? 80 : 120), to: a.length + 3 });
+}
 
 if (firebaseConfig.apiKey.startsWith("PASTE")) {
   show("Setup needed", "firebase-config.js me apni Firebase values paste karein.");
