@@ -1,4 +1,4 @@
-// Ye keys public hoti hain; security firestore.rules se hoti hai.
+// These keys are public by design; access is protected by firestore.rules.
 export const firebaseConfig = {
   apiKey: "AIzaSyCwowZnODYX9dq0hXMlRG0VPu40Y0yzM-8",
   authDomain: "nse-dashboard-8426c.firebaseapp.com",

@@ -24,6 +24,10 @@ main{max-width:1100px;padding-top:10px}
 .bar button.on{background:var(--fg);color:var(--bg)}
 #chart{height:68vh;min-height:320px}
 #info{min-height:21px}
+.bar select{font:inherit;font-size:13px;min-height:30px;max-width:150px;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px}
+#chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+#chips button{padding:2px 8px}
+#chips button.on{background:var(--fg);color:var(--bg)}
 </style>
 </head>
 <body>
@@ -35,8 +39,10 @@ main{max-width:1100px;padding-top:10px}
       <button id="tf">D</button><button id="log">Auto</button>
       <button data-sma="10">10</button><button data-sma="20">20</button><button data-sma="50">50</button><button data-sma="200">200</button>
       <a class="btn" href="./">Screener</a></div>
+    <div class="bar"><select id="wl" aria-label="Watchlist"></select><button id="wnew">+ List</button><button id="wdel">Delete</button><button id="star">☆ Add</button></div>
     <div id="info" class="mut"></div>
     <div id="chart"></div>
+    <div id="chips"></div>
   </section>
   <section id="admin" hidden><h1 style="margin-top:24px">Users</h1><div id="list"></div></section>
 </main>
@@ -51,6 +57,7 @@ const $ = id => document.getElementById(id);
 function show(title, text = "") {
   $("title").textContent = title; $("text").textContent = text;
   $("msg").hidden = false; $("home").hidden = true;
+  stopWatch();
 }
 function enter() { $("msg").hidden = true; $("home").hidden = false; initChart(); }
 
@@ -63,7 +70,7 @@ let chart, candles, vols, lines = {}, rows = [], symbols = [], req = 0;
 async function initChart() {
   if (chart) return;
   const L = window.LightweightCharts;
-  if (!L) { $("info").textContent = "Chart library load nahi hui. Page reload karein."; return; }
+  if (!L) { $("info").textContent = "Chart library did not load. Reload the page."; return; }
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   chart = L.createChart($("chart"), { autoSize: true,
     layout: { background: { color: css("--bg") }, textColor: css("--mut") },
@@ -83,6 +90,25 @@ async function initChart() {
     opt.sma = opt.sma.includes(n) ? opt.sma.filter(x => x !== n) : [...opt.sma, n];
     save(); toolbar();
   });
+  $("wl").onchange = () => { wl.active = $("wl").value; saveWatch(); };
+  $("wnew").onclick = () => {
+    const n = (prompt("New watchlist name") || "").replace(/[^\w &-]/g, "").replace(/^_+/, "").trim().slice(0, 30);
+    if (!n) return;
+    if (!Object.hasOwn(wl.lists, n)) wl.lists[n] = [];
+    wl.active = n; saveWatch();
+  };
+  $("wdel").onclick = () => {
+    if (!confirm(`Delete "${wl.active}"?`)) return;
+    delete wl.lists[wl.active];
+    if (!Object.keys(wl.lists).length) wl.lists.Watchlist = [];
+    wl.active = Object.keys(wl.lists)[0]; saveWatch();
+  };
+  $("star").onclick = () => {
+    if (!symbols.includes(opt.sym)) return;
+    const list = wl.lists[wl.active], i = list.indexOf(opt.sym);
+    if (i < 0) list.push(opt.sym); else list.splice(i, 1);
+    saveWatch();
+  };
   toolbar();
   try {
     const r = await fetch("symbols.json");
@@ -90,7 +116,42 @@ async function initChart() {
     symbols = await r.json();
     $("syms").replaceChildren(...symbols.map(s => new Option("", s)));
     load(symbols.includes(opt.sym) ? opt.sym : symbols[0]);
-  } catch { $("info").textContent = "Data abhi nahi mila. GitHub Actions me Daily screener run karein, phir reload."; }
+  } catch { $("info").textContent = "No data yet. Run the Daily screener workflow in GitHub Actions, then reload."; }
+}
+
+// Watchlists: one Firestore document per user, users/{uid}/data/watchlists = { lists, active }
+let wl = { lists: { Watchlist: [] }, active: "Watchlist" }, wlRef = null, wlStop = null, wlReady = false;
+
+function stopWatch() {
+  wlStop?.(); wlStop = wlRef = null; wlReady = false;
+  wl = { lists: { Watchlist: [] }, active: "Watchlist" };
+}
+
+function startWatch(ref, listen) {
+  if (wlRef) return;
+  wlRef = ref;
+  renderWatch();
+  wlStop = listen(ref, { includeMetadataChanges: true }, s => {
+    if (!s.exists() && s.metadata.fromCache) return;
+    const d = s.data();
+    if (d?.lists && Object.keys(d.lists).length) wl = { lists: d.lists, active: Object.hasOwn(d.lists, d.active) ? d.active : Object.keys(d.lists)[0] };
+    wlReady = true;
+    renderWatch();
+  }, e => { $("info").textContent = "Watchlist error: " + (e.code || e.message) + ". Check the Firestore rules."; });
+}
+
+function renderWatch() {
+  const list = wl.lists[wl.active] || [];
+  $("wl").replaceChildren(...Object.keys(wl.lists).map(n => new Option(`${n} (${wl.lists[n].length})`, n, false, n === wl.active)));
+  $("star").textContent = list.includes(opt.sym) ? "★ Remove" : "☆ Add";
+  for (const id of ["wl", "wnew", "wdel", "star"]) $(id).disabled = !wlReady;
+  $("chips").replaceChildren(...list.map(s => {
+    const b = document.createElement("button");
+    b.textContent = s;
+    b.className = s === opt.sym ? "on" : "";
+    b.onclick = () => load(s);
+    return b;
+  }));
 }
 
 function toolbar() {
@@ -106,7 +167,7 @@ function toolbar() {
 
 async function load(value) {
   const sym = (value || "").trim().toUpperCase();
-  if (!symbols.includes(sym)) { $("info").textContent = `${sym || "Symbol"} nahi mila.`; return; }
+  if (!symbols.includes(sym)) { $("info").textContent = `${sym || "Symbol"} not found.`; return; }
   const mine = ++req;
   $("info").textContent = "Loading " + sym + "…";
   try {
@@ -114,8 +175,8 @@ async function load(value) {
     if (!r.ok) throw 0;
     const data = await r.json();
     if (mine !== req) return;
-    rows = data; opt.sym = sym; save(); $("q").value = sym; $("q").blur(); draw();
-  } catch { if (mine === req) $("info").textContent = sym + " ka data load nahi hua. Dobara try karein."; }
+    rows = data; opt.sym = sym; save(); $("q").value = sym; $("q").blur(); draw(); renderWatch();
+  } catch { if (mine === req) $("info").textContent = sym + ": data did not load. Try again."; }
 }
 
 function weekly(daily) {
@@ -149,13 +210,22 @@ function draw() {
 }
 
 if (firebaseConfig.apiKey.startsWith("PASTE")) {
-  show("Setup needed", "firebase-config.js me apni Firebase values paste karein.");
+  show("Setup needed", "Paste your Firebase values into firebase-config.js.");
 } else start();
+
+function saveWatch() {
+  if (!wlReady) return;
+  renderWatch();
+  wlSave(wlRef, wl).catch(e => { $("info").textContent = "Watchlist not saved: " + (e.code || e.message); });
+}
+let wlSave;
 
 function start() {
   const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
   let stops = [], run = 0;
-  const fail = e => show("Something went wrong", (e.code || e.message) + " — reload the page. Firestore rules bhi check karein.");
+  wlSave = setDoc;
+  const open = uid => { enter(); startWatch(doc(db, "users", uid, "data", "watchlists"), onSnapshot); };
+  const fail = e => show("Something went wrong", (e.code || e.message) + " - reload the page and check the Firestore rules.");
 
   $("in").onclick = () => signInWithPopup(auth, new GoogleAuthProvider())
     .catch(e => show("Sign-in failed", e.code || e.message));
@@ -163,7 +233,7 @@ function start() {
 
   onAuthStateChanged(auth, async user => {
     const mine = ++run;
-    stops.forEach(s => s()); stops = [];
+    stops.forEach(s => s()); stops = []; stopWatch();
     $("list").replaceChildren(); $("admin").hidden = true;
     $("who").textContent = user ? user.email : "";
     $("out").hidden = !user; $("in").hidden = !!user;
@@ -177,14 +247,14 @@ function start() {
       }
       if (mine !== run) return;
       if (isAdmin) {
-        enter(); $("admin").hidden = false;
+        open(user.uid); $("admin").hidden = false;
         stops.push(onSnapshot(collection(db, "users"), s => render(s, user.uid), fail));
       } else {
         stops.push(onSnapshot(me, s => {
           const st = s.data()?.status;
-          if (st === "approved") enter();
+          if (st === "approved") open(user.uid);
           else if (st === "blocked") show("Access blocked", "Contact the admin.");
-          else show("Waiting for approval", "Admin approve karega to ye page apne aap khul jayega. Your user ID: " + user.uid);
+          else show("Waiting for approval", "This page opens automatically once the admin approves you. Your user ID: " + user.uid);
         }, fail));
       }
     } catch (e) { if (mine === run) fail(e); }
