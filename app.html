@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NSE Dashboard</title>
+<style>
+:root{--bg:#fff;--card:#f2f2f2;--fg:#000;--mut:#666;--bd:#d9d9d9;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#111;--fg:#fff;--mut:#9a9a9a;--bd:#2a2a2a;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,sans-serif}
+header{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--bd)}
+header b{margin-right:auto}
+main{max-width:720px;margin:0 auto;padding:24px 12px}
+button,a.btn{font:inherit;font-size:13px;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:4px 10px;cursor:pointer;text-decoration:none}
+h1{font-size:20px;margin:0 0 6px}
+.mut{color:var(--mut);overflow-wrap:anywhere}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--bd)}
+.row div{flex:1;min-width:180px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><b>NSE Dashboard</b><span id="who" class="mut"></span><button id="out" hidden>Sign out</button></header>
+<main>
+  <section id="msg"><h1 id="title">Loading…</h1><p id="text" class="mut"></p><button id="in" hidden>Sign in with Google</button></section>
+  <section id="home" hidden><h1>Welcome</h1><p class="mut">Your account is approved. Charts and watchlists are coming in the next phase.</p><a class="btn" href="./">Open screener</a></section>
+  <section id="admin" hidden><h1 style="margin-top:24px">Users</h1><div id="list"></div></section>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getFirestore, doc, collection, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+const $ = id => document.getElementById(id);
+function show(title, text = "") {
+  $("title").textContent = title; $("text").textContent = text;
+  $("msg").hidden = false; $("home").hidden = true;
+}
+function enter() { $("msg").hidden = true; $("home").hidden = false; }
+
+if (firebaseConfig.apiKey.startsWith("PASTE")) {
+  show("Setup needed", "firebase-config.js me apni Firebase values paste karein.");
+} else start();
+
+function start() {
+  const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
+  let stops = [], run = 0;
+  const fail = e => show("Something went wrong", (e.code || e.message) + " — reload the page. Firestore rules bhi check karein.");
+
+  $("in").onclick = () => signInWithPopup(auth, new GoogleAuthProvider())
+    .catch(e => show("Sign-in failed", e.code || e.message));
+  $("out").onclick = () => signOut(auth);
+
+  onAuthStateChanged(auth, async user => {
+    const mine = ++run;
+    stops.forEach(s => s()); stops = [];
+    $("list").replaceChildren(); $("admin").hidden = true;
+    $("who").textContent = user ? user.email : "";
+    $("out").hidden = !user; $("in").hidden = !!user;
+    if (!user) return show("Sign in", "Access needs admin approval.");
+    show("Loading…");
+    try {
+      const me = doc(db, "users", user.uid);
+      const isAdmin = (await getDoc(doc(db, "admins", user.uid))).exists();
+      if (!(await getDoc(me)).exists()) {
+        await setDoc(me, { email: user.email, name: (user.displayName || "").slice(0, 100), status: "pending", createdAt: serverTimestamp() });
+      }
+      if (mine !== run) return;
+      if (isAdmin) {
+        enter(); $("admin").hidden = false;
+        stops.push(onSnapshot(collection(db, "users"), s => render(s, user.uid), fail));
+      } else {
+        stops.push(onSnapshot(me, s => {
+          const st = s.data()?.status;
+          if (st === "approved") enter();
+          else if (st === "blocked") show("Access blocked", "Contact the admin.");
+          else show("Waiting for approval", "Admin approve karega to ye page apne aap khul jayega. Your user ID: " + user.uid);
+        }, fail));
+      }
+    } catch (e) { if (mine === run) fail(e); }
+  });
+
+  function render(snap, myId) {
+    const order = { pending: 0, approved: 1, blocked: 2 };
+    const users = snap.docs.filter(d => d.id !== myId)
+      .sort((a, b) => order[a.data().status] - order[b.data().status]);
+    const rows = users.map(d => {
+      const u = d.data(), row = document.createElement("div"), info = document.createElement("div");
+      row.className = "row";
+      info.textContent = `${u.name || "(no name)"} · ${u.email} · ${u.status}`;
+      row.append(info);
+      for (const [label, status] of [["Approve", "approved"], ["Block", "blocked"]]) {
+        if (u.status === status) continue;
+        const b = document.createElement("button");
+        b.textContent = label;
+        b.onclick = () => updateDoc(d.ref, { status }).catch(e => alert(e.code || e.message));
+        row.append(b);
+      }
+      return row;
+    });
+    if (rows.length) $("list").replaceChildren(...rows);
+    else $("list").textContent = "No other users yet.";
+  }
+}
+</script>
+</body>
+</html>
