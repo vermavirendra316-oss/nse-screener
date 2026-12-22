@@ -3,6 +3,8 @@ import json
 import shutil
 from pathlib import Path
 
+import pandas as pd
+
 import scanner
 import webpage
 
@@ -26,10 +28,24 @@ def write_chart_data(folder="site"):
     print(f"Chart data written for {len(symbols)} stocks")
 
 
+def write_meta(folder="site"):
+    """meta.json for app.html: {symbol: [market cap in billion INR, RS rating]}."""
+    m = scanner.compute_all(scanner.load_prices())
+    caps = json.loads(scanner.MCAP_FILE.read_text()) if scanner.MCAP_FILE.exists() else {}
+    meta = {}
+    for s, rs in zip(m["Symbol"], m["RS"]):
+        mc = (caps.get(s) or {}).get("mc")
+        meta[s] = [round(mc / 1e9, 1) if mc and mc > 0 and mc < float("inf") else None,
+                   int(rs) if pd.notna(rs) else None]
+    (Path(folder) / "meta.json").write_text(json.dumps(meta, separators=(",", ":"), allow_nan=False))
+    print(f"Meta written for {len(meta)} stocks")
+
+
 scanner.update_prices()
 Path("site").mkdir(exist_ok=True)
 webpage.build_page("site/index.html")
 webpage.write_pwa("site")
 write_chart_data("site")
+write_meta("site")
 for name in ("app.html", "firebase-config.js"):  # login app, served at /app.html
     shutil.copy(Path(__file__).parent / name, Path("site") / name)

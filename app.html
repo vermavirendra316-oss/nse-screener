@@ -30,6 +30,7 @@ body.dash main{max-width:none;padding:6px}
 .ph b{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px}
 .ph button,.ph select,.wf button{font-size:12px;padding:1px 7px;min-width:26px;max-width:140px;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:6px}
 .pi{font-size:11px;padding:1px 6px;color:var(--mut)}
+.pm{display:flex;gap:10px;padding:2px 6px;font-size:12px;border-bottom:1px solid var(--bd)}
 .pb{flex:1;min-height:0}
 .wb{overflow:auto}
 .wr{display:grid;grid-template-columns:1fr auto 62px;gap:8px;padding:5px 8px;border-bottom:1px solid var(--bd);font-size:12px;cursor:pointer;text-align:right}
@@ -79,6 +80,8 @@ const button = (text, fn, label) => { const b = el("button", "", text); b.onclic
 const wide = () => matchMedia("(min-width:800px)").matches;
 let symbols = [], panels = [], ready = false, layRef = null, laySet = null, layOk = false, layTimer;
 const cache = new Map();
+let meta = {};
+const ITEMS = { price: "Price", adr: "ADR", mc: "Mkt cap", rs: "RS", date: "Date" };
 
 function data(sym) {
   if (!cache.has(sym)) cache.set(sym, fetch(`d/${encodeURIComponent(sym)}.json`)
@@ -171,10 +174,22 @@ function addPanel(cfg) {
 function makeChart(p, head, close) {
   p.title = el("b");
   p.tfb = button(p.cfg.tf, () => { p.cfg.tf = p.cfg.tf === "D" ? "W" : "D"; p.tfb.textContent = p.cfg.tf; draw(p); saveLayout(); }, "Timeframe");
-  head.append(p.title, p.tfb, close);
+  const menu = el("div", "pm");
+  menu.hidden = true;
+  for (const k in ITEMS) {
+    const lab = el("label", "", ITEMS[k]), box = el("input");
+    box.type = "checkbox"; box.checked = !p.cfg.hide?.includes(k);
+    box.onchange = () => {
+      const h = (p.cfg.hide || []).filter(x => x !== k);
+      p.cfg.hide = box.checked ? h : [...h, k];
+      draw(p); saveLayout();
+    };
+    lab.prepend(box); menu.append(lab);
+  }
+  head.append(p.title, p.tfb, button("⚙", () => { menu.hidden = !menu.hidden; }, "Chart settings"), close);
   p.info = el("div", "pi");
   const body = el("div", "pb");
-  p.box.append(head, p.info, body);
+  p.box.append(head, menu, p.info, body);
   const L = window.LightweightCharts;
   if (!L) { p.info.textContent = "Chart library did not load. Reload the page."; return; }
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -284,7 +299,15 @@ async function draw(p) {
   const x = a[a.length - 1], prev = a[a.length - 2];
   const chg = prev ? (x[4] / prev[4] - 1) * 100 : 0;
   const adr = rows.slice(-20).reduce((s, q) => s + q[2] / q[3], 0) / Math.min(20, rows.length);
-  p.info.textContent = `${x[4]} (${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%) · ADR ${((adr - 1) * 100).toFixed(2)}% · ${rows[rows.length - 1][0]}`;
+  const [mc, rs] = meta[sym] || [];
+  const parts = {
+    price: `${x[4]} (${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%)`,
+    adr: `ADR ${((adr - 1) * 100).toFixed(2)}%`,
+    mc: `Mkt cap ${mc == null ? "-" : mc + "B"}`,
+    rs: `RS ${rs ?? "-"}`,
+    date: rows[rows.length - 1][0]
+  };
+  p.info.textContent = Object.keys(ITEMS).filter(k => !p.cfg.hide?.includes(k)).map(k => parts[k]).join(" · ");
   toolbar();
   p.chart.timeScale().setVisibleLogicalRange({ from: a.length - (w ? 80 : 120), to: a.length + 3 });
 }
@@ -321,6 +344,7 @@ async function enter() {
     const r = await fetch("symbols.json");
     if (!r.ok) throw 0;
     symbols = await r.json();
+    meta = await fetch("meta.json").then(m => m.ok ? m.json() : {}).catch(() => ({}));
     $("syms").replaceChildren(...symbols.map(s => new Option("", s)));
     load(symbols.includes(opt.sym) ? opt.sym : symbols[0]);
   } catch { ready = false; note("No data yet. Run the Daily screener workflow in GitHub Actions, then reload."); }
