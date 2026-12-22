@@ -121,6 +121,7 @@ async function initChart() {
 
 // Watchlists: one Firestore document per user, users/{uid}/data/watchlists = { lists, active }
 let wl = { lists: { Watchlist: [] }, active: "Watchlist" }, wlRef = null, wlStop = null, wlReady = false;
+let wlSave;
 
 function stopWatch() {
   wlStop?.(); wlStop = wlRef = null; wlReady = false;
@@ -218,8 +219,6 @@ function saveWatch() {
   renderWatch();
   wlSave(wlRef, wl).catch(e => { $("info").textContent = "Watchlist not saved: " + (e.code || e.message); });
 }
-let wlSave;
-
 function start() {
   const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
   let stops = [], run = 0;
