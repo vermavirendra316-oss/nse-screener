@@ -24,7 +24,7 @@ h1{font-size:20px;margin:0 0 6px}
 #home{max-width:none}
 body.dash main{max-width:none;padding:6px}
 #note{color:var(--mut);font-size:12px}
-#board{position:relative;margin-top:6px}
+#board{position:relative}
 .pn{position:absolute;display:flex;flex-direction:column;border:1px solid var(--bd);border-radius:8px;background:var(--bg);overflow:hidden;box-sizing:border-box}
 .ph{display:flex;gap:4px;align-items:center;padding:3px 4px;background:var(--card);cursor:move;touch-action:none;user-select:none}
 .ph b{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px}
@@ -54,11 +54,28 @@ body.dash main{max-width:none;padding:6px}
 .dv.arm{pointer-events:auto;touch-action:none;cursor:crosshair}
 .dv .hit{stroke:transparent;stroke-width:16;fill:none;pointer-events:stroke;touch-action:none;cursor:move}
 .dv .box{fill:transparent;pointer-events:all;touch-action:none;cursor:move}
+#work{display:flex;gap:2px}#board{flex:1;min-width:0}
+#side{display:flex;flex-direction:column;gap:2px;overflow:auto;width:32px}
+#side button,#tbx button,#foot button{padding:0;min-width:30px;height:28px}
+button.on{background:var(--fg)!important;color:var(--bg)!important}
+#foot{display:flex;gap:4px;margin-top:4px}#foot button{padding:0 8px}
+.pop{position:fixed;z-index:30;right:6px;top:80px;max-height:75vh;overflow:auto;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px}
+.pop div{display:flex;gap:6px;align-items:center;margin:3px 0;flex-wrap:wrap}.pop label{display:flex;justify-content:space-between;gap:24px;padding:4px 0}
 #tbx{position:fixed;z-index:20;display:flex;gap:2px;padding:3px;background:var(--card);border:1px solid var(--bd);border-radius:8px;touch-action:none}
 #tbx button{font-size:14px;min-width:28px;height:28px;padding:0;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:6px}
 #tbx button.on{background:var(--fg);color:var(--bg)}
 #tbx span{cursor:move;padding:2px 5px;color:var(--mut)}
-@media(max-width:799px){.pn{position:relative;left:0!important;top:0!important;width:100%!important;margin-bottom:6px}.ph{cursor:default;touch-action:auto}#board{height:auto!important}}
+header{padding:2px 8px;font-size:12px}
+body.dash main{padding:0}
+body.dash .bar{flex-wrap:nowrap;overflow-x:auto;padding:2px 4px;border-bottom:1px solid var(--bd)}
+.bar button,.bar a.btn,#side button,#foot button{background:transparent!important;border:0!important;white-space:nowrap}
+#side{border-right:1px solid var(--bd)}#side button{color:var(--fg);font-size:16px;height:32px}
+#side button.on,#foot button.on{color:#2962ff!important;background:transparent!important}
+#foot{margin:0;border-top:1px solid var(--bd)}
+.pn{border-radius:0}.pn.act{border-color:#2962ff}
+.ph{background:var(--bg)}.ph button,.ph select{border:0}
+.pi{color:var(--fg)}
+.wr{padding:7px 8px}.wr b{font-weight:400}
 </style>
 </head>
 <body>
@@ -67,18 +84,27 @@ body.dash main{max-width:none;padding:6px}
   <section id="msg"><h1 id="title">Loading…</h1><p id="text" class="mut"></p><button id="in" hidden>Sign in with Google</button></section>
   <section id="home" hidden>
     <div class="bar"><input id="q" list="syms" placeholder="Search symbol" autocomplete="off" aria-label="Search symbol"><datalist id="syms"></datalist>
-      <button id="log">Auto</button>
-      <button data-sma="10">10</button><button data-sma="20">20</button><button data-sma="50">50</button><button data-sma="200">200</button>
-      <select id="preset" aria-label="Layout"><option value="">Layout</option><option value="1">1 chart</option><option value="2">2 charts (D + W)</option></select>
+      <button id="indb">ƒx Indicators</button><button id="gridb">⊞ Grid</button>
       <button id="addc">+ Chart</button><button id="addw">+ Watchlist</button>
-      <a class="btn" href="./">Screener</a></div>
+      <button id="fyb">Fyers</button><a class="btn" href="./">Screener</a></div>
     <div id="note"></div>
-    <div id="board"></div>
-    <div id="tbx"><span title="Move">⠿</span><button data-tool="m" title="Measure">📏</button><button data-tool="h" title="Horizontal ray">⟼</button><button data-tool="r" title="Ray">↗</button><button data-tool="b" title="Bars pattern">▥</button><button id="tdel" title="Delete selected">🗑</button><button id="tmin" title="Show / hide tools">–</button></div>
+    <div id="ind" class="pop" hidden><div><button data-sma="10">SMA 10</button><button data-sma="20">SMA 20</button><button data-sma="50">SMA 50</button><button data-sma="200">SMA 200</button></div><div><button id="ema">EMA 21</button><button id="vol">Volume</button><button id="rsi">RSI 14</button></div></div>
+    <div id="grid" class="pop" hidden></div>
+    <div id="fy" class="pop" hidden style="width:min(340px,calc(100vw - 30px))">
+      <div><b id="fyst">Fyers</b></div>
+      <div><input id="fyid" placeholder="App ID" autocomplete="off"><input id="fysec" type="password" placeholder="Secret ID" autocomplete="off"></div>
+      <div><button id="fysave">Save keys</button><button id="fycon">Connect</button><button id="fydel">Remove keys</button></div>
+      <div><button data-acc="holdings">Holdings</button><button data-acc="positions">Positions</button><button data-acc="orders">Orders</button><button data-acc="funds">Funds</button></div>
+      <div id="fyacc" style="display:block;font-size:12px"></div>
+    </div>
+    <div id="work"><div id="side"></div><div id="board"></div></div>
+    <div id="foot"><button data-m="3">3m</button><button data-m="6">6m</button><button data-m="12">1y</button><button id="log">log</button><button id="auto">auto</button></div>
+    <div id="tbx"></div>
   </section>
   <section id="admin" hidden><h1 style="margin-top:24px">Users</h1><div id="list"></div></section>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts-drawing@0.11.2/dist/lightweight-charts-drawing.umd.cjs"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
@@ -91,7 +117,7 @@ function show(title, text = "") {
   $("msg").hidden = false; $("home").hidden = true;
   stopWatch();
 }
-const SMA = { 10: "#f6c744", 20: "#ff8a3d", 50: "#4aa3ff", 200: "#8a8a8a" };
+const SMA = { 10: "#808080", 20: "#2962ff", 50: matchMedia("(prefers-color-scheme: dark)").matches ? "#fff" : "#000", 200: "#ff8a3d" };
 const read = (k, d) => { try { return JSON.parse(localStorage[k]) ?? d; } catch { return d; } };
 const opt = read("appOpt", { sym: "RELIANCE", log: false, sma: [10, 20, 50, 200] });
 const save = () => { try { localStorage.appOpt = JSON.stringify(opt); } catch {} };
@@ -102,6 +128,102 @@ const wide = () => matchMedia("(min-width:800px)").matches;
 let symbols = [], panels = [], ready = false, layRef = null, laySet = null, layOk = false, layTimer;
 const cache = new Map();
 let meta = {};
+
+// ---------- Fyers (read-only, through the Cloudflare Worker) ----------
+const FYERS = "https://nse-fyers.scanchart.workers.dev";
+let getToken = null, fyTimer = null;
+const live = new Map();
+
+async function fyCall(path, method = "GET", body) {
+  const r = await fetch(`${FYERS}/${path}`, { method, headers: { authorization: "Bearer " + await getToken(), "content-type": "application/json" }, body: body && JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || d.s === "error") throw new Error(d.error || d.message || "HTTP " + r.status);
+  return d;
+}
+const istDate = ms => new Date(ms + 19800000).toISOString().slice(0, 10);
+function marketOpen() {
+  const t = new Date(Date.now() + 19800000), m = t.getUTCHours() * 60 + t.getUTCMinutes();
+  return t.getUTCDay() % 6 !== 0 && m >= 555 && m <= 935;
+}
+function fySymbols() {
+  const out = new Set(panels.filter(p => p.chart).map(p => p.cfg.sym || opt.sym));
+  panels.filter(p => p.cfg.t === "w").forEach(p => (wl.lists[listName(p)] || []).forEach(s => { if (!isSec(s)) out.add(s); }));
+  return [...out].slice(0, 50);
+}
+async function fyPoll() {
+  const list = fySymbols();
+  if (!list.length) return;
+  try {
+    const d = await fyCall("quotes?symbols=" + encodeURIComponent(list.join(",")));
+    for (const q of d.d || []) if (q.v?.lp) live.set(q.n.slice(4, -3), q.v);
+    panels.filter(p => p.chart).forEach(liveBar);
+    renderWatch();
+  } catch (e) {
+    if (e.message === "login_required") { fyStop(); note("Fyers login expired. Tap Fyers, then Connect."); }
+    else note("Live price: " + e.message);
+  }
+}
+function liveBar(p) {
+  const v = live.get(p.sym), last = p.data?.[p.data.length - 1];
+  if (!v?.tt || !last) return;
+  const day = istDate(v.tt * 1000), w = p.cfg.tf === "W";
+  if (day < last[0]) return;
+  const week = d => { const t = new Date(d + "T00:00:00Z"); return t.getTime() - (t.getUTCDay() + 6) % 7 * 864e5; };
+  let bar = [day, v.open_price, v.high_price, v.low_price, v.lp, v.volume];
+  if (w && week(day) === week(last[0])) bar = [last[0], last[1], Math.max(last[2], v.high_price), Math.min(last[3], v.low_price), v.lp, last[5]];
+  if (!(bar[1] > 0 && bar[2] > 0 && bar[3] > 0)) return;
+  p.data = bar[0] === last[0] ? [...p.data.slice(0, -1), bar] : [...p.data, bar];
+  p.candles.update({ time: bar[0], open: bar[1], high: bar[2], low: bar[3], close: bar[4] });
+  p.vols.update({ time: bar[0], value: bar[5], color: bar[4] >= bar[1] ? "#26a69a66" : "#ef535066" });
+  p.info.textContent = `LIVE ${v.lp} (${v.chp >= 0 ? "+" : ""}${v.chp}%) · ${p.base}`;
+}
+function fyStop() { clearInterval(fyTimer); fyTimer = null; live.clear(); $("fyb").classList.remove("on"); }
+async function fyStatus() {
+  try {
+    const d = await fyCall("status");
+    $("fyst").textContent = d.connected ? "Fyers: connected" : d.keys ? "Keys saved. Tap Connect." : "Enter your Fyers App ID and Secret";
+    $("fyb").classList.toggle("on", d.connected);
+    if (d.connected && !fyTimer) {
+      // 10 seconds keeps well inside the Fyers data limits.
+      fyTimer = setInterval(() => { if (!document.hidden && marketOpen()) fyPoll(); }, 10000);
+      fyPoll();
+    }
+  } catch (e) { $("fyst").textContent = "Fyers: " + e.message; }
+}
+async function fyAccount(kind) {
+  const box = $("fyacc"); box.textContent = "Loading…";
+  try {
+    const d = await fyCall(kind), sym = x => (x.symbol || "").replace("NSE:", "").replace("-EQ", "");
+    const state = { 1: "cancelled", 2: "filled", 4: "transit", 5: "rejected", 6: "pending" };
+    const rows = kind === "holdings" ? (d.holdings || []).map(x => [sym(x), x.quantity, "@" + x.costPrice, x.ltp, "P&L " + (+x.pl).toFixed(0)])
+      : kind === "positions" ? (d.netPositions || []).map(x => [sym(x), x.netQty, "@" + x.avgPrice, x.ltp, "P&L " + (+x.pl).toFixed(0)])
+      : kind === "orders" ? (d.orderBook || []).map(x => [sym(x), x.side === 1 ? "BUY" : "SELL", x.qty, "@" + (x.tradedPrice || x.limitPrice), state[x.status] || x.status])
+      : (d.fund_limit || []).map(x => [x.title, x.equityAmount]);
+    box.replaceChildren(...rows.map(r => el("div", "", r.join(" · "))));
+    if (!rows.length) box.textContent = "Nothing to show.";
+    if (d.overall?.total_pl != null) box.append(el("b", "", "Total P&L " + (+d.overall.total_pl).toFixed(0)));
+  } catch (e) { box.textContent = e.message === "login_required" ? "Connect Fyers first." : e.message; }
+}
+function fyInit() {
+  const run = fn => () => fn().catch(e => { $("fyst").textContent = e.message; });
+  $("fyb").onclick = () => { $("ind").hidden = $("grid").hidden = true; $("fy").hidden = !$("fy").hidden; if (!$("fy").hidden) fyStatus(); };
+  $("fysave").onclick = run(async () => {
+    await fyCall("keys", "POST", { appId: $("fyid").value, secret: $("fysec").value });
+    $("fyid").value = $("fysec").value = ""; fyStop(); await fyStatus();
+  });
+  $("fycon").onclick = run(async () => { location.href = (await fyCall("login")).url; });
+  $("fydel").onclick = run(async () => {
+    if (!confirm("Remove your Fyers keys?")) return;
+    await fyCall("keys", "DELETE"); fyStop(); $("fyacc").replaceChildren(); await fyStatus();
+  });
+  document.querySelectorAll("[data-acc]").forEach(b => b.onclick = () => fyAccount(b.dataset.acc));
+  const result = new URLSearchParams(location.search).get("fyers");
+  if (result) {
+    history.replaceState(null, "", location.pathname);
+    note(result === "ok" ? "Fyers connected." : "Fyers login failed. Check App ID, Secret and Redirect URL.");
+  }
+  fyStatus();
+}
 const ITEMS = { price: "Price", adr: "ADR", mc: "Mkt cap", rs: "RS", date: "Date" };
 
 function data(sym) {
@@ -111,18 +233,22 @@ function data(sym) {
   return cache.get(sym);
 }
 
-const boardH = () => Math.max(420, innerHeight - 130);
-function preset(n) {
-  const h = boardH();
-  return n === "1"
-    ? [{ t: "c", tf: "D", x: 0, y: 0, w: 76, h }, { t: "w", x: 76, y: 0, w: 24, h }]
-    : [{ t: "c", tf: "D", x: 0, y: 0, w: 41, h }, { t: "c", tf: "W", x: 41, y: 0, w: 41, h }, { t: "w", x: 82, y: 0, w: 18, h }];
+const boardH = () => Math.max(420, innerHeight - 135);
+const GRIDS = { "1": [1], "2v": [2], "2h": [1, 1], "3h": [1, 1, 1], "3v": [3], "4": [2, 2], "6": [3, 3], "8": [4, 4] };
+// Each entry lists the number of charts per row.
+function preset(key) {
+  const rows = GRIDS[key], H = boardH(), ww = innerWidth < 800 ? 28 : 20, out = [];
+  rows.forEach((n, r) => {
+    for (let k = 0; k < n; k++) out.push({ t: "c", tf: out.length % 2 ? "W" : "D", x: (100 - ww) / n * k, y: H / rows.length * r, w: (100 - ww) / n, h: H / rows.length });
+  });
+  out.push({ t: "w", x: 100 - ww, y: 0, w: ww, h: H, ...(ww > 20 ? { cols: ["flag", "sym", "pct"] } : {}) });
+  return out;
 }
 
 function saveLayout() {
   if (!layOk) return;
   clearTimeout(layTimer);
-  const ref = layRef, body = { panels: panels.map(({ cfg }) => ({ ...cfg })) };
+  const ref = layRef, body = { v: 2, panels: panels.map(({ cfg }) => ({ ...cfg })) };
   layTimer = setTimeout(() => laySet(ref, body).catch(e => note("Layout not saved: " + (e.code || e.message))), 800);
 }
 
@@ -130,187 +256,161 @@ async function startLayout(ref, get, set) {
   if (layRef) return;
   layRef = ref; laySet = set;
   let saved;
-  try { saved = (await get(ref)).data()?.panels; if (layRef !== ref) return; layOk = true; }
+  try { const d = (await get(ref)).data(); saved = d?.v === 2 ? d.panels : null; if (layRef !== ref) return; layOk = true; }
   catch (e) { if (layRef !== ref) return; note("Saved layout did not load, changes will not be saved."); }
-  build(Array.isArray(saved) && saved.length ? saved : preset(wide() ? "2" : "1"));
+  build(Array.isArray(saved) && saved.length ? saved : preset("2h"));
 }
 
-// ---------- Drawings: users/{uid}/data/dr_SYMBOL = { items } ----------
-let drDoc = null, tool = "", sel = null;
+// ---------- Drawings: users/{uid}/data/dr_SYMBOL = { v2: JSON string, items: old format backup } ----------
+let drDoc = null, syncing = false, active = null;
 const drs = new Map(), drT = new Map();
+const TOOLS = [["", "✛", "Cursor"], ["trend-line", "╱", "Trend line"], ["ray", "↗", "Ray"], ["horizontal-ray", "⟼", "Horizontal ray"], ["horizontal-line", "―", "Horizontal line"],
+  ["parallel-channel", "▱", "Channel"], ["fib-retracement", "≣", "Fib retracement"], ["rectangle", "▭", "Rectangle"], ["date-and-price-range", "📏", "Measure"],
+  ["bar-pattern", "▥", "Bars pattern"], ["long-position", "⇅", "Long position"], ["brush", "✎", "Brush"]];
+const charts = () => panels.filter(p => p.dm);
 
 function loadDr(sym) {
-  if (!drDoc || drs.has(sym)) return;
-  const rec = { items: [], ok: false }; drs.set(sym, rec);
-  getD(drDoc(sym)).then(s => { rec.items = s.data()?.items || []; rec.ok = true; })
-    .catch(e => { drs.delete(sym); note("Drawings did not load: " + (e.code || e.message)); });
+  if (!drs.has(sym)) {
+    const rec = { json: "[]", old: [], ok: false }; drs.set(sym, rec);
+    rec.wait = Promise.all([getD(drDoc(sym)), data(sym)]).then(([s, rows]) => {
+      const d = s.data() || {};
+      rec.old = d.items || [];
+      rec.json = d.v2 || JSON.stringify([]);
+      rec.convert = !d.v2 && rec.old.length ? rows : null;
+      rec.ok = true;
+    }).catch(e => { drs.delete(sym); note("Drawings did not load: " + (e.code || e.message)); });
+  }
+  return drs.get(sym);
 }
-function saveDr(sym) {
-  const ref = drDoc(sym), items = drs.get(sym).items;
+function convert(dm, old, rows) {
+  const at = (pt, n = 0) => {
+    let i = rows.length - 1;
+    while (i > 0 && rows[i][0] > pt.d) i--;
+    i = Math.max(0, i + Math.round(pt.n) + n);
+    if (i < rows.length) return rows[i][0];
+    const t = new Date(rows[rows.length - 1][0]);
+    t.setUTCDate(t.getUTCDate() + Math.round((i - rows.length + 1) * 1.4));
+    return t.toISOString().slice(0, 10);
+  };
+  const kind = { h: "horizontal-ray", r: "ray", m: "date-and-price-range", b: "bar-pattern" };
+  for (const o of old) {
+    const p0 = o.pts[0];
+    if (o.type === "b") {
+      const bars = o.bars.map(q => [q.o, q.h, q.l, q.c].map(v => +(p0.p + v).toFixed(2)));
+      dm.add({ kind: kind.b, points: [{ time: at(p0), price: bars[0][1] }, { time: at(p0, (bars.length - 1) * (o.tf === "W" ? 5 : 1)), price: bars[bars.length - 1][2] }], pattern: { base: bars[0][0], bars } });
+    } else dm.add({ kind: kind[o.type], points: o.pts.map(q => ({ time: at(q), price: q.p })) });
+  }
+}
+async function showDr(p, sym) {
+  if (!drDoc) return;
+  const rec = loadDr(sym);
+  await rec.wait;
+  if (!rec.ok || !p.dm || p.sym !== sym) return;
+  syncing = true;
+  p.dm.clear(); p.dm.importJSON(rec.json);
+  if (rec.convert) { convert(p.dm, rec.old, rec.convert); rec.convert = null; rec.json = p.dm.exportJSON(); }
+  syncing = false;
+  p.drOk = sym;
+}
+function changed(p) {
+  const rec = drs.get(p.sym);
+  if (syncing || !rec?.ok || p.drOk !== p.sym) return;
+  const sym = p.sym, json = rec.json = p.dm.exportJSON(), ref = drDoc(sym);
+  syncing = true;
+  for (const q of charts()) if (q !== p && q.sym === sym) { q.dm.clear(); q.dm.importJSON(json); }
+  syncing = false;
   clearTimeout(drT.get(sym));
-  drT.set(sym, setTimeout(() => setD(ref, { items }).catch(e => note("Drawing not saved: " + (e.code || e.message))), 600));
-}
-const step = p => p.cfg.tf === "W" ? 5 : 1;
-function toLog(p, pt) {
-  let i = p.data.length - 1;
-  while (i > 0 && p.data[i][0] > pt.d) i--;
-  return i + Math.round(pt.n / step(p));
-}
-function toPt(p, l, price) {
-  const i = Math.min(p.data.length - 1, Math.max(0, l));
-  return { d: p.data[i][0], n: (l - i) * step(p), p: +price.toFixed(2) };
-}
-const X = (p, l) => p.chart.timeScale().logicalToCoordinate(l);
-const Y = (p, v) => p.candles.priceToCoordinate(v);
-
-function shape(p, d, i, W) {
-  if (d.type === "b" && d.tf !== p.cfg.tf) return "";
-  const l0 = toLog(p, d.pts[0]), x1 = X(p, l0), y1 = Y(p, d.pts[0].p);
-  if (x1 == null || y1 == null) return "";
-  const c = d === sel ? "#f6c744" : "#2f81f7";
-  const line = (a, b, e, f, col = c) => `<line x1="${a}" y1="${b}" x2="${e}" y2="${f}" stroke="${col}" stroke-width="1.6"/>`;
-  const hit = (a, b, e, f) => `<line class="hit" data-i="${i}" x1="${a}" y1="${b}" x2="${e}" y2="${f}"/>`;
-  if (d.type === "h") {
-    const e = Math.max(W, x1);
-    return line(x1, y1, e, y1) + hit(x1, y1, e, y1) + `<text x="${W - 4}" y="${y1 - 4}" text-anchor="end" font-size="11" fill="${c}">${d.pts[0].p}</text>`;
-  }
-  if (d.type === "b") {
-    const bw = Math.max(1, (X(p, l0 + 1) - x1) * 0.6);
-    let g = "", top = 1e9, bot = -1e9;
-    d.bars.forEach((q, k) => {
-      const x = X(p, l0 + k), [o, h, l, cl] = [q.o, q.h, q.l, q.c].map(v => Y(p, d.pts[0].p + v));
-      if (x == null) return;
-      top = Math.min(top, h); bot = Math.max(bot, l);
-      g += line(x, h, x, l) + `<rect x="${x - bw / 2}" y="${Math.min(o, cl)}" width="${bw}" height="${Math.max(1, Math.abs(o - cl))}" fill="${c}"/>`;
-    });
-    const end = X(p, l0 + d.bars.length - 1);
-    return `<g opacity=".65">${g}</g><rect class="box" data-i="${i}" x="${x1 - bw}" y="${top}" width="${end - x1 + 2 * bw}" height="${Math.max(12, bot - top)}"/>`;
-  }
-  const l1 = toLog(p, d.pts[1]), x2 = X(p, l1), y2 = Y(p, d.pts[1].p);
-  if (x2 == null || y2 == null) return "";
-  if (d.type === "r") {
-    const k = 5000 / (Math.hypot(x2 - x1, y2 - y1) || 1), ex = x1 + (x2 - x1) * k, ey = y1 + (y2 - y1) * k;
-    return line(x1, y1, ex, ey) + hit(x1, y1, ex, ey);
-  }
-  const diff = d.pts[1].p - d.pts[0].p, col = diff >= 0 ? "#26a69a" : "#ef5350";
-  const a = Math.atan2(y2 - y1, x2 - x1), head = t => line(x2, y2, x2 - 9 * Math.cos(a + t), y2 - 9 * Math.sin(a + t), d === sel ? c : col);
-  const text = `${diff >= 0 ? "+" : ""}${diff.toFixed(2)} (${(diff / d.pts[0].p * 100).toFixed(2)}%) · ${l1 - l0} bars`;
-  const tw = text.length * 6.2 + 10, tx = Math.max(2, Math.min(W - tw - 2, x2 - tw / 2)), ty = y2 + (diff >= 0 ? -24 : 8);
-  return line(x1, y1, x2, y2, d === sel ? c : col) + head(0.45) + head(-0.45) + hit(x1, y1, x2, y2)
-    + `<rect x="${tx}" y="${ty}" width="${tw}" height="17" rx="4" fill="${col}"/><text x="${tx + tw / 2}" y="${ty + 12}" text-anchor="middle" font-size="11" fill="#fff">${text}</text>`;
-}
-
-function paint(p) {
-  if (!p.svg.isConnected) return;
-  requestAnimationFrame(() => paint(p));
-  if (!p.data) return;
-  const body = p.svg.parentNode;
-  const W = body.clientWidth - p.chart.priceScale("right").width(), H = body.clientHeight - p.chart.timeScale().height();
-  const list = [...(drs.get(p.sym)?.items || [])];
-  if (p.tmp) list.push(p.tmp);
-  const html = list.map((d, i) => shape(p, d, i, W)).join("");
-  p.svg.setAttribute("width", Math.max(0, W)); p.svg.setAttribute("height", Math.max(0, H));
-  p.svg.classList.toggle("arm", !!tool);
-  if (html !== p.html) p.svg.innerHTML = p.html = html;
+  drT.set(sym, setTimeout(() => setD(ref, { v2: json, items: rec.old }).catch(e => note("Drawing not saved: " + (e.code || e.message))), 600));
 }
 
 function setTool(t) {
-  tool = t;
-  panels.forEach(p => { p.tmp = null; });
-  document.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === t));
+  charts().forEach(p => p.dm.setTool(t || null));
+  markTool(t);
+}
+const markTool = t => document.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === (t || "")));
+
+function initDraw(p) {
+  const D = window.LightweightChartsDrawing;
+  if (!D) { note("Drawing library did not load."); return; }
+  p.dm = new D.DrawingManager(p.chart, p.candles, { magnet: opt.magnet ? "weak" : "off", dragToPlace: true, touchHitTolerance: 16 });
+  p.dm.on("change", () => changed(p));
+  p.dm.on("tool", () => { if (p === active) markTool(p.dm.tool()); });
 }
 
-function initDraw(p, body) {
-  p.svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  p.svg.classList.add("dv"); body.append(p.svg);
-  let start = null, move = null;
-  const at = e => {
-    const r = p.svg.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    const l = p.chart.timeScale().coordinateToLogical(x), v = p.candles.coordinateToPrice(y);
-    return l == null || v == null ? null : { x, y, l: Math.round(l), v };
+function toolButton([kind, icon, label]) {
+  const b = button(icon, () => setTool(kind), label);
+  b.dataset.tool = kind; b.title = label;
+  // Long press (or right click) adds or removes a favourite.
+  b.oncontextmenu = e => {
+    e.preventDefault();
+    opt.fav = opt.fav.includes(kind) ? opt.fav.filter(k => k !== kind) : [...opt.fav, kind];
+    save(); favBar();
   };
-  p.svg.onpointerdown = e => {
-    const a = at(e), rec = drs.get(p.sym);
-    if (!a || !p.data) return;
-    if (!rec?.ok) { note("Drawings are still loading, try again."); return; }
-    e.preventDefault(); p.svg.setPointerCapture(e.pointerId);
-    if (tool === "h") {
-      sel = { type: "h", pts: [toPt(p, a.l, a.v)] };
-      rec.items.push(sel); saveDr(p.sym); setTool("");
-    } else if (tool) {
-      if (!p.tmp) { start = a; p.tmp = { type: tool === "r" ? "r" : "m", pts: [toPt(p, a.l, a.v), toPt(p, a.l, a.v)] }; }
-    } else if (e.target.dataset.i != null) {
-      sel = rec.items[+e.target.dataset.i];
-      move = { a, from: sel.pts.map(q => ({ l: toLog(p, q), v: q.p })), moved: false };
-    }
-  };
-  p.svg.onpointermove = e => {
-    const a = at(e);
-    if (!a) return;
-    if (p.tmp) p.tmp.pts[1] = toPt(p, a.l, a.v);
-    else if (move && Math.hypot(a.x - move.a.x, a.y - move.a.y) > 4) {
-      move.moved = true;
-      sel.pts = move.from.map(q => toPt(p, q.l + a.l - move.a.l, q.v + a.v - move.a.v));
-    }
-  };
-  p.svg.onpointerup = e => {
-    if (move) { if (move.moved) saveDr(p.sym); move = null; return; }
-    const a = at(e);
-    // Drag karke chhodo, ya do baar tap karo.
-    if (!p.tmp || !a || Math.hypot(a.x - start.x, a.y - start.y) < 8) return;
-    let d = p.tmp;
-    d.pts[1] = toPt(p, a.l, a.v);
-    if (tool === "b") {
-      const [i, j] = [start.l, a.l].sort((m, n) => m - n), cut = p.data.slice(Math.max(0, i), Math.max(0, j + 1));
-      if (cut.length < 2) { note("Bars pattern: kam se kam 2 candles select karo."); p.tmp = null; return; }
-      const base = cut[0][1], r = v => +(v - base).toFixed(2), last = cut[cut.length - 1];
-      d = { type: "b", tf: p.cfg.tf, pts: [toPt(p, Math.max(0, j + 1), last[4])],
-        bars: cut.map(q => ({ o: r(q[1]), h: r(q[2]), l: r(q[3]), c: r(q[4]) })) };
-    }
-    sel = d; drs.get(p.sym).items.push(d); saveDr(p.sym); setTool("");
-  };
-  p.svg.onpointercancel = () => { p.tmp = null; move = null; };
-  paint(p);
+  return b;
 }
-
-function initTools() {
-  const bar = $("tbx");
-  const put = (x, y) => {
-    x = Math.max(0, Math.min(innerWidth - bar.offsetWidth, x)); y = Math.max(0, Math.min(innerHeight - bar.offsetHeight, y));
-    bar.style.left = x + "px"; bar.style.top = y + "px"; opt.tb = [x, y];
-  };
-  const min = () => bar.querySelectorAll("[data-tool],#tdel").forEach(b => { b.hidden = !!opt.tmin; });
-  min(); $("tmin").textContent = opt.tmin ? "✎" : "–";
-  put(...(opt.tb || [8, innerHeight - 60]));
-  const grip = bar.querySelector("span");
+function favBar() {
+  const grip = el("span", "", "⠿"), bar = $("tbx");
+  bar.replaceChildren(grip, ...TOOLS.filter(t => opt.fav.includes(t[0])).map(toolButton));
   grip.onpointerdown = e => {
     grip.setPointerCapture(e.pointerId);
     const dx = e.clientX - bar.offsetLeft, dy = e.clientY - bar.offsetTop;
-    grip.onpointermove = m => put(m.clientX - dx, m.clientY - dy);
+    grip.onpointermove = m => putBar(m.clientX - dx, m.clientY - dy);
     grip.onpointerup = grip.onpointercancel = () => { grip.onpointermove = null; save(); };
   };
-  bar.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => setTool(tool === b.dataset.tool ? "" : b.dataset.tool));
-  $("tdel").onclick = () => {
-    for (const [sym, rec] of drs) {
-      const i = rec.items.indexOf(sel);
-      if (i >= 0) { rec.items.splice(i, 1); sel = null; saveDr(sym); return; }
-    }
-    note("Pehle kisi drawing par tap karke select karo.");
-  };
-  $("tmin").onclick = () => { opt.tmin = !opt.tmin; setTool(""); min(); $("tmin").textContent = opt.tmin ? "✎" : "–"; put(...opt.tb); save(); };
+  putBar(...(opt.tb || [40, innerHeight - 90]));
+}
+function putBar(x, y) {
+  const bar = $("tbx");
+  x = Math.max(0, Math.min(innerWidth - bar.offsetWidth, x)); y = Math.max(0, Math.min(innerHeight - bar.offsetHeight, y));
+  bar.style.left = x + "px"; bar.style.top = y + "px"; opt.tb = [x, y];
+}
+
+function initTools() {
+  opt.fav ||= ["trend-line", "horizontal-ray", "date-and-price-range"];
+  const magnet = button("🧲", () => {
+    opt.magnet = !opt.magnet; magnet.classList.toggle("on", opt.magnet); save();
+    charts().forEach(p => p.dm.setMagnet(opt.magnet ? "weak" : "off"));
+  }, "Magnet");
+  magnet.classList.toggle("on", !!opt.magnet);
+  const del = button("🗑", () => {
+    const p = charts().find(q => q.dm.selection().length);
+    if (p) [...p.dm.selection()].forEach(id => p.dm.remove(id)); else note("Select a drawing first.");
+  }, "Delete selected");
+  $("side").replaceChildren(...TOOLS.map(toolButton), magnet, del);
+  favBar();
+}
+
+// ---------- Grid menu and sync ----------
+const SYNC = { sym: "Symbol", int: "Interval", cross: "Crosshair", range: "Date range" };
+function initGrid() {
+  opt.sync ||= { sym: true, cross: true };
+  const icons = el("div");
+  for (const k in GRIDS) icons.append(button("⊞ " + GRIDS[k].join("+"), () => { $("grid").hidden = true; build(preset(k)); saveLayout(); }, "Grid " + k));
+  $("grid").replaceChildren(el("small", "", "Charts per row"), icons, el("small", "", "SYNC IN LAYOUT"), ...Object.entries(SYNC).map(([k, t]) => {
+    const lab = el("label", "", t), box = el("input");
+    box.type = "checkbox"; box.checked = !!opt.sync[k];
+    box.onchange = () => {
+      opt.sync[k] = box.checked; save();
+      if (k === "sym") { panels.forEach(p => delete p.cfg.sym); panels.forEach(draw); saveLayout(); }
+    };
+    lab.append(box); return lab;
+  }));
 }
 
 function resetDash() {
-  drDoc = null; sel = null; drs.clear(); setTool("");
+  fyStop(); $("fy").hidden = true; $("fyacc").replaceChildren();
+  drDoc = null; active = null; drs.clear(); drT.forEach(clearTimeout);
   clearTimeout(layTimer);
-  panels.forEach(p => p.chart?.remove());
+  panels.forEach(p => dropChart(p));
   panels = []; layRef = null; layOk = false;
   $("board").replaceChildren();
   document.body.classList.remove("dash");
 }
 
+function dropChart(p) { p.dm?.destroy(); p.dm = null; p.chart?.remove(); }
+
 function build(list) {
-  panels.forEach(p => p.chart?.remove());
+  panels.forEach(p => dropChart(p));
   panels = []; $("board").replaceChildren();
   list.forEach(c => addPanel({ ...c }));
 }
@@ -326,7 +426,7 @@ function place(p) {
 
 function drag(handle, p, resize) {
   handle.onpointerdown = e => {
-    if (e.target.closest("button,select,input") || (!resize && !wide())) return;
+    if (e.target.closest("button,select,input") || false) return;
     e.preventDefault();
     handle.setPointerCapture(e.pointerId);
     const start = { ...p.cfg }, W = $("board").clientWidth;
@@ -334,7 +434,7 @@ function drag(handle, p, resize) {
     handle.onpointermove = m => {
       const dx = (m.clientX - e.clientX) / W * 100, dy = m.clientY - e.clientY, c = p.cfg;
       if (resize) {
-        if (wide()) c.w = Math.min(100 - c.x, Math.max(14, start.w + dx));
+        c.w = Math.min(100 - c.x, Math.max(14, start.w + dx));
         c.h = Math.max(180, start.h + dy);
       } else {
         c.x = Math.min(100 - c.w, Math.max(0, start.x + dx));
@@ -349,7 +449,7 @@ function drag(handle, p, resize) {
 function addPanel(cfg) {
   const p = { cfg, box: el("div", "pn") }, head = el("div", "ph"), grip = el("div", "rz");
   const close = button("✕", () => {
-    p.chart?.remove(); p.box.remove(); panels = panels.filter(q => q !== p); fitBoard(); saveLayout();
+    dropChart(p); p.box.remove(); panels = panels.filter(q => q !== p); fitBoard(); saveLayout();
   }, "Close panel");
   panels.push(p); $("board").append(p.box); place(p);
   if (cfg.t === "c") makeChart(p, head, close); else makeList(p, head, close);
@@ -360,7 +460,7 @@ function addPanel(cfg) {
 
 function makeChart(p, head, close) {
   p.title = el("b");
-  p.tfb = button(p.cfg.tf, () => { p.cfg.tf = p.cfg.tf === "D" ? "W" : "D"; p.tfb.textContent = p.cfg.tf; draw(p); saveLayout(); }, "Timeframe");
+  p.tfb = button(p.cfg.tf, () => { p.cfg.tf = p.cfg.tf === "D" ? "W" : "D"; for (const q of opt.sync.int ? panels.filter(q => q.tfb) : [p]) { q.cfg.tf = p.cfg.tf; q.tfb.textContent = q.cfg.tf; draw(q); } saveLayout(); }, "Timeframe");
   const menu = el("div", "pm");
   menu.hidden = true;
   for (const k in ITEMS) {
@@ -384,13 +484,27 @@ function makeChart(p, head, close) {
     layout: { background: { color: css("--bg") }, textColor: css("--mut") },
     grid: { vertLines: { color: css("--card") }, horzLines: { color: css("--card") } },
     rightPriceScale: { borderColor: css("--bd") }, timeScale: { borderColor: css("--bd") } });
-  p.candles = p.chart.addCandlestickSeries({ upColor: "#26a69a", downColor: "#ef5350", wickUpColor: "#26a69a", wickDownColor: "#ef5350", borderVisible: false });
-  p.vols = p.chart.addHistogramSeries({ priceScaleId: "vol", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false });
+  p.candles = p.chart.addSeries(L.CandlestickSeries, { upColor: "#26a69a", downColor: "#ef5350", wickUpColor: "#26a69a", wickDownColor: "#ef5350", borderVisible: false });
+  p.vols = p.chart.addSeries(L.HistogramSeries, { priceScaleId: "vol", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false });
   p.chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
   p.candles.priceScale().applyOptions({ scaleMargins: { top: 0.06, bottom: 0.2 } });
   p.lines = {};
-  for (const n in SMA) p.lines[n] = p.chart.addLineSeries({ color: SMA[n], lineWidth: 1, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
-  initDraw(p, body);
+  for (const n in SMA) p.lines[n] = p.chart.addSeries(L.LineSeries, { color: SMA[n], lineWidth: n === "50" ? 2 : 1, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
+  p.ema = p.chart.addSeries(L.LineSeries, { color: "#b36bff", lineWidth: 1, lastValueVisible: false, priceLineVisible: false });
+  initDraw(p);
+  body.onpointerdown = () => { active = p; panels.forEach(q => q.box.classList.toggle("act", q === p)); };
+  p.chart.subscribeCrosshairMove(m => {
+    if (!opt.sync.cross || !m.sourceEvent) return;
+    for (const q of panels) {
+      if (q === p || !q.data) continue;
+      const bar = m.time && [...q.data].reverse().find(r => r[0] <= m.time);
+      if (bar) q.chart.setCrosshairPosition(bar[4], bar[0], q.candles); else q.chart.clearCrosshairPosition();
+    }
+  });
+  p.chart.timeScale().subscribeVisibleTimeRangeChange(r => {
+    if (!opt.sync.range || !r || active !== p) return;
+    for (const q of panels) if (q !== p && q.data) q.chart.timeScale().setVisibleRange(r);
+  });
   draw(p);
 }
 
@@ -533,6 +647,7 @@ async function fillList(p) {
     return [s, { price: x[4], chg: x[4] - prev, pct: (x[4] / prev - 1) * 100, vol: x[5] }];
   }).catch(() => [s, null]))));
   if (token !== p.token || !panels.includes(p)) return;
+  for (const [s, v] of live) if (vals.get(s)) vals.set(s, { price: v.lp, chg: v.ch, pct: v.chp, vol: v.volume });
 
   // Sorting stays inside each section.
   const groups = [{ title: null, rows: [] }];
@@ -599,11 +714,17 @@ async function fillList(p) {
 function renderWatch() { panels.filter(p => p.cfg.t === "w").forEach(fillList); }
 
 function toolbar() {
-  $("log").textContent = opt.log ? "Log" : "Auto";
+  $("log").classList.toggle("on", opt.log);
+  for (const k of ["ema", "rsi"]) $(k).classList.toggle("on", !!opt[k]);
+  $("vol").classList.toggle("on", !opt.novol);
+  document.querySelectorAll("[data-m]").forEach(b => b.classList.toggle("on", +b.dataset.m === opt.months));
   document.querySelectorAll("[data-sma]").forEach(b => b.classList.toggle("on", opt.sma.includes(+b.dataset.sma)));
   for (const p of panels) {
     if (!p.chart) continue;
     p.candles.priceScale().applyOptions({ mode: opt.log ? 1 : 0 });
+    p.ema.applyOptions({ visible: !!opt.ema }); p.vols.applyOptions({ visible: !opt.novol });
+    if (opt.rsi && !p.rsiLine) { p.rsiLine = p.chart.addSeries(window.LightweightCharts.LineSeries, { color: "#b36bff", lineWidth: 1 }, 1); p.rsiLine.setData(p.rsi || []); p.chart.panes()[1]?.setHeight(80); }
+    else if (!opt.rsi && p.rsiLine) { p.chart.removeSeries(p.rsiLine); p.rsiLine = null; }
     for (const n in SMA) p.lines[n].applyOptions({ visible: opt.sma.includes(+n) });
   }
 }
@@ -621,41 +742,52 @@ function weekly(daily) {
 }
 
 async function draw(p) {
-  if (!p.chart || !symbols.includes(opt.sym)) return;
-  const sym = opt.sym;
-  p.title.textContent = sym;
+  if (!p.chart || !symbols.includes(p.cfg.sym || opt.sym)) return;
+  const sym = p.cfg.sym || opt.sym;
+  p.drOk = null;
+  p.title.textContent = `${names[sym] || sym} · ${p.cfg.tf === "W" ? "1W" : "1D"} · NSE`;
   let rows;
   try { rows = await data(sym); } catch { p.info.textContent = sym + ": data did not load. Tap the symbol again."; return; }
-  if (!panels.includes(p) || sym !== opt.sym || !rows.length) return;
+  if (!panels.includes(p) || sym !== (p.cfg.sym || opt.sym) || !rows.length) return;
   const w = p.cfg.tf === "W", a = w ? weekly(rows) : rows;
   p.candles.setData(a.map(([time, open, high, low, close]) => ({ time, open, high, low, close })));
-  p.data = a; p.sym = sym; loadDr(sym);
+  p.data = a; p.sym = sym; p.dm?.setInterval(w ? "1W" : "1D"); showDr(p, sym);
   p.vols.setData(a.map(q => ({ time: q[0], value: q[5], color: q[4] >= q[1] ? "#26a69a66" : "#ef535066" })));
   for (const n in SMA) {
     let sum = 0; const pts = [];
     a.forEach((q, i) => { sum += q[4]; if (i >= n) sum -= a[i - n][4]; if (i >= n - 1) pts.push({ time: q[0], value: sum / n }); });
     p.lines[n].setData(pts);
   }
+  let e = a[0][4], up = 0, dn = 0;
+  p.ema.setData(a.map(q => ({ time: q[0], value: e += (q[4] - e) * 2 / 22 })));
+  p.rsi = a.map((q, i) => {
+    const c = i ? q[4] - a[i - 1][4] : 0, k = Math.min(Math.max(i, 1), 14);
+    up += (Math.max(c, 0) - up) / k; dn += (Math.max(-c, 0) - dn) / k;
+    return { time: q[0], value: 100 - 100 / (1 + up / (dn || 1e-9)) };
+  });
+  p.rsiLine?.setData(p.rsi);
   const x = a[a.length - 1], prev = a[a.length - 2];
   const chg = prev ? (x[4] / prev[4] - 1) * 100 : 0;
   const adr = rows.slice(-20).reduce((s, q) => s + q[2] / q[3], 0) / Math.min(20, rows.length);
   const [mc, rs] = meta[sym] || [];
   const parts = {
-    price: `${x[4]} (${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%)`,
+    price: `O${x[1]} H${x[2]} L${x[3]} C${x[4]} (${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%)`,
     adr: `ADR ${((adr - 1) * 100).toFixed(2)}%`,
     mc: `Mkt cap ${mc == null ? "-" : mc + "B"}`,
     rs: `RS ${rs ?? "-"}`,
     date: rows[rows.length - 1][0]
   };
-  p.info.textContent = Object.keys(ITEMS).filter(k => !p.cfg.hide?.includes(k)).map(k => parts[k]).join(" · ");
+  p.base = p.info.textContent = Object.keys(ITEMS).filter(k => !p.cfg.hide?.includes(k)).map(k => parts[k]).join(" · ");
   toolbar();
-  p.chart.timeScale().setVisibleLogicalRange({ from: a.length - (w ? 80 : 120), to: a.length + 3 });
+  p.chart.timeScale().setVisibleLogicalRange({ from: a.length - (opt.months ? opt.months * (w ? 13 / 3 : 21) : w ? 80 : 120), to: a.length + 3 });
+  liveBar(p);
 }
 
 function load(value) {
   const sym = (value || "").trim().toUpperCase();
   if (!symbols.includes(sym)) { note(`${sym || "Symbol"} not found.`); return; }
-  note(""); opt.sym = sym; save(); $("q").value = sym; $("q").blur();
+  note(""); opt.sym = sym; save();
+  if (!opt.sync.sym) { const t = panels.includes(active) ? active : panels.find(p => p.chart); if (t) { t.cfg.sym = sym; draw(t); saveLayout(); } renderWatch(); $("q").blur(); return; } $("q").value = sym; $("q").blur();
   panels.forEach(draw); renderWatch();
 }
 
@@ -672,10 +804,13 @@ async function enter() {
     opt.sma = opt.sma.includes(n) ? opt.sma.filter(x => x !== n) : [...opt.sma, n];
     save(); toolbar();
   });
-  $("preset").onchange = () => {
-    const v = $("preset").value; $("preset").value = "";
-    if (v) { build(preset(v)); saveLayout(); }
-  };
+  for (const [b, pop] of [["indb", "ind"], ["gridb", "grid"]]) $(b).onclick = () => { const open = $(pop).hidden; $("fy").hidden = true; $("ind").hidden = $("grid").hidden = true; $(pop).hidden = !open; };
+  $("ema").onclick = () => { opt.ema = !opt.ema; save(); toolbar(); };
+  $("rsi").onclick = () => { opt.rsi = !opt.rsi; save(); toolbar(); };
+  $("vol").onclick = () => { opt.novol = !opt.novol; save(); toolbar(); };
+  document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { opt.months = +b.dataset.m; save(); panels.forEach(draw); toolbar(); });
+  $("auto").onclick = () => panels.forEach(p => p.candles?.priceScale().applyOptions({ autoScale: true }));
+  initGrid();
   const bottom = () => Math.max(0, ...panels.map(p => p.cfg.y + p.cfg.h));
   $("addc").onclick = () => { addPanel({ t: "c", tf: "D", x: 0, y: bottom(), w: 50, h: 360 }); saveLayout(); };
   $("addw").onclick = () => { addPanel({ t: "w", x: 0, y: bottom(), w: 25, h: 360 }); saveLayout(); };
@@ -689,6 +824,7 @@ async function enter() {
     names = await fetch("names.json").then(m => m.ok ? m.json() : {}).catch(() => ({}));
     $("syms").replaceChildren(...symbols.map(s => new Option("", s)));
     load(symbols.includes(opt.sym) ? opt.sym : symbols[0]);
+    fyInit();
   } catch { ready = false; note("No data yet. Run the Daily screener workflow in GitHub Actions, then reload."); }
 }
 
@@ -728,6 +864,7 @@ function start() {
   const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
   let stops = [], run = 0;
   wlSave = setDoc; getD = getDoc; setD = setDoc;
+  getToken = () => auth.currentUser.getIdToken();
   const open = uid => { drDoc = s => doc(db, "users", uid, "data", "dr_" + s); enter(); startWatch(doc(db, "users", uid, "data", "watchlists"), onSnapshot); startLayout(doc(db, "users", uid, "data", "layout"), getDoc, setDoc); };
   const fail = e => show("Something went wrong", (e.code || e.message) + " - reload the page and check the Firestore rules.");
 
