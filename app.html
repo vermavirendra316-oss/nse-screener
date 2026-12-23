@@ -49,6 +49,15 @@ body.dash main{max-width:none;padding:6px}
 .up{color:#26a69a}.dn{color:#ef5350}
 .wf{display:flex;gap:4px;padding:3px 20px 3px 4px;border-top:1px solid var(--bd);font-size:11px;align-items:center}.wf span{margin-right:auto}
 .rz{position:absolute;right:0;bottom:0;width:22px;height:22px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 50%,var(--mut) 50%);opacity:.6}
+.pb{position:relative}
+.dv{position:absolute;left:0;top:0;z-index:3;overflow:hidden;pointer-events:none}
+.dv.arm{pointer-events:auto;touch-action:none;cursor:crosshair}
+.dv .hit{stroke:transparent;stroke-width:16;fill:none;pointer-events:stroke;touch-action:none;cursor:move}
+.dv .box{fill:transparent;pointer-events:all;touch-action:none;cursor:move}
+#tbx{position:fixed;z-index:20;display:flex;gap:2px;padding:3px;background:var(--card);border:1px solid var(--bd);border-radius:8px;touch-action:none}
+#tbx button{font-size:14px;min-width:28px;height:28px;padding:0;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:6px}
+#tbx button.on{background:var(--fg);color:var(--bg)}
+#tbx span{cursor:move;padding:2px 5px;color:var(--mut)}
 @media(max-width:799px){.pn{position:relative;left:0!important;top:0!important;width:100%!important;margin-bottom:6px}.ph{cursor:default;touch-action:auto}#board{height:auto!important}}
 </style>
 </head>
@@ -65,6 +74,7 @@ body.dash main{max-width:none;padding:6px}
       <a class="btn" href="./">Screener</a></div>
     <div id="note"></div>
     <div id="board"></div>
+    <div id="tbx"><span title="Move">⠿</span><button data-tool="m" title="Measure">📏</button><button data-tool="h" title="Horizontal ray">⟼</button><button data-tool="r" title="Ray">↗</button><button data-tool="b" title="Bars pattern">▥</button><button id="tdel" title="Delete selected">🗑</button><button id="tmin" title="Show / hide tools">–</button></div>
   </section>
   <section id="admin" hidden><h1 style="margin-top:24px">Users</h1><div id="list"></div></section>
 </main>
@@ -125,7 +135,173 @@ async function startLayout(ref, get, set) {
   build(Array.isArray(saved) && saved.length ? saved : preset(wide() ? "2" : "1"));
 }
 
+// ---------- Drawings: users/{uid}/data/dr_SYMBOL = { items } ----------
+let drDoc = null, tool = "", sel = null;
+const drs = new Map(), drT = new Map();
+
+function loadDr(sym) {
+  if (!drDoc || drs.has(sym)) return;
+  const rec = { items: [], ok: false }; drs.set(sym, rec);
+  getD(drDoc(sym)).then(s => { rec.items = s.data()?.items || []; rec.ok = true; })
+    .catch(e => { drs.delete(sym); note("Drawings did not load: " + (e.code || e.message)); });
+}
+function saveDr(sym) {
+  const ref = drDoc(sym), items = drs.get(sym).items;
+  clearTimeout(drT.get(sym));
+  drT.set(sym, setTimeout(() => setD(ref, { items }).catch(e => note("Drawing not saved: " + (e.code || e.message))), 600));
+}
+const step = p => p.cfg.tf === "W" ? 5 : 1;
+function toLog(p, pt) {
+  let i = p.data.length - 1;
+  while (i > 0 && p.data[i][0] > pt.d) i--;
+  return i + Math.round(pt.n / step(p));
+}
+function toPt(p, l, price) {
+  const i = Math.min(p.data.length - 1, Math.max(0, l));
+  return { d: p.data[i][0], n: (l - i) * step(p), p: +price.toFixed(2) };
+}
+const X = (p, l) => p.chart.timeScale().logicalToCoordinate(l);
+const Y = (p, v) => p.candles.priceToCoordinate(v);
+
+function shape(p, d, i, W) {
+  if (d.type === "b" && d.tf !== p.cfg.tf) return "";
+  const l0 = toLog(p, d.pts[0]), x1 = X(p, l0), y1 = Y(p, d.pts[0].p);
+  if (x1 == null || y1 == null) return "";
+  const c = d === sel ? "#f6c744" : "#2f81f7";
+  const line = (a, b, e, f, col = c) => `<line x1="${a}" y1="${b}" x2="${e}" y2="${f}" stroke="${col}" stroke-width="1.6"/>`;
+  const hit = (a, b, e, f) => `<line class="hit" data-i="${i}" x1="${a}" y1="${b}" x2="${e}" y2="${f}"/>`;
+  if (d.type === "h") {
+    const e = Math.max(W, x1);
+    return line(x1, y1, e, y1) + hit(x1, y1, e, y1) + `<text x="${W - 4}" y="${y1 - 4}" text-anchor="end" font-size="11" fill="${c}">${d.pts[0].p}</text>`;
+  }
+  if (d.type === "b") {
+    const bw = Math.max(1, (X(p, l0 + 1) - x1) * 0.6);
+    let g = "", top = 1e9, bot = -1e9;
+    d.bars.forEach((q, k) => {
+      const x = X(p, l0 + k), [o, h, l, cl] = [q.o, q.h, q.l, q.c].map(v => Y(p, d.pts[0].p + v));
+      if (x == null) return;
+      top = Math.min(top, h); bot = Math.max(bot, l);
+      g += line(x, h, x, l) + `<rect x="${x - bw / 2}" y="${Math.min(o, cl)}" width="${bw}" height="${Math.max(1, Math.abs(o - cl))}" fill="${c}"/>`;
+    });
+    const end = X(p, l0 + d.bars.length - 1);
+    return `<g opacity=".65">${g}</g><rect class="box" data-i="${i}" x="${x1 - bw}" y="${top}" width="${end - x1 + 2 * bw}" height="${Math.max(12, bot - top)}"/>`;
+  }
+  const l1 = toLog(p, d.pts[1]), x2 = X(p, l1), y2 = Y(p, d.pts[1].p);
+  if (x2 == null || y2 == null) return "";
+  if (d.type === "r") {
+    const k = 5000 / (Math.hypot(x2 - x1, y2 - y1) || 1), ex = x1 + (x2 - x1) * k, ey = y1 + (y2 - y1) * k;
+    return line(x1, y1, ex, ey) + hit(x1, y1, ex, ey);
+  }
+  const diff = d.pts[1].p - d.pts[0].p, col = diff >= 0 ? "#26a69a" : "#ef5350";
+  const a = Math.atan2(y2 - y1, x2 - x1), head = t => line(x2, y2, x2 - 9 * Math.cos(a + t), y2 - 9 * Math.sin(a + t), d === sel ? c : col);
+  const text = `${diff >= 0 ? "+" : ""}${diff.toFixed(2)} (${(diff / d.pts[0].p * 100).toFixed(2)}%) · ${l1 - l0} bars`;
+  const tw = text.length * 6.2 + 10, tx = Math.max(2, Math.min(W - tw - 2, x2 - tw / 2)), ty = y2 + (diff >= 0 ? -24 : 8);
+  return line(x1, y1, x2, y2, d === sel ? c : col) + head(0.45) + head(-0.45) + hit(x1, y1, x2, y2)
+    + `<rect x="${tx}" y="${ty}" width="${tw}" height="17" rx="4" fill="${col}"/><text x="${tx + tw / 2}" y="${ty + 12}" text-anchor="middle" font-size="11" fill="#fff">${text}</text>`;
+}
+
+function paint(p) {
+  if (!p.svg.isConnected) return;
+  requestAnimationFrame(() => paint(p));
+  if (!p.data) return;
+  const body = p.svg.parentNode;
+  const W = body.clientWidth - p.chart.priceScale("right").width(), H = body.clientHeight - p.chart.timeScale().height();
+  const list = [...(drs.get(p.sym)?.items || [])];
+  if (p.tmp) list.push(p.tmp);
+  const html = list.map((d, i) => shape(p, d, i, W)).join("");
+  p.svg.setAttribute("width", Math.max(0, W)); p.svg.setAttribute("height", Math.max(0, H));
+  p.svg.classList.toggle("arm", !!tool);
+  if (html !== p.html) p.svg.innerHTML = p.html = html;
+}
+
+function setTool(t) {
+  tool = t;
+  panels.forEach(p => { p.tmp = null; });
+  document.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === t));
+}
+
+function initDraw(p, body) {
+  p.svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  p.svg.classList.add("dv"); body.append(p.svg);
+  let start = null, move = null;
+  const at = e => {
+    const r = p.svg.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const l = p.chart.timeScale().coordinateToLogical(x), v = p.candles.coordinateToPrice(y);
+    return l == null || v == null ? null : { x, y, l: Math.round(l), v };
+  };
+  p.svg.onpointerdown = e => {
+    const a = at(e), rec = drs.get(p.sym);
+    if (!a || !p.data) return;
+    if (!rec?.ok) { note("Drawings are still loading, try again."); return; }
+    e.preventDefault(); p.svg.setPointerCapture(e.pointerId);
+    if (tool === "h") {
+      sel = { type: "h", pts: [toPt(p, a.l, a.v)] };
+      rec.items.push(sel); saveDr(p.sym); setTool("");
+    } else if (tool) {
+      if (!p.tmp) { start = a; p.tmp = { type: tool === "r" ? "r" : "m", pts: [toPt(p, a.l, a.v), toPt(p, a.l, a.v)] }; }
+    } else if (e.target.dataset.i != null) {
+      sel = rec.items[+e.target.dataset.i];
+      move = { a, from: sel.pts.map(q => ({ l: toLog(p, q), v: q.p })), moved: false };
+    }
+  };
+  p.svg.onpointermove = e => {
+    const a = at(e);
+    if (!a) return;
+    if (p.tmp) p.tmp.pts[1] = toPt(p, a.l, a.v);
+    else if (move && Math.hypot(a.x - move.a.x, a.y - move.a.y) > 4) {
+      move.moved = true;
+      sel.pts = move.from.map(q => toPt(p, q.l + a.l - move.a.l, q.v + a.v - move.a.v));
+    }
+  };
+  p.svg.onpointerup = e => {
+    if (move) { if (move.moved) saveDr(p.sym); move = null; return; }
+    const a = at(e);
+    // Drag karke chhodo, ya do baar tap karo.
+    if (!p.tmp || !a || Math.hypot(a.x - start.x, a.y - start.y) < 8) return;
+    let d = p.tmp;
+    d.pts[1] = toPt(p, a.l, a.v);
+    if (tool === "b") {
+      const [i, j] = [start.l, a.l].sort((m, n) => m - n), cut = p.data.slice(Math.max(0, i), Math.max(0, j + 1));
+      if (cut.length < 2) { note("Bars pattern: kam se kam 2 candles select karo."); p.tmp = null; return; }
+      const base = cut[0][1], r = v => +(v - base).toFixed(2), last = cut[cut.length - 1];
+      d = { type: "b", tf: p.cfg.tf, pts: [toPt(p, Math.max(0, j + 1), last[4])],
+        bars: cut.map(q => ({ o: r(q[1]), h: r(q[2]), l: r(q[3]), c: r(q[4]) })) };
+    }
+    sel = d; drs.get(p.sym).items.push(d); saveDr(p.sym); setTool("");
+  };
+  p.svg.onpointercancel = () => { p.tmp = null; move = null; };
+  paint(p);
+}
+
+function initTools() {
+  const bar = $("tbx");
+  const put = (x, y) => {
+    x = Math.max(0, Math.min(innerWidth - bar.offsetWidth, x)); y = Math.max(0, Math.min(innerHeight - bar.offsetHeight, y));
+    bar.style.left = x + "px"; bar.style.top = y + "px"; opt.tb = [x, y];
+  };
+  const min = () => bar.querySelectorAll("[data-tool],#tdel").forEach(b => { b.hidden = !!opt.tmin; });
+  min(); $("tmin").textContent = opt.tmin ? "✎" : "–";
+  put(...(opt.tb || [8, innerHeight - 60]));
+  const grip = bar.querySelector("span");
+  grip.onpointerdown = e => {
+    grip.setPointerCapture(e.pointerId);
+    const dx = e.clientX - bar.offsetLeft, dy = e.clientY - bar.offsetTop;
+    grip.onpointermove = m => put(m.clientX - dx, m.clientY - dy);
+    grip.onpointerup = grip.onpointercancel = () => { grip.onpointermove = null; save(); };
+  };
+  bar.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => setTool(tool === b.dataset.tool ? "" : b.dataset.tool));
+  $("tdel").onclick = () => {
+    for (const [sym, rec] of drs) {
+      const i = rec.items.indexOf(sel);
+      if (i >= 0) { rec.items.splice(i, 1); sel = null; saveDr(sym); return; }
+    }
+    note("Pehle kisi drawing par tap karke select karo.");
+  };
+  $("tmin").onclick = () => { opt.tmin = !opt.tmin; setTool(""); min(); $("tmin").textContent = opt.tmin ? "✎" : "–"; put(...opt.tb); save(); };
+}
+
 function resetDash() {
+  drDoc = null; sel = null; drs.clear(); setTool("");
   clearTimeout(layTimer);
   panels.forEach(p => p.chart?.remove());
   panels = []; layRef = null; layOk = false;
@@ -214,6 +390,7 @@ function makeChart(p, head, close) {
   p.candles.priceScale().applyOptions({ scaleMargins: { top: 0.06, bottom: 0.2 } });
   p.lines = {};
   for (const n in SMA) p.lines[n] = p.chart.addLineSeries({ color: SMA[n], lineWidth: 1, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
+  initDraw(p, body);
   draw(p);
 }
 
@@ -452,6 +629,7 @@ async function draw(p) {
   if (!panels.includes(p) || sym !== opt.sym || !rows.length) return;
   const w = p.cfg.tf === "W", a = w ? weekly(rows) : rows;
   p.candles.setData(a.map(([time, open, high, low, close]) => ({ time, open, high, low, close })));
+  p.data = a; p.sym = sym; loadDr(sym);
   p.vols.setData(a.map(q => ({ time: q[0], value: q[5], color: q[4] >= q[1] ? "#26a69a66" : "#ef535066" })));
   for (const n in SMA) {
     let sum = 0; const pts = [];
@@ -502,6 +680,7 @@ async function enter() {
   $("addc").onclick = () => { addPanel({ t: "c", tf: "D", x: 0, y: bottom(), w: 50, h: 360 }); saveLayout(); };
   $("addw").onclick = () => { addPanel({ t: "w", x: 0, y: bottom(), w: 25, h: 360 }); saveLayout(); };
   toolbar();
+  initTools();
   try {
     const r = await fetch("symbols.json");
     if (!r.ok) throw 0;
@@ -515,7 +694,7 @@ async function enter() {
 
 // Watchlists: one Firestore document per user, users/{uid}/data/watchlists = { lists, active }
 let wl = { lists: { Watchlist: [] }, active: "Watchlist" }, wlRef = null, wlStop = null, wlReady = false;
-let wlSave;
+let wlSave, getD, setD;
 
 function stopWatch() {
   resetDash();
@@ -548,8 +727,8 @@ function saveWatch() {
 function start() {
   const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
   let stops = [], run = 0;
-  wlSave = setDoc;
-  const open = uid => { enter(); startWatch(doc(db, "users", uid, "data", "watchlists"), onSnapshot); startLayout(doc(db, "users", uid, "data", "layout"), getDoc, setDoc); };
+  wlSave = setDoc; getD = getDoc; setD = setDoc;
+  const open = uid => { drDoc = s => doc(db, "users", uid, "data", "dr_" + s); enter(); startWatch(doc(db, "users", uid, "data", "watchlists"), onSnapshot); startLayout(doc(db, "users", uid, "data", "layout"), getDoc, setDoc); };
   const fail = e => show("Something went wrong", (e.code || e.message) + " - reload the page and check the Firestore rules.");
 
   $("in").onclick = () => signInWithPopup(auth, new GoogleAuthProvider())
