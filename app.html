@@ -76,17 +76,25 @@ body.dash .bar{flex-wrap:nowrap;overflow-x:auto;padding:2px 4px;border-bottom:1p
 .ph{background:var(--bg)}.ph button,.ph select{border:0}
 .pi{color:var(--fg)}
 .wr{padding:7px 8px}.wr b{font-weight:400}
+#tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--bd)}
+#tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;font-size:12px;padding:4px 10px;white-space:nowrap;color:var(--mut)}
+#tabs button.on{background:transparent!important;color:var(--fg)!important;border-bottom-color:#2962ff}
+body.dash main #scr{width:100%;height:calc(100vh - 100px);height:calc(100dvh - 100px);border:0;display:block}
+.soon{padding:32px 12px;text-align:center;color:var(--mut)}
+body:not([data-tab=chart]) #admin{display:none}
+#disc{margin:0;padding:6px 10px;border-top:1px solid var(--bd);color:var(--mut);font-size:10px;text-align:center}
 </style>
 </head>
 <body>
 <header><b>NSE Dashboard</b><span id="who" class="mut"></span><button id="out" hidden>Sign out</button></header>
+<nav id="tabs" hidden><button data-tab="chart">Chart</button><button data-tab="swing">Swing Trade</button><button data-tab="screener">Screener</button><button data-tab="rotation">Sector Rotation</button><button data-tab="breadth">Market Breadth</button></nav>
 <main>
   <section id="msg"><h1 id="title">Loading…</h1><p id="text" class="mut"></p><button id="in" hidden>Sign in with Google</button></section>
   <section id="home" hidden>
     <div class="bar"><input id="q" list="syms" placeholder="Search symbol" autocomplete="off" aria-label="Search symbol"><datalist id="syms"></datalist>
       <button id="indb">ƒx Indicators</button><button id="gridb">⊞ Grid</button>
       <button id="addc">+ Chart</button><button id="addw">+ Watchlist</button>
-      <button id="fyb">Fyers</button><a class="btn" href="./">Screener</a></div>
+      <button id="fyb">Fyers</button></div>
     <div id="note"></div>
     <div id="ind" class="pop" hidden><div><button data-sma="10">SMA 10</button><button data-sma="20">SMA 20</button><button data-sma="50">SMA 50</button><button data-sma="200">SMA 200</button></div><div><button id="ema">EMA 21</button><button id="vol">Volume</button><button id="rsi">RSI 14</button></div></div>
     <div id="grid" class="pop" hidden></div>
@@ -101,8 +109,13 @@ body.dash .bar{flex-wrap:nowrap;overflow-x:auto;padding:2px 4px;border-bottom:1p
     <div id="foot"><button data-m="3">3m</button><button data-m="6">6m</button><button data-m="12">1y</button><button id="log">log</button><button id="auto">auto</button></div>
     <div id="tbx"></div>
   </section>
+  <section id="v-screener" class="view" hidden><iframe id="scr" title="Screener"></iframe></section>
+  <section id="v-swing" class="view soon" hidden>Swing Trade: coming in the next phase.</section>
+  <section id="v-rotation" class="view soon" hidden>Sector Rotation: coming in the next phase. For now use Screener, then Market.</section>
+  <section id="v-breadth" class="view soon" hidden>Market Breadth: coming in the next phase. For now use Screener, then Market.</section>
   <section id="admin" hidden><h1 style="margin-top:24px">Users</h1><div id="list"></div></section>
 </main>
+<p id="disc">For education only. Not investment advice or a buy/sell recommendation. Data may be delayed or wrong. We are not SEBI registered advisers.</p>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts-drawing@0.11.2/dist/lightweight-charts-drawing.umd.cjs"></script>
 <script type="module">
@@ -115,6 +128,8 @@ const $ = id => document.getElementById(id);
 function show(title, text = "") {
   $("title").textContent = title; $("text").textContent = text;
   $("msg").hidden = false; $("home").hidden = true;
+  $("tabs").hidden = true; document.querySelectorAll(".view").forEach(v => v.hidden = true);
+  $("scr").removeAttribute("src"); document.body.dataset.tab = "chart";
   stopWatch();
 }
 const SMA = { 10: "#808080", 20: "#2962ff", 50: matchMedia("(prefers-color-scheme: dark)").matches ? "#fff" : "#000", 200: "#ff8a3d" };
@@ -233,7 +248,7 @@ function data(sym) {
   return cache.get(sym);
 }
 
-const boardH = () => Math.max(420, innerHeight - 135);
+const boardH = () => Math.max(420, innerHeight - 190);
 const GRIDS = { "1": [1], "2v": [2], "2h": [1, 1], "3h": [1, 1, 1], "3v": [3], "4": [2, 2], "6": [3, 3], "8": [4, 4] };
 // Each entry lists the number of charts per row.
 function preset(key) {
@@ -791,8 +806,21 @@ function load(value) {
   panels.forEach(draw); renderWatch();
 }
 
+function showTab(t) {
+  if (!$("v-" + t)) t = "chart";
+  opt.tab = t; save(); document.body.dataset.tab = t;
+  $("home").hidden = t !== "chart";
+  document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== "v-" + t);
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  if (t === "screener" && !$("scr").hasAttribute("src")) $("scr").src = "./";
+  // Flags may have changed in the screener tab.
+  if (t === "chart") renderWatch();
+}
+
 async function enter() {
-  $("msg").hidden = true; $("home").hidden = false;
+  $("msg").hidden = true; $("tabs").hidden = false;
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  showTab(opt.tab || "chart");
   document.body.classList.add("dash");
   if (ready) return;
   ready = true;
