@@ -180,6 +180,7 @@ textarea{width:100%;box-sizing:border-box;height:60px;margin-top:8px}
 #mkb table tr[onclick].on td{background:var(--card);font-weight:600}
 #mk>summary,#fl>summary{display:none}
 #mk,#fl{margin-top:6px}
+#mk:not([open]),#fl:not([open]){display:none}
 #fpb.multi .fg+.fg{margin-top:14px;border-top:1px solid var(--bd);padding-top:10px}
 #fpb.multi .fg::before{content:attr(data-t);font-size:13px;font-weight:600}
 .fg input[type=checkbox]{width:auto;align-self:flex-start}
@@ -227,6 +228,7 @@ textarea{width:100%;box-sizing:border-box;height:60px;margin-top:8px}
 <div id="res"><div id="ixc"></div>
  <div class="tw" id="twrap" style="display:none"><table id="tb"></table></div>
  <div id="gr" class="grid"></div>
+ <div id="nores" class="mut" style="text-align:center;padding:24px 0" hidden>No stocks match. Change or reset your filters.</div>
  <details id="bt"><summary>Backtest history</summary><div id="btb" class="mut">Open to see the chart.</div></details>
 <details><summary>TradingView list</summary><button onclick="cp()" style="margin-top:8px">Copy list</button><textarea id="tv" readonly></textarea></details>
 </div>
@@ -255,7 +257,10 @@ const toN=(x,n)=>{const a=x.d.slice(-n);return a.reduce((s,q)=>s+q[3]*q[4],0)/a.
 function rsi2(x){if(x.r2)return x.r2;const d=x.d,n=d.length,o=new Array(n).fill(null);let g=0,l=0;for(let i=1;i<n;i++){const ch=d[i][3]-d[i-1][3],u=ch>0?ch:0,w=ch<0?-ch:0;if(i<=2){g+=u/2;l+=w/2;if(i<2)continue}else{g=(g+u)/2;l=(l+w)/2}o[i]=l===0?100:100-100/(1+g/l)}return x.r2=o}
 const setC=(id,v)=>{const el=$(id);if(v===undefined)return;if(el.type==="checkbox")el.checked=!!v;else el.value=v};
 const clean=s=>(s||"").replace(/["'<>\\]/g,"").trim();
-const sv=()=>{try{localStorage.wl=JSON.stringify(WL);localStorage.scr=JSON.stringify(SC);localStorage.fl2=JSON.stringify(FL);localStorage.as=AS?"1":"0";localStorage.cs=CS;localStorage.grid=JSON.stringify({c:cols,r:rows});localStorage.opt=JSON.stringify({w:TFW?1:0,l:LOGS?1:0,s:SMS})}catch(e){}};
+const sv=()=>{try{saveWL();localStorage.scr=JSON.stringify(SC);localStorage.fl2=JSON.stringify(FL);localStorage.as=AS?"1":"0";localStorage.cs=CS;localStorage.grid=JSON.stringify({c:cols,r:rows});localStorage.opt=JSON.stringify({w:TFW?1:0,l:LOGS?1:0,s:SMS})}catch(e){}};
+// Watchlists and flags are shared with the Chart tab through localStorage.
+function saveWL(){const o={...WL};delete o[PRE];const s=JSON.stringify(o),old=localStorage.wl;if(old!==s){localStorage.wl=s;if(old!=null)localStorage.wlDirty="1"}}
+addEventListener("storage",e=>{if(e.key!=="wl"&&e.key!=="fl2")return;try{const o=JSON.parse(localStorage.wl||"{}");o[PRE]=WL[PRE];WL=o;FL=JSON.parse(localStorage.fl2||"{}")}catch(x){return}if(cur&&!cur.startsWith("@f")&&!WL[cur])cur="";wlUI();keepRender()});
 function tgDet(id){const d=$(id);d.open=!d.open;$(id==="mk"?"mkbtn":"flbtn").classList.toggle("on",d.open)}
 function toggleGp(){closeMenus();const g=$("gp");g.hidden=!g.hidden;if(!g.hidden)fit(g)}
 function theme(){const d=RT.dataset.theme?RT.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches,n=d?"light":"dark";RT.dataset.theme=n;try{localStorage.theme=n}catch(e){}}
@@ -268,7 +273,7 @@ function chart(x,i,W,T){const V=TFW?wv(x):x,DS=TFW?WD:D.dates,Rr=W<200?28:44,PW=
  if(x.tl){const A0=x.tl.a,A1=D.dates.length-1,pts=[];let lw=-1;for(let A=A0;A<=A1;A++){const w=TFW?D2W[A]:A;if(w<a)continue;const v=x.tl.ya+(x.tl.e-x.tl.ya)*(A-A0)/((A1-A0)||1),s=`${(w-a+.5)*bw},${Y(v)}`;if(w===lw)pts[pts.length-1]=s;else pts.push(s);lw=w}g+=`<polyline points="${pts.join(" ")}" fill="none" stroke="var(--fg)" stroke-width="1.4"${x.tl.st==="pre"?' stroke-dasharray="4 3"':""} clip-path="url(#c${i}t${T})"/>`}
  for(let t=0;t<5;t++){const v=LOGS?Math.exp(LV(lo)+(LV(hi)-LV(lo))*t/4):lo+(hi-lo)*t/4;g+=`<text x="${PW+3}" y="${Y(v)+3}" class="ax">${f(v,v<100?1:0)}</text>`}
  if(N<=30){const st=Math.ceil(N/5);dt.forEach((d,j)=>{if(j%st===0)g+=`<text x="${(j+.5)*bw}" y="${T-2}" class="ax">${d.slice(8)}/${d.slice(5,7)}</text>`})}
- else{let last="";dt.forEach((d,j)=>{const m=d.slice(0,7);if(m!==last){last=m;if(j>2)g+=`<text x="${(j+.5)*bw}" y="${T-2}" class="ax">${d.slice(5,7)}/${d.slice(2,4)}</text>`}})}
+ else{let last="",lx=-99;dt.forEach((d,j)=>{const m=d.slice(0,7);if(m!==last){last=m;const X=(j+.5)*bw;if(j>2&&X-lx>=32&&X<PW-14){lx=X;g+=`<text x="${(j+.5)*bw}" y="${T-2}" class="ax">${d.slice(5,7)}/${d.slice(2,4)}</text>`}}})}
  const y=Y(x.c);return `<svg width="${W}" height="${T}" viewBox="0 0 ${W} ${T}"><clipPath id="c${i}t${T}"><rect width="${PW}" height="${PH}"/></clipPath>${g}<rect x="${PW+2}" y="${y-7}" width="${Rr-3}" height="14" rx="2" fill="${x.ch>=0?"var(--up)":"var(--dn)"}"/><text x="${PW+2+(Rr-3)/2}" y="${y+3}" text-anchor="middle" fill="#fff" font-size="9">${f(x.c,x.c<100?1:0)}</text></svg>`}
 const curList=()=>cur.startsWith("@f")?Object.keys(FL).filter(s=>FL[s]===+cur.slice(2)):(cur&&WL[cur]?WL[cur]:[]);
 const fIcon=s=>{const c=FL[s];return flag(c!=null?FC[c]:"#888",c!=null,false)};
@@ -289,7 +294,7 @@ function toggleView(){view=view==="c"?"l":"c";render()}
 function wlName(){return !cur?"All stocks":cur.startsWith("@f")?FE[+cur.slice(2)]+" "+FN[+cur.slice(2)]:cur}
 function wlUI(){$("wlb").textContent=wlName()+" ▾";
  const fc=FN.map((_,i)=>Object.values(FL).filter(v=>v===i).length),it=(v,t)=>`<div class="si ${v===cur?"on":""}" data-v="${v}" onclick="pickWl(this.dataset.v)"><span>${t}</span></div>`;
- $("wmenu").innerHTML=it("","All stocks")+Object.keys(WL).map(n=>it(n,(n===PRE?"★ ":"")+esc(n)+" ("+WL[n].length+")")).join("")+FN.map((n,i)=>it("@f"+i,FE[i]+" "+n+" ("+fc[i]+")")).join("")}
+ $("wmenu").innerHTML=it("","All stocks")+Object.keys(WL).map(n=>it(n,(n===PRE?"★ ":"")+esc(n)+" ("+WL[n].filter(s=>!s.startsWith("###")).length+")")).join("")+FN.map((n,i)=>it("@f"+i,FE[i]+" "+n+" ("+fc[i]+")")).join("")}
 function pickWl(v){cur=v;closeMenus();wlUI();render()}
 function toggleWlMenu(e){e.stopPropagation();const m=$("wmenu"),open=m.hidden;closeMenus();$("gp").hidden=true;m.hidden=!open;if(open)fit(m)}
 function newWL(){const n=clean(prompt("Watchlist name?"));if(!n||n===PRE||n in WL)return;WL[n]=[];cur=n;sv();wlUI();render()}
@@ -491,8 +496,8 @@ function setBas(b){BAS=b;SEC="";chg()}
 function mkUI(){const m=MK,A=AM(),Q=BAS==="rs",pc=v=>f(v,0)+"%",
  ib=m.ib.map(q=>`${LG[q.st]} ${q.s}: ${q.c>q.s20?">":"<"} SMA20, ${q.c>q.s50?">":"<"} SMA50`).join("<br>")||"Index data n/a",
  cs=g=>["G","Y","R"].map(s=>`${LG[s]} ${g.cnt[s]}`).join(" "),
- dA=`<div class="card" style="cursor:default;margin:6px 0"><b>MA DASHBOARD</b><div style="margin:4px 0">${LG[m.reg]} <b>${LN[m.reg]}</b> — ${LM[m.reg]}</div><div class="mut" style="color:var(--fg)">${ib}<br>&gt;SMA20: <b>${pc(m.p20)}</b> · &gt;SMA50: <b>${pc(m.p50)}</b> · Adv <b class="up">${m.adv}</b> / Dec <b class="dn">${m.dec}</b><br>Sectors: ${cs(MODE==="t"?m.thm:m.mac)}</div><div class="mut" style="margin-top:4px">Rule: index &lt; SMA50 = red, &lt; SMA20 = yellow; breadth &gt;SMA20 ≥50% green, ≥40% yellow, else red; worst wins. Sector: % stocks &gt;SMA20 ≥60 green, ≥40 yellow.</div></div>`,
- dR=`<div class="card" style="cursor:default;margin:6px 0"><b>RS DASHBOARD</b><div style="margin:4px 0">${LG[m.regR]} <b>${LN[m.regR]}</b> — ${LM[m.regR]}</div><div class="mut" style="color:var(--fg)">RS≥70 leaders above SMA50: <b>${pc(m.pl)}</b><br>Sectors: ${cs(MODE==="t"?m.thmR:m.macR)}</div><div class="mut" style="margin-top:4px">Rule: leaders (RS≥70) above SMA50 ≥60% green, ≥40% yellow, else red. Sector: avg RS ≥70 green, ≥50 yellow, else red.</div></div>`,
+ dA=`<div class="card" style="cursor:default;margin:6px 0"><b>MA DASHBOARD</b><div style="margin:4px 0">${LG[m.reg]} <b>${LN[m.reg]}</b>: ${LM[m.reg]}</div><div class="mut" style="color:var(--fg)">${ib}<br>&gt;SMA20: <b>${pc(m.p20)}</b> · &gt;SMA50: <b>${pc(m.p50)}</b> · Adv <b class="up">${m.adv}</b> / Dec <b class="dn">${m.dec}</b><br>Sectors: ${cs(MODE==="t"?m.thm:m.mac)}</div><div class="mut" style="margin-top:4px">Rule: index &lt; SMA50 = red, &lt; SMA20 = yellow; breadth &gt;SMA20 ≥50% green, ≥40% yellow, else red; worst wins. Sector: % stocks &gt;SMA20 ≥60 green, ≥40 yellow.</div></div>`,
+ dR=`<div class="card" style="cursor:default;margin:6px 0"><b>RS DASHBOARD</b><div style="margin:4px 0">${LG[m.regR]} <b>${LN[m.regR]}</b>: ${LM[m.regR]}</div><div class="mut" style="color:var(--fg)">RS≥70 leaders above SMA50: <b>${pc(m.pl)}</b><br>Sectors: ${cs(MODE==="t"?m.thmR:m.macR)}</div><div class="mut" style="margin-top:4px">Rule: leaders (RS≥70) above SMA50 ≥60% green, ≥40% yellow, else red. Sector: avg RS ≥70 green, ≥50 yellow, else red.</div></div>`,
  cn=["G","Y","R"].map(s=>`${LG[s]} ${A.cnt[s]} (${pc(A.cnt[s]/(A.sec.length||1)*100)})`).join(" &nbsp;"),
  pill=(o,i)=>`<span class="pill${SEC===o.k?" on":""}" onclick="selSec(${i})">${LG[o.st]} <b>${nm(o.k)}</b> ${Q?f(o.rs,0):pc(o.p20)} <span>${sg(o.p1)}%</span></span>`;
  $("mkb").innerHTML=`${dA}${dR}
@@ -574,7 +579,7 @@ function render(){
  $("vt").textContent=view==="c"?"▦ Charts":"☰ List";
  $("twrap").style.display=view==="l"?"":"none";$("gr").style.display=view==="c"?"grid":"none";
  $("tb").innerHTML=view==="l"?"<tr><th>Symbol</th><th>Close</th><th>Chg%</th><th>ADR%</th><th>AvgVol</th><th>Vol x</th><th>RS</th><th>52W hi%</th><th>1M%</th><th>3M%</th><th>6M%</th><th>12M%</th><th>MktCap(B)</th></tr>"+R.map((x,i)=>`<tr onclick="openM(${i})"><td>${star(x.s)} <b>${x.s}</b></td><td>${f(x.c)}</td><td class="${cl(x.ch)}">${f(x.ch)}</td><td>${f(x.adr)}</td><td>${kv(x.av)}</td><td>${f(x.vr,1)}</td><td>${x.rs??"-"}</td><td>${f(x.fh,1)}</td><td class="${cl(x.p1)}">${f(x.p1,1)}</td><td class="${cl(x.p3)}">${f(x.p3,1)}</td><td class="${cl(x.p6)}">${f(x.p6,1)}</td><td class="${cl(x.p12)}">${f(x.p12,1)}</td><td>${f(x.mc,1)}</td></tr>`).join(""):"";
- paintCards();ixChart();
+ paintCards();ixChart();$("nores").hidden=R.length>0;
  if($("bt").open)btRender();
  if($("mk").open)mkUI();
  $("tv").value=R.map(x=>"NSE:"+(x.tv||x.s.replace(/[&-]/g,"_"))).join(",");

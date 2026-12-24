@@ -6,7 +6,8 @@
 <title>NSE Dashboard</title>
 <style>
 :root{--bg:#fff;--card:#f2f2f2;--fg:#000;--mut:#666;--bd:#d9d9d9;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#111;--fg:#fff;--mut:#9a9a9a;--bd:#2a2a2a;color-scheme:dark}}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--card:#111;--fg:#fff;--mut:#9a9a9a;--bd:#2a2a2a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#000;--card:#111;--fg:#fff;--mut:#9a9a9a;--bd:#2a2a2a;color-scheme:dark}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,sans-serif}
 header{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--bd)}
 header b{margin-right:auto}
@@ -84,9 +85,10 @@ body.dash main #scr{width:100%;height:calc(100vh - 100px);height:calc(100dvh - 1
 body:not([data-tab=chart]) #admin{display:none}
 #disc{margin:0;padding:6px 10px;border-top:1px solid var(--bd);color:var(--mut);font-size:10px;text-align:center}
 </style>
+<script>try{if(localStorage.theme)document.documentElement.dataset.theme=localStorage.theme}catch(e){}</script>
 </head>
 <body>
-<header><b>NSE Dashboard</b><span id="who" class="mut"></span><button id="out" hidden>Sign out</button></header>
+<header><b>NSE Dashboard</b><span id="who" class="mut"></span><button id="th" title="Light / Dark">◐</button><button id="out" hidden>Sign out</button></header>
 <nav id="tabs" hidden><button data-tab="chart">Chart</button><button data-tab="swing">Swing Trade</button><button data-tab="screener">Screener</button><button data-tab="rotation">Sector Rotation</button><button data-tab="breadth">Market Breadth</button></nav>
 <main>
   <section id="msg"><h1 id="title">Loading…</h1><p id="text" class="mut"></p><button id="in" hidden>Sign in with Google</button></section>
@@ -117,7 +119,6 @@ body:not([data-tab=chart]) #admin{display:none}
 </main>
 <p id="disc">For education only. Not investment advice or a buy/sell recommendation. Data may be delayed or wrong. We are not SEBI registered advisers.</p>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/lightweight-charts-drawing@0.11.2/dist/lightweight-charts-drawing.umd.cjs"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
@@ -125,6 +126,28 @@ import { getFirestore, doc, collection, getDoc, setDoc, updateDoc, onSnapshot, s
 import { firebaseConfig } from "./firebase-config.js";
 
 const $ = id => document.getElementById(id);
+// The CDN serves .cjs with a non-script MIME type, which browsers refuse in a <script src>. Load it as text.
+try {
+  const r = await fetch("https://cdn.jsdelivr.net/npm/lightweight-charts-drawing@0.11.2/dist/lightweight-charts-drawing.umd.cjs", { signal: AbortSignal.timeout(8000) });
+  if (r.ok) document.head.append(Object.assign(document.createElement("script"), { textContent: await r.text() }));
+} catch {}
+// The Screener tab shares localStorage.theme, so both stay on the same theme.
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  const inner = $("scr").contentDocument?.documentElement;
+  if (inner) inner.dataset.theme = t;
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  SMA[50] = t === "dark" ? "#fff" : "#000";
+  for (const p of panels) {
+    if (!p.chart) continue;
+    p.chart.applyOptions({ layout: { background: { color: css("--bg") }, textColor: css("--mut") },
+      grid: { vertLines: { color: css("--card") }, horzLines: { color: css("--card") } },
+      rightPriceScale: { borderColor: css("--bd") }, timeScale: { borderColor: css("--bd") } });
+    p.lines[50].applyOptions({ color: SMA[50] });
+  }
+}
+$("th").onclick = () => { const t = isDark() ? "light" : "dark"; try { localStorage.theme = t; } catch {} applyTheme(t); };
+addEventListener("storage", e => { if (e.key === "theme" && e.newValue) applyTheme(e.newValue); });
 function show(title, text = "") {
   $("title").textContent = title; $("text").textContent = text;
   $("msg").hidden = false; $("home").hidden = true;
@@ -132,7 +155,8 @@ function show(title, text = "") {
   $("scr").removeAttribute("src"); document.body.dataset.tab = "chart";
   stopWatch();
 }
-const SMA = { 10: "#808080", 20: "#2962ff", 50: matchMedia("(prefers-color-scheme: dark)").matches ? "#fff" : "#000", 200: "#ff8a3d" };
+function isDark() { const t = document.documentElement.dataset.theme; return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; }
+const SMA = { 10: "#808080", 20: "#2962ff", 50: isDark() ? "#fff" : "#000", 200: "#ff8a3d" };
 const read = (k, d) => { try { return JSON.parse(localStorage[k]) ?? d; } catch { return d; } };
 const opt = read("appOpt", { sym: "RELIANCE", log: false, sma: [10, 20, 50, 200] });
 const save = () => { try { localStorage.appOpt = JSON.stringify(opt); } catch {} };
@@ -874,7 +898,9 @@ function startWatch(ref, listen) {
     if (!s.exists() && s.metadata.fromCache) return;
     const d = s.data();
     if (d?.lists && Object.keys(d.lists).length) wl = { lists: d.lists, active: Object.hasOwn(d.lists, d.active) ? d.active : Object.keys(d.lists)[0] };
+    const first = !wlReady;
     wlReady = true;
+    if (first) joinLocal(); else mirror();
     renderWatch();
   }, e => { note("Watchlist error: " + (e.code || e.message) + ". Check the Firestore rules."); });
 }
@@ -883,9 +909,32 @@ if (firebaseConfig.apiKey.startsWith("PASTE")) {
   show("Setup needed", "Paste your Firebase values into firebase-config.js.");
 } else start();
 
+// The Screener reads and writes the same lists in localStorage.wl (flags: localStorage.fl2).
+function mirror() { try { localStorage.wl = JSON.stringify(wl.lists); delete localStorage.wlDirty; } catch {} }
+function takeLists(lists) {
+  if (!Object.keys(lists).length) lists = { Watchlist: [] };
+  wl = { lists, active: Object.hasOwn(lists, wl.active) ? wl.active : Object.keys(lists)[0] };
+}
+function joinLocal() {
+  const local = read("wl", null), owner = read("wlOwner", null);
+  let dirty = false;
+  if (local && !owner) { // first sync on this device: keep the lists from both sides
+    for (const [n, l] of Object.entries(local)) wl.lists[n] = [...new Set([...(wl.lists[n] || []), ...l])];
+    dirty = true;
+  } else if (local && owner === wlRef.path && localStorage.wlDirty) { takeLists(local); dirty = true; }
+  try { localStorage.wlOwner = JSON.stringify(wlRef.path); } catch {}
+  if (dirty) saveWatch(); else mirror();
+}
+addEventListener("storage", e => {
+  if (e.key === "fl2") renderWatch();
+  if (e.key !== "wl" || !wlReady || !e.newValue) return;
+  const lists = read("wl", null);
+  if (lists && JSON.stringify(lists) !== JSON.stringify(wl.lists)) { takeLists(lists); saveWatch(); }
+});
+
 function saveWatch() {
   if (!wlReady) return;
-  renderWatch();
+  renderWatch(); mirror();
   wlSave(wlRef, wl).catch(e => { note("Watchlist not saved: " + (e.code || e.message)); });
 }
 function start() {
