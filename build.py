@@ -8,6 +8,7 @@ import pandas as pd
 import requests
 
 import scanner
+import swing
 import webpage
 
 def write_chart_data(folder="site"):
@@ -72,3 +73,4 @@ write_meta("site")
 write_names("site")
 for name in ("app.html", "firebase-config.js"):  # login app, served at /app.html
     shutil.copy(Path(__file__).parent / name, Path("site") / name)
+swing.write("site")
