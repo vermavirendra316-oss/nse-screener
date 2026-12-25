@@ -131,14 +131,26 @@ header{padding:4px}header button{padding:0 7px}header input{width:92px}@media(ma
 #vs::after,#hs::after{content:"";position:absolute;inset:0 -7px}#hs::after{inset:-7px 0}
 #dock .ph{gap:3px;padding:5px 3px}#dock .ph select{height:34px;font-size:15px}#dock .ph button{min-width:28px;height:34px;font-size:17px}
 .ws{padding:6px 8px;cursor:pointer}
+/* top bar matches the tab bar; shown on Chart only */
+header{background:var(--card);color:var(--fg);border-bottom:1px solid var(--bd)}
+header button,header input{border:1px solid var(--bd);background:var(--bg);color:var(--fg)}
+header input::placeholder{color:var(--mut)}header button.on{background:var(--grad)!important;color:#fff!important}
+body:not([data-tab=chart]) header{display:none}
+body.dash main #scr{height:calc(100vh - 60px);height:calc(100dvh - 60px)}
+#tabs #me{width:30px;height:30px;padding:0;border-radius:50%;border:0;background:var(--grad);color:#fff;text-transform:uppercase}
+#side[hidden],#tbx[hidden]{display:none}
+.wm,.pm{overflow:auto}.pm{position:fixed;z-index:30}.pm div{padding:9px 14px;cursor:pointer}.pm div.pop-h{padding:2px 14px;cursor:default}
+.gear{position:absolute;right:1px;bottom:1px;z-index:4;width:28px;height:24px;padding:0;border:0;background:var(--card);color:var(--fg);font-size:15px}
+.wm .fd{gap:10px}.fd i{width:22px;height:22px;border-radius:50%;cursor:pointer;border:2px solid transparent;box-sizing:border-box}.fd i.sel{border-color:var(--fg)}
+.wm hr{border:0;border-top:1px solid var(--bd);margin:4px 0}
 </style>
 <script>try{if(localStorage.theme)document.documentElement.dataset.theme=localStorage.theme}catch(e){}</script>
 </head>
 <body>
 <div id="prof" class="pop" hidden><div class="pop-h"><b>Profile</b><button data-x>✕</button></div><b id="who"></b><button id="th">◐ Light / Dark theme</button><button id="drawb">✎ Drawing panel: hide / show</button><button id="out" hidden>Sign out</button>
 <section id="admin" hidden><h4>Users</h4><div id="list"></div></section></div>
-<nav id="tabs" hidden><button data-tab="chart">Chart</button><button data-tab="swing">Swing Trade</button><button data-tab="screener">Screener</button><button data-tab="rotation">Sector Rotation</button><button data-tab="breadth">Market Breadth</button></nav>
-<header><button id="me" aria-label="Profile" hidden>U</button><span class="tool">
+<nav id="tabs" hidden><button id="me" aria-label="Profile" hidden>U</button><button data-tab="chart">Chart</button><button data-tab="swing">Swing Trade</button><button data-tab="screener">Screener</button><button data-tab="rotation">Sector Rotation</button><button data-tab="breadth">Market Breadth</button></nav>
+<header><span class="tool">
 <input id="q" list="syms" placeholder="Search symbol" autocomplete="off" aria-label="Search symbol"><datalist id="syms"></datalist>
 <button data-tf="3">3m</button><button data-tf="60">1h</button><button data-tf="D">1D</button><button data-tf="W">1W</button>
 <button id="indb" title="Indicators">ƒx</button><button id="gridb" title="Grid">⊞</button><button id="fyb">Fyers</button></span><b id="brand">NSE Dashboard</b></header>
@@ -209,13 +221,22 @@ function show(title, text = "") {
   $("scr").removeAttribute("src"); document.body.dataset.tab = "chart";
   stopWatch();
 }
-$("me").onclick = () => { const open = $("prof").hidden; ["ind", "grid", "fy"].forEach(i => $(i).hidden = true); $("prof").hidden = !open; };
+$("me").onclick = () => { const open = $("prof").hidden; ["ind", "grid", "fy"].forEach(i => $(i).hidden = true); $("prof").hidden = !open; if (open) anchor($("prof"), $("me")); };
 // Any tap outside an open popup closes it.
 document.addEventListener("pointerdown", e => {
   for (const [pop, btn] of [["ind", "indb"], ["grid", "gridb"], ["fy", "fyb"], ["prof", "me"]])
     if (!$(pop).contains(e.target) && !$(btn).contains(e.target)) $(pop).hidden = true;
-  if (!e.target.closest(".wm,.pm,[data-menu]")) document.querySelectorAll(".wm,.pm").forEach(m => m.hidden = true);
+  if (!e.composedPath().some(n => n.matches?.(".wm,.pm,[data-menu]"))) document.querySelectorAll(".wm,.pm").forEach(m => m.hidden = true);
 }, true);
+function anchor(pop, btn) {
+  const r = btn.getBoundingClientRect(), below = innerHeight - r.bottom - 8, above = r.top - 8;
+  Object.assign(pop.style, { position: "fixed", right: "auto", bottom: "auto", maxHeight: "" });
+  const down = pop.scrollHeight <= below || below >= above;
+  pop.style.maxHeight = (down ? below : above) + "px";
+  const w = pop.offsetWidth, x = r.left + r.width / 2 > innerWidth / 2 ? r.right - w : r.left;
+  pop.style.left = Math.max(4, Math.min(x, innerWidth - w - 4)) + "px";
+  pop.style.top = (down ? r.bottom + 4 : r.top - 4 - pop.offsetHeight) + "px";
+}
 function isDark() { const t = document.documentElement.dataset.theme; return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; }
 const SMA = { 10: "#808080", 20: "#2962ff", 50: isDark() ? "#fff" : "#000", 200: "#ff8a3d" };
 const read = (k, d) => { try { return JSON.parse(localStorage[k]) ?? d; } catch { return d; } };
@@ -314,7 +335,7 @@ async function fyAccount(kind) {
 }
 function fyInit() {
   const run = fn => () => fn().catch(e => { $("fyst").textContent = e.message; });
-  $("fyb").onclick = () => { $("ind").hidden = $("grid").hidden = true; $("prof").hidden = true; $("fy").hidden = !$("fy").hidden; if (!$("fy").hidden) fyStatus(); };
+  $("fyb").onclick = () => { $("ind").hidden = $("grid").hidden = true; $("prof").hidden = true; $("fy").hidden = !$("fy").hidden; if (!$("fy").hidden) { anchor($("fy"), $("fyb")); fyStatus(); } };
   $("fysave").onclick = run(async () => {
     await fyCall("keys", "POST", { appId: $("fyid").value, secret: $("fysec").value });
     $("fyid").value = $("fysec").value = ""; fyStop(); await fyStatus();
@@ -484,7 +505,13 @@ function initTools() {
     const p = chartNow();
     if (p?.dm && p.drOk === p.sym && confirm(`Remove ALL drawings on ${p.sym}?`)) p.dm.clear();
   }, "Remove all drawings");
-  $("side").replaceChildren(...TOOLS.map(toolButton), magnet, del, wipe);
+  const fav = button("★", () => {
+    opt.nofav = !opt.nofav; save(); $("tbx").hidden = opt.nofav; fav.classList.toggle("on", !opt.nofav);
+    if (!opt.nofav) putBar(...(opt.tb || [40, 170]));
+  }, "Floating toolbar on / off");
+  fav.title = "Floating toolbar on / off"; fav.classList.toggle("on", !opt.nofav);
+  $("side").replaceChildren(fav, ...TOOLS.map(toolButton), magnet, del, wipe);
+  $("tbx").hidden = !!opt.nofav;
   favBar();
 }
 
@@ -553,29 +580,48 @@ function popHead(title, box) {
 }
 const accSize = v => { opt.acc = v; $("acc").className = v; save(); };
 const dock = on => { opt.nodock = !on; $("dock").hidden = $("vs").hidden = !on; $("rw").classList.toggle("on", on); save(); };
-const drawPanel = on => { opt.nodraw = !on; $("side").hidden = $("tbx").hidden = !on; if (!on) setTool(""); save(); };
+const drawPanel = on => { opt.nodraw = !on; $("side").hidden = !on; if (!on) setTool(""); save(); };
+
+function chartMenu(p, menu, gear, more) {
+  const item = (text, fn) => { const d = el("div", "", text); d.onclick = fn; return d; };
+  const redo = m => chartMenu(p, menu, gear, m);
+  if (more) {
+    menu.replaceChildren(popHead("More settings", menu), item("‹ Back", () => redo(false)), ...Object.keys(ITEMS).map(k => {
+      const lab = el("label", "", ITEMS[k]), box = el("input");
+      box.type = "checkbox"; box.checked = !p.cfg.hide?.includes(k);
+      box.onchange = () => {
+        const h = (p.cfg.hide || []).filter(x => x !== k);
+        p.cfg.hide = box.checked ? h : [...h, k];
+        draw(p); saveLayout();
+      };
+      lab.prepend(box); return lab;
+    }));
+  } else {
+    const scale = p.candles.priceScale(), auto = scale.options().autoScale;
+    menu.replaceChildren(popHead("Chart settings", menu),
+      item("↺ Reset chart", () => { menu.hidden = true; scale.applyOptions({ autoScale: true }); p.chart.timeScale().resetTimeScale(); draw(p); }),
+      item((auto ? "✓ " : "\u2003 ") + "Auto (fits data to screen)", () => { scale.applyOptions({ autoScale: !auto }); redo(); }),
+      item((opt.log ? "✓ " : "\u2003 ") + "Logarithmic", () => { opt.log = !opt.log; save(); toolbar(); redo(); }),
+      el("hr"),
+      item("⚙ More settings…", () => redo(true)));
+  }
+  anchor(menu, gear);
+}
 
 function makeChart(p, head) {
   p.title = el("b");
   const menu = el("div", "pm");
   menu.hidden = true;
-  for (const k in ITEMS) {
-    const lab = el("label", "", ITEMS[k]), box = el("input");
-    box.type = "checkbox"; box.checked = !p.cfg.hide?.includes(k);
-    box.onchange = () => {
-      const h = (p.cfg.hide || []).filter(x => x !== k);
-      p.cfg.hide = box.checked ? h : [...h, k];
-      draw(p); saveLayout();
-    };
-    lab.prepend(box); menu.append(lab);
-  }
-  const gear = button("⚙", () => { menu.hidden = !menu.hidden; }, "Chart settings");
-  gear.dataset.menu = 1;
-  head.append(p.title, gear);
-  menu.prepend(popHead("Chart settings", menu));
+  const gear = button("⚙", () => {
+    const open = menu.hidden;
+    document.querySelectorAll(".wm,.pm").forEach(m => m.hidden = true);
+    if (open) { menu.hidden = false; chartMenu(p, menu, gear); }
+  }, "Chart settings");
+  gear.className = "gear"; gear.dataset.menu = 1;
+  head.append(p.title);
   p.info = el("div", "pi");
   const body = el("div", "pb");
-  p.box.append(head, menu, p.info, body);
+  p.box.append(head, menu, p.info, body, gear);
   const L = window.LightweightCharts;
   if (!L) { p.info.textContent = "Chart library did not load. Reload the page."; return; }
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -696,10 +742,42 @@ function newList(p, items, suggested) {
   wl.lists[n] = items; openList(p, n); saveWatch();
 }
 
+function rowMenu(p, name, s, row, expand) {
+  const item = (text, fn) => { const d = el("div", "", text); d.onclick = fn; return d; };
+  const close = () => { p.menu.hidden = true; };
+  const setFlags = all => { try { localStorage.fl2 = JSON.stringify(all); } catch {} close(); renderWatch(); };
+  const dots = el("div", "fd");
+  FC.forEach((c, i) => {
+    const d = el("i", flags()[s] === i ? "sel" : "");
+    d.style.background = c; d.title = FLAGN[i];
+    d.onclick = () => { const all = flags(); if (all[s] === i) delete all[s]; else all[s] = i; setFlags(all); };
+    dots.append(d);
+  });
+  const redo = x => rowMenu(p, name, s, row, x);
+  const lists = !expand ? [] : [...Object.entries(wl.lists).map(([n, l]) => item((l.includes(s) ? "✓ " : "\u2003 ") + n, () => {
+    const i = l.indexOf(s);
+    if (i < 0) l.push(s); else l.splice(i, 1);
+    saveWatch(); redo(true);
+  })), item("+ New list…", () => {
+    const n = ask("New list name");
+    if (!n || Object.hasOwn(wl.lists, n)) return;
+    wl.lists[n] = [s]; saveWatch(); redo(true);
+  })];
+  p.kind = "row"; p.menu.hidden = false;
+  p.menu.replaceChildren(popHead("Flag / Unflag " + s, p.menu), dots,
+    item("Unflag all symbols", () => { if (confirm("Remove flags from all stocks?")) setFlags({}); }),
+    el("hr"),
+    item(`Add ${s} to watchlist ›`, () => redo(!expand)), ...lists,
+    item("Add section", () => { close(); addSec(p, name, s); }),
+    item("See overview ↗", () => { close(); window.open("https://www.tradingview.com/chart/?symbol=NSE:" + s.replace(/[&-]/g, "_"), "_blank"); }));
+  anchor(p.menu, row);
+}
+
 function menu(p, kind) {
   if (!wlReady) return;
   if (!p.menu.hidden && p.kind === kind) { p.menu.hidden = true; return; }
   p.kind = kind; p.menu.hidden = false;
+  queueMicrotask(() => anchor(p.menu, kind === "cols" ? p.gear : p.more));
   const item = (text, fn) => { const d = el("div", "", text); d.onclick = () => { p.menu.hidden = true; fn(); }; return d; };
   if (kind === "cols") {
     const cur = p.cfg.cols || DEFCOLS;
@@ -841,7 +919,7 @@ async function fillList(p) {
       const v = vals.get(s), row = el("div", "wr" + (s === opt.sym ? " on" : ""));
       row.style.setProperty("--g", grid);
       row.onclick = () => load(s);
-      row.oncontextmenu = e => { e.preventDefault(); addSec(p, name, s); };
+      row.oncontextmenu = e => { e.preventDefault(); if (wlReady) rowMenu(p, name, s, row); };
       for (const k of cols) {
         const c = el("span", left(k));
         if (k === "flag") {
@@ -975,7 +1053,7 @@ function showTab(t) {
   opt.tab = t; save(); document.body.dataset.tab = t;
   $("home").hidden = t !== "chart";
   document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== "v-" + t);
-  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  document.querySelectorAll("#tabs [data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
   if (t === "screener" && !$("scr").hasAttribute("src")) $("scr").src = "./";
   // Flags may have changed in the screener tab.
   if (t === "chart") renderWatch();
@@ -1001,7 +1079,7 @@ function initResize() {
 
 async function enter() {
   $("msg").hidden = true; $("tabs").hidden = false;
-  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  document.querySelectorAll("#tabs [data-tab]").forEach(b => b.onclick = () => showTab(b.dataset.tab));
   showTab(opt.tab || "chart");
   document.body.classList.add("dash");
   if (ready) return;
@@ -1010,7 +1088,7 @@ async function enter() {
   document.querySelectorAll("[data-tf]").forEach(b => b.onclick = () => { if (opt.tab !== "chart") showTab("chart"); setTf(b.dataset.tf); });
   $("rw").onclick = () => dock(opt.nodock); $("amin").onclick = () => accSize(opt.acc === "min" ? "" : "min");
   $("amax").onclick = () => accSize(opt.acc === "max" ? "" : "max");
-  $("fyl").onclick = () => $("fyb").click();
+  $("fyl").onclick = () => { $("fyb").click(); if (!$("fy").hidden) anchor($("fy"), $("fyl")); };
   document.querySelectorAll("[data-x]").forEach(b => b.onclick = () => { b.closest(".pop").hidden = true; });
   $("drawb").onclick = () => drawPanel(opt.nodraw);
   $("q").onfocus = () => $("q").select();
@@ -1020,7 +1098,7 @@ async function enter() {
     opt.sma = opt.sma.includes(n) ? opt.sma.filter(x => x !== n) : [...opt.sma, n];
     save(); toolbar();
   });
-  for (const [b, pop] of [["indb", "ind"], ["gridb", "grid"]]) $(b).onclick = () => { if (opt.tab !== "chart") showTab("chart"); const open = $(pop).hidden; $("fy").hidden = $("prof").hidden = true; $("ind").hidden = $("grid").hidden = true; $(pop).hidden = !open; };
+  for (const [b, pop] of [["indb", "ind"], ["gridb", "grid"]]) $(b).onclick = () => { if (opt.tab !== "chart") showTab("chart"); const open = $(pop).hidden; $("fy").hidden = $("prof").hidden = true; $("ind").hidden = $("grid").hidden = true; $(pop).hidden = !open; if (open) anchor($(pop), $(b)); };
   $("ema").onclick = () => { opt.ema = !opt.ema; save(); toolbar(); };
   $("rsi").onclick = () => { opt.rsi = !opt.rsi; save(); toolbar(); };
   $("vol").onclick = () => { opt.novol = !opt.novol; save(); toolbar(); };
