@@ -111,25 +111,39 @@ body.dash main #home{display:flex;height:calc(100vh - 100px);height:calc(100dvh 
 .pi{white-space:nowrap;overflow-x:auto;scrollbar-width:none;flex:none}.ph{flex:none}
 #rail button.on,#foot button.on{background:transparent!important;color:#2563eb!important}
 #accbar button.on{background:var(--grad)!important;color:#fff!important}
+header{padding:4px}header button{padding:0 7px}header input{width:92px}@media(max-width:700px){#brand{display:none}}
+.pop{top:86px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.4);padding:10px 12px;font-size:14px}
+#prof{top:86px}
+.pop-h{display:flex!important;justify-content:space-between;align-items:center;margin:0 0 8px!important;font-size:15px;gap:16px;flex-wrap:nowrap!important}
+.pop-h button{border:0;background:transparent;color:var(--fg);font-size:15px;padding:2px 6px;cursor:pointer}
+.pop button:not(.pop-h button),.pop a.btn{border-radius:8px;padding:6px 10px;font-size:13px}
+.wm,.pm{border:1px solid var(--bd);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.4);padding:6px 0;background:var(--bg);font-size:14px}
+.wm{position:fixed;right:36px;left:auto;top:110px;bottom:auto;width:230px;max-width:75vw;max-height:65dvh;z-index:30}
+.wm div,.wm label{padding:9px 14px;margin:0 6px;border-radius:8px}.wm .pop-h{padding:2px 8px 6px;margin:0!important;cursor:default;background:transparent!important}
+.pm{position:absolute;right:4px;top:28px;z-index:6;flex-direction:column;gap:0;min-width:170px}
+.pm label{display:flex;gap:10px;align-items:center;padding:8px 14px}.pm .pop-h{padding:2px 14px;margin:0!important}
+#tbx{z-index:5}#amin{position:sticky;right:28px;background:var(--card)!important}#amax{position:sticky;right:0;background:var(--card)!important}
+#acc.min{height:auto}#acc.min #fyacc{display:none}#acc.max{height:65%}
 </style>
 <script>try{if(localStorage.theme)document.documentElement.dataset.theme=localStorage.theme}catch(e){}</script>
 </head>
 <body>
+<div id="prof" class="pop" hidden><div class="pop-h"><b>Profile</b><button data-x>✕</button></div><b id="who"></b><button id="th">◐ Light / Dark theme</button><button id="drawb">✎ Drawing panel: hide / show</button><button id="out" hidden>Sign out</button>
+<section id="admin" hidden><h4>Users</h4><div id="list"></div></section></div>
+<nav id="tabs" hidden><button data-tab="chart">Chart</button><button data-tab="swing">Swing Trade</button><button data-tab="screener">Screener</button><button data-tab="rotation">Sector Rotation</button><button data-tab="breadth">Market Breadth</button></nav>
 <header><button id="me" aria-label="Profile" hidden>U</button><span class="tool">
 <input id="q" list="syms" placeholder="Search symbol" autocomplete="off" aria-label="Search symbol"><datalist id="syms"></datalist>
 <button data-tf="3">3m</button><button data-tf="60">1h</button><button data-tf="D">1D</button><button data-tf="W">1W</button>
-<button id="indb">ƒx Indicators</button><button id="gridb">⊞ Grid</button><button id="fyb">Fyers</button></span><b id="brand">NSE Dashboard</b></header>
-<div id="prof" class="pop" hidden><b id="who"></b><button id="th">◐ Light / Dark theme</button><button id="drawb">✎ Drawing panel: hide / show</button><button id="out" hidden>Sign out</button>
-<section id="admin" hidden><h4>Users</h4><div id="list"></div></section></div>
-<nav id="tabs" hidden><button data-tab="chart">Chart</button><button data-tab="swing">Swing Trade</button><button data-tab="screener">Screener</button><button data-tab="rotation">Sector Rotation</button><button data-tab="breadth">Market Breadth</button></nav>
+<button id="indb" title="Indicators">ƒx</button><button id="gridb" title="Grid">⊞</button><button id="fyb">Fyers</button></span><b id="brand">NSE Dashboard</b></header>
 <main>
   <section id="msg"><h1 id="title">Loading…</h1><p id="text" class="mut"></p><button id="in" hidden>Sign in with Google</button></section>
   <section id="home" hidden>
     
-    <div id="ind" class="pop" hidden><div><button data-sma="10">SMA 10</button><button data-sma="20">SMA 20</button><button data-sma="50">SMA 50</button><button data-sma="200">SMA 200</button></div><div><button id="ema">EMA 21</button><button id="vol">Volume</button><button id="rsi">RSI 14</button></div></div>
+    <div id="ind" class="pop" hidden><div class="pop-h"><b>Indicators</b><button data-x>✕</button></div><div><button data-sma="10">SMA 10</button><button data-sma="20">SMA 20</button><button data-sma="50">SMA 50</button><button data-sma="200">SMA 200</button></div><div><button id="ema">EMA 21</button><button id="vol">Volume</button><button id="rsi">RSI 14</button></div></div>
     <div id="grid" class="pop" hidden></div>
     <div id="fy" class="pop" hidden style="width:min(340px,calc(100vw - 30px))">
-      <div><b id="fyst">Fyers</b></div>
+      <div class="pop-h"><b id="fyst">Fyers</b><button data-x>✕</button></div>
+      <div><a class="btn" href="https://trade.fyers.in" target="_blank" rel="noopener">Trade on Fyers ↗</a></div>
       <div><input id="fyid" placeholder="App ID" autocomplete="off"><input id="fysec" type="password" placeholder="Secret ID" autocomplete="off"></div>
       <div><button id="fysave">Save keys</button><button id="fycon">Connect</button><button id="fydel">Remove keys</button></div>
       <div><button data-acc="holdings">Holdings</button><button data-acc="positions">Positions</button><button data-acc="orders">Orders</button><button data-acc="funds">Funds</button></div>
@@ -137,10 +151,10 @@ body.dash main #home{display:flex;height:calc(100vh - 100px);height:calc(100dvh 
     <div id="side"></div>
     <div id="mid"><div id="note"></div><div id="board"></div>
       <div id="foot"><button data-m="3">3m</button><button data-m="6">6m</button><button data-m="12">1y</button><button id="log">log</button><button id="auto">auto</button></div>
-      <div id="acc"><div id="accbar"><button data-acc="positions">Positions</button><button data-acc="orders">Orders</button><button data-acc="holdings">Holdings</button><button data-acc="funds">Funds</button><a href="https://trade.fyers.in" target="_blank" rel="noopener">Trade on Fyers ↗</a></div><div id="fyacc">Connect Fyers, then choose a tab. Read-only view.</div></div>
+      <div id="acc"><div id="accbar"><button data-acc="positions">Positions</button><button data-acc="orders">Orders</button><button data-acc="holdings">Holdings</button><button data-acc="funds">Funds</button><button id="fyl">Fyers Login</button><button id="amin" title="Minimise" style="margin-left:auto">▁</button><button id="amax" title="Maximise">▢</button></div><div id="fyacc">Connect Fyers, then choose a tab. Read-only view.</div></div>
     </div>
     <div id="dock"></div>
-    <div id="rail"><button id="rw" title="Watchlist">☰</button><button id="ra" title="Order panel">▤</button></div>
+    <div id="rail"><button id="rw" title="Watchlist">☰</button></div>
     <div id="tbx"></div>
   </section>
   <section id="v-screener" class="view" hidden><iframe id="scr" title="Screener"></iframe></section>
@@ -301,7 +315,7 @@ function fyInit() {
     if (!confirm("Remove your Fyers keys?")) return;
     await fyCall("keys", "DELETE"); fyStop(); $("fyacc").replaceChildren(); await fyStatus();
   });
-  document.querySelectorAll("[data-acc]").forEach(b => b.onclick = () => fyAccount(b.dataset.acc));
+  document.querySelectorAll("[data-acc]").forEach(b => b.onclick = () => { if (opt.acc === "min") accSize(""); fyAccount(b.dataset.acc); });
   const result = new URLSearchParams(location.search).get("fyers");
   if (result) {
     history.replaceState(null, "", location.pathname);
@@ -471,7 +485,7 @@ function initGrid() {
   opt.sync ||= { sym: true, cross: true };
   const icons = el("div");
   for (const k in GRIDS) icons.append(button("⊞ " + GRIDS[k].join("+"), () => { $("grid").hidden = true; build(preset(k)); saveLayout(); }, "Grid " + k));
-  $("grid").replaceChildren(el("small", "", "Charts per row"), icons, el("small", "", "SYNC IN LAYOUT"), ...Object.entries(SYNC).map(([k, t]) => {
+  $("grid").replaceChildren(popHead("Grid", $("grid")), el("small", "", "Charts per row"), icons, el("small", "", "SYNC IN LAYOUT"), ...Object.entries(SYNC).map(([k, t]) => {
     const lab = el("label", "", t), box = el("input");
     box.type = "checkbox"; box.checked = !!opt.sync[k];
     box.onchange = () => {
@@ -524,8 +538,12 @@ function addPanel(cfg) {
   panels.push(p);
   if (cfg.t === "c") { $("board").append(p.box); makeChart(p, head); } else { $("dock").append(p.box); makeList(p, head, button("✕", () => dock(false), "Collapse watchlist")); }
 }
+function popHead(title, box) {
+  const h = el("div", "pop-h"), x = button("✕", () => { box.hidden = true; }, "Close");
+  h.append(el("b", "", title), x); return h;
+}
+const accSize = v => { opt.acc = v; $("acc").className = v; save(); };
 const dock = on => { opt.nodock = !on; $("dock").hidden = !on; $("rw").classList.toggle("on", on); save(); };
-const accPanel = on => { opt.noacc = !on; $("acc").hidden = !on; $("ra").classList.toggle("on", on); save(); };
 const drawPanel = on => { opt.nodraw = !on; $("side").hidden = $("tbx").hidden = !on; if (!on) setTool(""); save(); };
 
 function makeChart(p, head) {
@@ -545,6 +563,7 @@ function makeChart(p, head) {
   const gear = button("⚙", () => { menu.hidden = !menu.hidden; }, "Chart settings");
   gear.dataset.menu = 1;
   head.append(p.title, gear);
+  menu.prepend(popHead("Chart settings", menu));
   p.info = el("div", "pi");
   const body = el("div", "pb");
   p.box.append(head, menu, p.info, body);
@@ -581,7 +600,7 @@ function makeChart(p, head) {
 
 const FC = ["#ff5a52", "#2f81f7", "#7bc67e", "#f6c744", "#b36bff"];
 const flags = () => read("fl2", {});
-const COLS = { flag: ["", "14px"], sym: ["Symbol", "minmax(0,1fr)"], name: ["Name", "minmax(0,1.3fr)"], price: ["Price", "62px"], chg: ["Chg", "52px"], pct: ["Chg%", "54px"], vol: ["Vol", "50px"] };
+const COLS = { flag: ["", "14px"], sym: ["Symbol", "minmax(0,1fr)"], price: ["Price", "62px"], chg: ["Chg", "52px"], pct: ["Chg%", "54px"], vol: ["Vol", "50px"] };
 const DEFCOLS = ["flag", "sym", "price", "pct"];
 const isSec = s => s.startsWith("###");
 const vol = v => v >= 1e7 ? (v / 1e7).toFixed(1) + "Cr" : v >= 1e5 ? (v / 1e5).toFixed(1) + "L" : Math.round(v / 1e3) + "K";
@@ -592,17 +611,10 @@ let names = {};
 function makeList(p, head, close) {
   p.sel = el("select"); p.sel.ariaLabel = "Open list";
   p.sel.onchange = () => openList(p, p.sel.value);
-  p.star = button("☆", () => {
-    if (!symbols.includes(opt.sym)) return;
-    if (!Object.hasOwn(wl.lists, listName(p))) { note("Use the flag icon for flag lists."); return; }
-    const l = wl.lists[listName(p)], i = l.indexOf(opt.sym);
-    if (i < 0) l.push(opt.sym); else l.splice(i, 1);
-    saveWatch();
-  }, "Add or remove current symbol");
   p.more = button("≡", () => menu(p, "list"), "List menu");
   p.gear = button("⚙", () => menu(p, "cols"), "Columns");
   p.more.dataset.menu = p.gear.dataset.menu = 1;
-  head.append(p.sel, p.star, p.more, p.gear, close);
+  head.append(p.sel, p.more, p.gear, close);
   p.body = el("div", "pb wb");
   p.menu = el("div", "wm"); p.menu.hidden = true;
   p.file = el("input"); p.file.type = "file"; p.file.accept = ".txt,.csv"; p.file.hidden = true;
@@ -627,6 +639,9 @@ function virtual(n) {
   return n === IDX ? [...indices] : null;
 }
 const listNames = () => [...Object.keys(wl.lists), ...(Object.hasOwn(wl.lists, IDX) ? [] : [IDX]), ...FLAGN.map(c => c + " flag")];
+const EMO = ["🔴", "🔵", "🟢", "🟡", "🟣"];
+const flagNo = n => FLAGN.findIndex(c => n === c + " flag");
+const label = n => flagNo(n) < 0 ? n : EMO[flagNo(n)] + (opt.flagNames?.[flagNo(n)] ? " " + opt.flagNames[flagNo(n)] : "");
 const listName = p => listNames().includes(p.cfg.list) ? p.cfg.list : wl.active;
 const listOf = n => Object.hasOwn(wl.lists, n) ? wl.lists[n] : virtual(n) || [];
 
@@ -650,7 +665,7 @@ function menu(p, kind) {
   const item = (text, fn) => { const d = el("div", "", text); d.onclick = () => { p.menu.hidden = true; fn(); }; return d; };
   if (kind === "cols") {
     const cur = p.cfg.cols || DEFCOLS;
-    p.menu.replaceChildren(...Object.keys(COLS).filter(k => k !== "sym").map(k => {
+    p.menu.replaceChildren(popHead("Columns", p.menu), ...Object.keys(COLS).filter(k => k !== "sym").map(k => {
       const lab = el("label", "", " " + (COLS[k][0] || "Flag")), box = el("input");
       box.type = "checkbox"; box.checked = cur.includes(k);
       box.onchange = () => {
@@ -663,9 +678,33 @@ function menu(p, kind) {
     return;
   }
   const name = listName(p), list = wl.lists[name];
-  if (!list) { p.menu.replaceChildren(item("Create new list", () => newList(p, [], "")), item("Copy to a new watchlist", () => newList(p, listOf(name), name + " copy"))); return; }
+  const top = popHead(label(name), p.menu);
+  if (!list) {
+    const i = flagNo(name);
+    p.menu.replaceChildren(top,
+      item("Rename", () => {
+        if (i < 0) return newList(p, listOf(name), "My indices");
+        const n = ask("Flag name", opt.flagNames?.[i] || "");
+        if (n) { (opt.flagNames ||= [])[i] = n; save(); renderWatch(); }
+      }),
+      item("Add section (saves a copy)", () => { const n = ask("Section name"); if (n) newList(p, ["###" + n, ...listOf(name)], label(name) + " list"); }),
+      ...(i < 0 ? [] : [item("Clear list", () => {
+        if (!confirm(`Remove all ${label(name)} flags?`)) return;
+        const all = Object.fromEntries(Object.entries(flags()).filter(([, f]) => f !== i));
+        try { localStorage.fl2 = JSON.stringify(all); } catch {}
+        renderWatch();
+      })]),
+      item("Create new watchlist", () => newList(p, [], "")));
+    return;
+  }
   const recent = (p.cfg.recent || []).filter(n => Object.hasOwn(wl.lists, n) && n !== name);
-  p.menu.replaceChildren(
+  p.menu.replaceChildren(top,
+    item((list.includes(opt.sym) ? "Remove " : "Add ") + opt.sym, () => {
+      if (!symbols.includes(opt.sym)) return;
+      const i = list.indexOf(opt.sym);
+      if (i < 0) list.push(opt.sym); else list.splice(i, 1);
+      saveWatch();
+    }),
     item("Copy symbols (share)", () => navigator.clipboard.writeText(tvText(list)).then(() => note("Symbols copied."), () => note("Copy failed."))),
     item("Download .txt", () => {
       const a = el("a"); a.href = URL.createObjectURL(new Blob([tvText(list)], { type: "text/plain" }));
@@ -684,7 +723,7 @@ function menu(p, kind) {
     }),
     item("Add section", () => { const n = ask("Section name"); if (n) { list.push("###" + n); saveWatch(); } }),
     item("Clear list", () => { if (confirm(`Clear "${name}"?`)) { list.length = 0; saveWatch(); } }),
-    item("Create new list", () => newList(p, [], "")),
+    item("Create new watchlist", () => newList(p, [], "")),
     item("Delete list", () => {
       if (!confirm(`Delete "${name}"?`)) return;
       delete wl.lists[name];
@@ -718,12 +757,11 @@ async function upload(p) {
 
 async function fillList(p) {
   const name = listName(p), list = listOf(name), token = p.token = (p.token || 0) + 1;
-  p.sel.replaceChildren(...listNames().map(n => new Option(`${n} (${listOf(n).filter(x => !isSec(x)).length})`, n, false, n === name)));
-  p.star.textContent = list.includes(opt.sym) ? "★" : "☆";
+  p.sel.replaceChildren(...listNames().map(n => new Option(`${label(n)} (${listOf(n).filter(x => !isSec(x)).length})`, n, false, n === name)));
   p.count.textContent = list.filter(s => !isSec(s)).length + " items";
   const [key, dir] = (p.cfg.sort || "").split(":");
   p.sortb.textContent = key === "pct" ? "Chg% " + (dir === "1" ? "↑" : "↓") : key === "sym" ? "A-Z" : "Manual";
-  for (const b of [p.sel, p.star, p.more, p.gear]) b.disabled = !wlReady;
+  for (const b of [p.sel, p.more, p.gear]) b.disabled = !wlReady;
 
   const vals = new Map(await Promise.all(list.filter(s => !isSec(s)).map(s => data(s).then(d => {
     const x = d[d.length - 1], prev = d[d.length - 2]?.[4] ?? x[4];
@@ -739,7 +777,7 @@ async function fillList(p) {
   }
   if (key) for (const g of groups) g.rows.sort((a, b) => key === "sym" ? a.localeCompare(b) : ((vals.get(a)?.pct ?? -1e9) - (vals.get(b)?.pct ?? -1e9)) * +dir);
 
-  const cols = p.cfg.cols || DEFCOLS;
+  const cols = (p.cfg.cols || DEFCOLS).filter(k => COLS[k]);
   const grid = cols.map(k => COLS[k][1]).join(" ");
   const left = k => k === "sym" || k === "name" ? "l" : "";
   const head = el("div", "wh");
@@ -777,9 +815,7 @@ async function fillList(p) {
           };
         } else if (k === "sym") {
           c.append(el("b", "", s));
-          if (!cols.includes("name") && names[s]) c.append(el("small", "", names[s]));
-        } else if (k === "name") c.textContent = names[s] || "-";
-        else if (!v) c.textContent = "-";
+                  } else if (!v) c.textContent = "-";
         else {
           c.textContent = k === "price" ? v.price : k === "vol" ? vol(v.vol) : (v[k] >= 0 ? "+" : "") + v[k].toFixed(2) + (k === "pct" ? "%" : "");
           if (k === "chg" || k === "pct") c.className = v[k] >= 0 ? "up" : "dn";
@@ -914,7 +950,10 @@ async function enter() {
   ready = true;
   $("q").onchange = () => { if (opt.tab !== "chart") showTab("chart"); load($("q").value); };
   document.querySelectorAll("[data-tf]").forEach(b => b.onclick = () => { if (opt.tab !== "chart") showTab("chart"); setTf(b.dataset.tf); });
-  $("rw").onclick = () => dock(opt.nodock); $("ra").onclick = () => accPanel(opt.noacc);
+  $("rw").onclick = () => dock(opt.nodock); $("amin").onclick = () => accSize(opt.acc === "min" ? "" : "min");
+  $("amax").onclick = () => accSize(opt.acc === "max" ? "" : "max");
+  $("fyl").onclick = () => $("fyb").click();
+  document.querySelectorAll("[data-x]").forEach(b => b.onclick = () => { b.closest(".pop").hidden = true; });
   $("drawb").onclick = () => drawPanel(opt.nodraw);
   $("q").onfocus = () => $("q").select();
   $("log").onclick = () => { opt.log = !opt.log; save(); toolbar(); };
@@ -932,7 +971,7 @@ async function enter() {
   initGrid();
   toolbar();
   initTools();
-  dock(!opt.nodock); accPanel(!opt.noacc); drawPanel(!opt.nodraw);
+  dock(!opt.nodock); accSize(opt.acc || ""); drawPanel(!opt.nodraw);
   try {
     const r = await fetch("symbols.json");
     if (!r.ok) throw 0;
