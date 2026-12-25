@@ -14,7 +14,7 @@
   document.head.append(style);
 
   const dot = { G: "🟢", Y: "🟡", R: "🔴" };
-  const msg = { G: "GREEN: breakouts pe focus", Y: "YELLOW: selective, sirf top themes", R: "RED: fresh breakouts avoid" };
+  const msg = { G: "GREEN: focus on breakouts", Y: "YELLOW: be selective, top themes only", R: "RED: avoid fresh breakouts" };
   const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   const sg = v => v == null ? "-" : (v >= 0 ? "+" : "") + v;
 
@@ -22,7 +22,7 @@
     (t.stocks.length
       ? "<table><tr><th>Stock</th><th>Close</th><th>Chg%</th><th>RS</th></tr>" + t.stocks.map(([s, c, ch, rs]) =>
         `<tr data-s="${esc(s)}"><td>${esc(s)}</td><td>${c}</td><td class="${ch < 0 ? "dn" : "up"}">${sg(ch)}</td><td>${rs ?? "-"}</td></tr>`).join("") + "</table>"
-      : "<p>SMA50 ke upar koi stock nahi.</p>") + "</details>";
+      : "<p>No stock is above SMA50.</p>") + "</details>";
 
   function show(d, all) {
     box.innerHTML = `<div class="c"><b>${dot[d.light]} ${msg[d.light]}</b><br>Stocks above SMA20: <b>${d.p20}%</b> · SMA50: <b>${d.p50}%</b><br><span class="mut">Data: ${d.date}</span></div>` +
@@ -40,5 +40,5 @@
   fetch("swing.json", { cache: "no-cache" })
     .then(r => { if (!r.ok) throw 0; return r.json(); })
     .then(d => show(d, false))
-    .catch(() => { box.textContent = "Swing data abhi nahi bana. Daily screener workflow run karo."; });
+    .catch(() => { box.textContent = "Swing data is not ready yet. Run the Daily screener workflow."; });
 })();

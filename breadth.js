@@ -45,5 +45,5 @@
   fetch("breadth.json", { cache: "no-cache" })
     .then(r => { if (!r.ok) throw 0; return r.json(); })
     .then(d => show(d, 126))
-    .catch(() => { box.textContent = "Breadth data abhi nahi bana. Daily screener workflow run karo."; });
+    .catch(() => { box.textContent = "Breadth data is not ready yet. Run the Daily screener workflow."; });
 })();

@@ -82,22 +82,50 @@ body.dash .bar{flex-wrap:nowrap;overflow-x:auto;padding:2px 4px;border-bottom:1p
 #tabs button.on{background:transparent!important;color:var(--fg)!important;border-bottom-color:#2962ff}
 body.dash main #scr{width:100%;height:calc(100vh - 100px);height:calc(100dvh - 100px);border:0;display:block}
 .soon{padding:32px 12px;text-align:center;color:var(--mut)}
-body:not([data-tab=chart]) #admin{display:none}
 #disc{margin:0;padding:6px 10px;border-top:1px solid var(--bd);color:var(--mut);font-size:10px;text-align:center}
+
+:root{--grad:linear-gradient(135deg,#2563eb,#6d28d9)}
+header{padding:5px 6px;gap:5px;background:linear-gradient(100deg,#0f172a,#1e3a8a 70%,#4c1d95);color:#fff;border:0;overflow-x:auto}
+header b{margin:0}header button,header input{font:600 12px system-ui;height:30px;padding:0 9px;border-radius:8px;border:1px solid #ffffff30;background:#ffffff14;color:#fff;white-space:nowrap;flex:none}
+header input{width:104px;font-size:16px;text-transform:uppercase}header input::placeholder{color:#cbd5e1;text-transform:none;font-size:12px}
+header button.on{background:#fff!important;color:#1e3a8a!important}#me{width:30px;padding:0;border-radius:50%;background:var(--grad);text-transform:uppercase}
+.tool{display:contents}body:not(.dash) .tool{display:none}
+#tabs{gap:5px;padding:5px 6px;background:var(--card)}
+#tabs button{font:700 13px system-ui;padding:5px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);flex:none}
+#tabs button.on{background:var(--grad)!important;color:#fff!important;border-color:transparent}
+#prof{left:6px;right:auto;top:44px;width:min(300px,85vw)}#prof>button{display:block;width:100%;margin-top:6px;text-align:left}
+body.dash main #home{display:flex;height:calc(100vh - 100px);height:calc(100dvh - 100px);min-height:420px}
+#home[hidden]{display:none!important}
+#side{flex:none;background:var(--card)}#mid{flex:1;min-width:0;display:flex;flex-direction:column}
+#board{flex:1;min-height:0;display:grid;gap:2px;background:var(--bd)}
+.pn{position:relative;min-width:0;min-height:0;border:1px solid transparent}
+#acc{flex:none;height:150px;display:flex;flex-direction:column;border-top:2px solid var(--bd);font-size:11px}
+#accbar{display:flex;gap:2px;padding:2px;overflow-x:auto;background:var(--card)}#accbar button,#accbar a{border:0;font:600 11px system-ui;padding:3px 8px;white-space:nowrap;background:transparent;color:var(--fg);text-decoration:none}
+#fyacc{overflow:auto;flex:1;padding:0 6px}#fyacc table{width:100%;border-collapse:collapse;white-space:nowrap}#fyacc td,#fyacc th{padding:4px;border-bottom:1px solid var(--bd);text-align:right}#fyacc td:first-child,#fyacc th:first-child{text-align:left}
+#dock{flex:none;width:clamp(132px,25vw,270px);position:relative;display:flex}#dock .pn{flex:1;border-left:1px solid var(--bd)}
+.wm{top:30px;width:100%;right:0;max-width:200px}
+#rail{flex:none;width:30px;display:flex;flex-direction:column;background:var(--card);border-left:1px solid var(--bd)}
+#rail button{border:0;background:transparent;height:34px;padding:0}#foot{flex:none}
+.pop{top:44px}
+#dock .ph{gap:0;padding:2px}#dock .ph select{flex:1;min-width:0;width:0;font-weight:700}#dock .ph button{min-width:18px;padding:0 2px}
+.pi{white-space:nowrap;overflow-x:auto;scrollbar-width:none;flex:none}.ph{flex:none}
+#rail button.on,#foot button.on{background:transparent!important;color:#2563eb!important}
+#accbar button.on{background:var(--grad)!important;color:#fff!important}
 </style>
 <script>try{if(localStorage.theme)document.documentElement.dataset.theme=localStorage.theme}catch(e){}</script>
 </head>
 <body>
-<header><b>NSE Dashboard</b><span id="who" class="mut"></span><button id="th" title="Light / Dark">◐</button><button id="out" hidden>Sign out</button></header>
+<header><button id="me" aria-label="Profile" hidden>U</button><span class="tool">
+<input id="q" list="syms" placeholder="Search symbol" autocomplete="off" aria-label="Search symbol"><datalist id="syms"></datalist>
+<button data-tf="3">3m</button><button data-tf="60">1h</button><button data-tf="D">1D</button><button data-tf="W">1W</button>
+<button id="indb">ƒx Indicators</button><button id="gridb">⊞ Grid</button><button id="fyb">Fyers</button></span><b id="brand">NSE Dashboard</b></header>
+<div id="prof" class="pop" hidden><b id="who"></b><button id="th">◐ Light / Dark theme</button><button id="drawb">✎ Drawing panel: hide / show</button><button id="out" hidden>Sign out</button>
+<section id="admin" hidden><h4>Users</h4><div id="list"></div></section></div>
 <nav id="tabs" hidden><button data-tab="chart">Chart</button><button data-tab="swing">Swing Trade</button><button data-tab="screener">Screener</button><button data-tab="rotation">Sector Rotation</button><button data-tab="breadth">Market Breadth</button></nav>
 <main>
   <section id="msg"><h1 id="title">Loading…</h1><p id="text" class="mut"></p><button id="in" hidden>Sign in with Google</button></section>
   <section id="home" hidden>
-    <div class="bar"><input id="q" list="syms" placeholder="Search symbol" autocomplete="off" aria-label="Search symbol"><datalist id="syms"></datalist>
-      <button id="indb">ƒx Indicators</button><button id="gridb">⊞ Grid</button>
-      <button id="addc">+ Chart</button><button id="addw">+ Watchlist</button>
-      <button id="fyb">Fyers</button></div>
-    <div id="note"></div>
+    
     <div id="ind" class="pop" hidden><div><button data-sma="10">SMA 10</button><button data-sma="20">SMA 20</button><button data-sma="50">SMA 50</button><button data-sma="200">SMA 200</button></div><div><button id="ema">EMA 21</button><button id="vol">Volume</button><button id="rsi">RSI 14</button></div></div>
     <div id="grid" class="pop" hidden></div>
     <div id="fy" class="pop" hidden style="width:min(340px,calc(100vw - 30px))">
@@ -105,17 +133,20 @@ body:not([data-tab=chart]) #admin{display:none}
       <div><input id="fyid" placeholder="App ID" autocomplete="off"><input id="fysec" type="password" placeholder="Secret ID" autocomplete="off"></div>
       <div><button id="fysave">Save keys</button><button id="fycon">Connect</button><button id="fydel">Remove keys</button></div>
       <div><button data-acc="holdings">Holdings</button><button data-acc="positions">Positions</button><button data-acc="orders">Orders</button><button data-acc="funds">Funds</button></div>
-      <div id="fyacc" style="display:block;font-size:12px"></div>
     </div>
-    <div id="work"><div id="side"></div><div id="board"></div></div>
-    <div id="foot"><button data-m="3">3m</button><button data-m="6">6m</button><button data-m="12">1y</button><button id="log">log</button><button id="auto">auto</button></div>
+    <div id="side"></div>
+    <div id="mid"><div id="note"></div><div id="board"></div>
+      <div id="foot"><button data-m="3">3m</button><button data-m="6">6m</button><button data-m="12">1y</button><button id="log">log</button><button id="auto">auto</button></div>
+      <div id="acc"><div id="accbar"><button data-acc="positions">Positions</button><button data-acc="orders">Orders</button><button data-acc="holdings">Holdings</button><button data-acc="funds">Funds</button><a href="https://trade.fyers.in" target="_blank" rel="noopener">Trade on Fyers ↗</a></div><div id="fyacc">Connect Fyers, then choose a tab. Read-only view.</div></div>
+    </div>
+    <div id="dock"></div>
+    <div id="rail"><button id="rw" title="Watchlist">☰</button><button id="ra" title="Order panel">▤</button></div>
     <div id="tbx"></div>
   </section>
   <section id="v-screener" class="view" hidden><iframe id="scr" title="Screener"></iframe></section>
   <section id="v-swing" class="view soon" hidden>Swing Trade: coming in the next phase.</section>
   <section id="v-rotation" class="view soon" hidden>Sector Rotation: coming in the next phase. For now use Screener, then Market.</section>
   <section id="v-breadth" class="view soon" hidden>Market Breadth: coming in the next phase. For now use Screener, then Market.</section>
-  <section id="admin" hidden><h1 style="margin-top:24px">Users</h1><div id="list"></div></section>
 </main>
 <p id="disc">For education only. Not investment advice or a buy/sell recommendation. Data may be delayed or wrong. We are not SEBI registered advisers.</p>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
@@ -155,6 +186,13 @@ function show(title, text = "") {
   $("scr").removeAttribute("src"); document.body.dataset.tab = "chart";
   stopWatch();
 }
+$("me").onclick = () => { const open = $("prof").hidden; ["ind", "grid", "fy"].forEach(i => $(i).hidden = true); $("prof").hidden = !open; };
+// Any tap outside an open popup closes it.
+document.addEventListener("pointerdown", e => {
+  for (const [pop, btn] of [["ind", "indb"], ["grid", "gridb"], ["fy", "fyb"], ["prof", "me"]])
+    if (!$(pop).contains(e.target) && !$(btn).contains(e.target)) $(pop).hidden = true;
+  if (!e.target.closest(".wm,.pm,[data-menu]")) document.querySelectorAll(".wm,.pm").forEach(m => m.hidden = true);
+}, true);
 function isDark() { const t = document.documentElement.dataset.theme; return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; }
 const SMA = { 10: "#808080", 20: "#2962ff", 50: isDark() ? "#fff" : "#000", 200: "#ff8a3d" };
 const read = (k, d) => { try { return JSON.parse(localStorage[k]) ?? d; } catch { return d; } };
@@ -186,9 +224,10 @@ function marketOpen() {
 }
 function fySymbols() {
   const out = new Set(panels.filter(p => p.chart).map(p => p.cfg.sym || opt.sym));
-  panels.filter(p => p.cfg.t === "w").forEach(p => (wl.lists[listName(p)] || []).forEach(s => { if (!isSec(s)) out.add(s); }));
-  return [...out].slice(0, 50);
+  panels.filter(p => p.cfg.t === "w").forEach(p => listOf(listName(p)).forEach(s => { if (!isSec(s)) out.add(s); }));
+  return [...out].filter(x => !indices.includes(x)).slice(0, 50);
 }
+let polls = 0;
 async function fyPoll() {
   const list = fySymbols();
   if (!list.length) return;
@@ -196,6 +235,7 @@ async function fyPoll() {
     const d = await fyCall("quotes?symbols=" + encodeURIComponent(list.join(",")));
     for (const q of d.d || []) if (q.v?.lp) live.set(q.n.slice(4, -3), q.v);
     panels.filter(p => p.chart).forEach(liveBar);
+    if (++polls % 6 === 0) panels.filter(p => p.chart && intraday(p.cfg.tf)).forEach(p => draw(p, true));
     renderWatch();
   } catch (e) {
     if (e.message === "login_required") { fyStop(); note("Fyers login expired. Tap Fyers, then Connect."); }
@@ -204,7 +244,7 @@ async function fyPoll() {
 }
 function liveBar(p) {
   const v = live.get(p.sym), last = p.data?.[p.data.length - 1];
-  if (!v?.tt || !last) return;
+  if (!v?.tt || !last || intraday(p.cfg.tf)) return;
   const day = istDate(v.tt * 1000), w = p.cfg.tf === "W";
   if (day < last[0]) return;
   const week = d => { const t = new Date(d + "T00:00:00Z"); return t.getTime() - (t.getUTCDay() + 6) % 7 * 864e5; };
@@ -226,6 +266,8 @@ async function fyStatus() {
       // 10 seconds keeps well inside the Fyers data limits.
       fyTimer = setInterval(() => { if (!document.hidden && marketOpen()) fyPoll(); }, 10000);
       fyPoll();
+      panels.filter(p => p.chart && intraday(p.cfg.tf)).forEach(p => draw(p));
+      const on = document.querySelector("[data-acc].on"); fyAccount(on?.dataset.acc || "positions");
     }
   } catch (e) { $("fyst").textContent = "Fyers: " + e.message; }
 }
@@ -238,14 +280,18 @@ async function fyAccount(kind) {
       : kind === "positions" ? (d.netPositions || []).map(x => [sym(x), x.netQty, "@" + x.avgPrice, x.ltp, "P&L " + (+x.pl).toFixed(0)])
       : kind === "orders" ? (d.orderBook || []).map(x => [sym(x), x.side === 1 ? "BUY" : "SELL", x.qty, "@" + (x.tradedPrice || x.limitPrice), state[x.status] || x.status])
       : (d.fund_limit || []).map(x => [x.title, x.equityAmount]);
-    box.replaceChildren(...rows.map(r => el("div", "", r.join(" · "))));
+    const cols = { holdings: ["Symbol", "Qty", "Avg", "LTP", "P&L"], positions: ["Symbol", "Qty", "Avg", "LTP", "P&L"], orders: ["Symbol", "Side", "Qty", "Price", "Status"], funds: ["Item", "Amount"] }[kind];
+    const table = el("table"), line = (cells, tag) => { const tr = el("tr"); tr.append(...cells.map(c => el(tag, "", String(c ?? "-").replace(/^(@|P&L )/, "")))); return tr; };
+    table.append(line(cols, "th"), ...rows.map(r => line(r, "td")));
+    box.replaceChildren(table);
+    document.querySelectorAll("[data-acc]").forEach(b => b.classList.toggle("on", b.dataset.acc === kind));
     if (!rows.length) box.textContent = "Nothing to show.";
     if (d.overall?.total_pl != null) box.append(el("b", "", "Total P&L " + (+d.overall.total_pl).toFixed(0)));
   } catch (e) { box.textContent = e.message === "login_required" ? "Connect Fyers first." : e.message; }
 }
 function fyInit() {
   const run = fn => () => fn().catch(e => { $("fyst").textContent = e.message; });
-  $("fyb").onclick = () => { $("ind").hidden = $("grid").hidden = true; $("fy").hidden = !$("fy").hidden; if (!$("fy").hidden) fyStatus(); };
+  $("fyb").onclick = () => { $("ind").hidden = $("grid").hidden = true; $("prof").hidden = true; $("fy").hidden = !$("fy").hidden; if (!$("fy").hidden) fyStatus(); };
   $("fysave").onclick = run(async () => {
     await fyCall("keys", "POST", { appId: $("fyid").value, secret: $("fysec").value });
     $("fyid").value = $("fysec").value = ""; fyStop(); await fyStatus();
@@ -272,22 +318,18 @@ function data(sym) {
   return cache.get(sym);
 }
 
-const boardH = () => Math.max(420, innerHeight - 190);
 const GRIDS = { "1": [1], "2v": [2], "2h": [1, 1], "3h": [1, 1, 1], "3v": [3], "4": [2, 2], "6": [3, 3], "8": [4, 4] };
 // Each entry lists the number of charts per row.
+let gridKey = "2h";
 function preset(key) {
-  const rows = GRIDS[key], H = boardH(), ww = innerWidth < 800 ? 28 : 20, out = [];
-  rows.forEach((n, r) => {
-    for (let k = 0; k < n; k++) out.push({ t: "c", tf: out.length % 2 ? "W" : "D", x: (100 - ww) / n * k, y: H / rows.length * r, w: (100 - ww) / n, h: H / rows.length });
-  });
-  out.push({ t: "w", x: 100 - ww, y: 0, w: ww, h: H, ...(ww > 20 ? { cols: ["flag", "sym", "pct"] } : {}) });
-  return out;
+  gridKey = key;
+  const n = GRIDS[key].reduce((a, b) => a + b, 0), list = panels.find(p => p.cfg.t === "w");
+  return [...Array.from({ length: n }, (_, i) => ({ t: "c", tf: i % 2 ? "W" : "D" })), list ? { ...list.cfg } : { t: "w", cols: ["flag", "sym", "pct"] }];
 }
-
 function saveLayout() {
   if (!layOk) return;
   clearTimeout(layTimer);
-  const ref = layRef, body = { v: 2, panels: panels.map(({ cfg }) => ({ ...cfg })) };
+  const ref = layRef, body = { v: 2, grid: gridKey, panels: panels.map(({ cfg }) => ({ ...cfg })) };
   layTimer = setTimeout(() => laySet(ref, body).catch(e => note("Layout not saved: " + (e.code || e.message))), 800);
 }
 
@@ -295,7 +337,7 @@ async function startLayout(ref, get, set) {
   if (layRef) return;
   layRef = ref; laySet = set;
   let saved;
-  try { const d = (await get(ref)).data(); saved = d?.v === 2 ? d.panels : null; if (layRef !== ref) return; layOk = true; }
+  try { const d = (await get(ref)).data(); saved = d?.v === 2 ? d.panels : null; if (GRIDS[d?.grid]) gridKey = d.grid; if (layRef !== ref) return; layOk = true; }
   catch (e) { if (layRef !== ref) return; note("Saved layout did not load, changes will not be saved."); }
   build(Array.isArray(saved) && saved.length ? saved : preset("2h"));
 }
@@ -396,7 +438,7 @@ function favBar() {
     grip.onpointermove = m => putBar(m.clientX - dx, m.clientY - dy);
     grip.onpointerup = grip.onpointercancel = () => { grip.onpointermove = null; save(); };
   };
-  putBar(...(opt.tb || [40, innerHeight - 90]));
+  putBar(...(opt.tb || [40, 170]));
 }
 function putBar(x, y) {
   const bar = $("tbx");
@@ -415,7 +457,11 @@ function initTools() {
     const p = charts().find(q => q.dm.selection().length);
     if (p) [...p.dm.selection()].forEach(id => p.dm.remove(id)); else note("Select a drawing first.");
   }, "Delete selected");
-  $("side").replaceChildren(...TOOLS.map(toolButton), magnet, del);
+  const wipe = button("🧹", () => {
+    const p = chartNow();
+    if (p?.dm && p.drOk === p.sym && confirm(`Remove ALL drawings on ${p.sym}?`)) p.dm.clear();
+  }, "Remove all drawings");
+  $("side").replaceChildren(...TOOLS.map(toolButton), magnet, del, wipe);
   favBar();
 }
 
@@ -450,56 +496,40 @@ function dropChart(p) { p.dm?.destroy(); p.dm = null; p.chart?.remove(); }
 
 function build(list) {
   panels.forEach(p => dropChart(p));
-  panels = []; $("board").replaceChildren();
-  list.forEach(c => addPanel({ ...c }));
+  panels = []; $("board").replaceChildren(); $("dock").replaceChildren();
+  const cs = list.filter(c => c.t === "c"), rows = GRIDS[gridKey];
+  const n = rows.reduce((a, b) => a + b, 0);
+  while (cs.length < n) cs.push({ t: "c", tf: "D" });
+  $("board").style.gridTemplate = `repeat(${rows.length},minmax(0,1fr)) / repeat(${rows[0]},minmax(0,1fr))`;
+  [...cs.slice(0, n), list.find(c => c.t === "w") || { t: "w" }].forEach(c => addPanel({ ...c }));
+  active = panels[0]; markTf();
 }
-
-function fitBoard() {
-  $("board").style.height = Math.max(0, ...panels.map(p => p.cfg.y + p.cfg.h)) + "px";
+const TFN = { 3: "3m", 60: "1h", D: "1D", W: "1W" };
+const intraday = tf => tf === "3" || tf === "60";
+const chartNow = () => panels.includes(active) && active.chart ? active : panels.find(p => p.chart);
+function markTf() {
+  const p = chartNow();
+  document.querySelectorAll("[data-tf]").forEach(b => b.classList.toggle("on", b.dataset.tf === p?.cfg.tf));
+  panels.forEach(q => q.box.classList.toggle("act", q === p));
 }
-
-function place(p) {
-  const { x, y, w, h } = p.cfg;
-  Object.assign(p.box.style, { left: x + "%", top: y + "px", width: w + "%", height: h + "px" });
-}
-
-function drag(handle, p, resize) {
-  handle.onpointerdown = e => {
-    if (e.target.closest("button,select,input") || false) return;
-    e.preventDefault();
-    handle.setPointerCapture(e.pointerId);
-    const start = { ...p.cfg }, W = $("board").clientWidth;
-    panels.forEach(q => q.box.style.zIndex = q === p ? 2 : 1);
-    handle.onpointermove = m => {
-      const dx = (m.clientX - e.clientX) / W * 100, dy = m.clientY - e.clientY, c = p.cfg;
-      if (resize) {
-        c.w = Math.min(100 - c.x, Math.max(14, start.w + dx));
-        c.h = Math.max(180, start.h + dy);
-      } else {
-        c.x = Math.min(100 - c.w, Math.max(0, start.x + dx));
-        c.y = Math.max(0, start.y + dy);
-      }
-      place(p); fitBoard();
-    };
-    handle.onpointerup = handle.onpointercancel = () => { handle.onpointermove = null; saveLayout(); };
-  };
+function setTf(tf) {
+  const p = chartNow();
+  if (!p) return;
+  for (const q of opt.sync.int ? panels.filter(q => q.chart) : [p]) { q.cfg.tf = tf; draw(q); }
+  markTf(); saveLayout();
 }
 
 function addPanel(cfg) {
-  const p = { cfg, box: el("div", "pn") }, head = el("div", "ph"), grip = el("div", "rz");
-  const close = button("✕", () => {
-    dropChart(p); p.box.remove(); panels = panels.filter(q => q !== p); fitBoard(); saveLayout();
-  }, "Close panel");
-  panels.push(p); $("board").append(p.box); place(p);
-  if (cfg.t === "c") makeChart(p, head, close); else makeList(p, head, close);
-  p.box.append(grip);
-  drag(head, p, false); drag(grip, p, true);
-  fitBoard();
+  const p = { cfg, box: el("div", "pn") }, head = el("div", "ph");
+  panels.push(p);
+  if (cfg.t === "c") { $("board").append(p.box); makeChart(p, head); } else { $("dock").append(p.box); makeList(p, head, button("✕", () => dock(false), "Collapse watchlist")); }
 }
+const dock = on => { opt.nodock = !on; $("dock").hidden = !on; $("rw").classList.toggle("on", on); save(); };
+const accPanel = on => { opt.noacc = !on; $("acc").hidden = !on; $("ra").classList.toggle("on", on); save(); };
+const drawPanel = on => { opt.nodraw = !on; $("side").hidden = $("tbx").hidden = !on; if (!on) setTool(""); save(); };
 
-function makeChart(p, head, close) {
+function makeChart(p, head) {
   p.title = el("b");
-  p.tfb = button(p.cfg.tf, () => { p.cfg.tf = p.cfg.tf === "D" ? "W" : "D"; for (const q of opt.sync.int ? panels.filter(q => q.tfb) : [p]) { q.cfg.tf = p.cfg.tf; q.tfb.textContent = q.cfg.tf; draw(q); } saveLayout(); }, "Timeframe");
   const menu = el("div", "pm");
   menu.hidden = true;
   for (const k in ITEMS) {
@@ -512,7 +542,9 @@ function makeChart(p, head, close) {
     };
     lab.prepend(box); menu.append(lab);
   }
-  head.append(p.title, p.tfb, button("⚙", () => { menu.hidden = !menu.hidden; }, "Chart settings"), close);
+  const gear = button("⚙", () => { menu.hidden = !menu.hidden; }, "Chart settings");
+  gear.dataset.menu = 1;
+  head.append(p.title, gear);
   p.info = el("div", "pi");
   const body = el("div", "pb");
   p.box.append(head, menu, p.info, body);
@@ -531,18 +563,18 @@ function makeChart(p, head, close) {
   for (const n in SMA) p.lines[n] = p.chart.addSeries(L.LineSeries, { color: SMA[n], lineWidth: n === "50" ? 2 : 1, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
   p.ema = p.chart.addSeries(L.LineSeries, { color: "#b36bff", lineWidth: 1, lastValueVisible: false, priceLineVisible: false });
   initDraw(p);
-  body.onpointerdown = () => { active = p; panels.forEach(q => q.box.classList.toggle("act", q === p)); };
+  p.box.addEventListener("pointerdown", () => { active = p; markTf(); }, true);
   p.chart.subscribeCrosshairMove(m => {
     if (!opt.sync.cross || !m.sourceEvent) return;
     for (const q of panels) {
-      if (q === p || !q.data) continue;
+      if (q === p || !q.data || intraday(q.cfg.tf) !== intraday(p.cfg.tf)) continue;
       const bar = m.time && [...q.data].reverse().find(r => r[0] <= m.time);
       if (bar) q.chart.setCrosshairPosition(bar[4], bar[0], q.candles); else q.chart.clearCrosshairPosition();
     }
   });
   p.chart.timeScale().subscribeVisibleTimeRangeChange(r => {
     if (!opt.sync.range || !r || active !== p) return;
-    for (const q of panels) if (q !== p && q.data) q.chart.timeScale().setVisibleRange(r);
+    for (const q of panels) if (q !== p && q.data && intraday(q.cfg.tf) === intraday(p.cfg.tf)) q.chart.timeScale().setVisibleRange(r);
   });
   draw(p);
 }
@@ -562,13 +594,15 @@ function makeList(p, head, close) {
   p.sel.onchange = () => openList(p, p.sel.value);
   p.star = button("☆", () => {
     if (!symbols.includes(opt.sym)) return;
+    if (!Object.hasOwn(wl.lists, listName(p))) { note("Use the flag icon for flag lists."); return; }
     const l = wl.lists[listName(p)], i = l.indexOf(opt.sym);
     if (i < 0) l.push(opt.sym); else l.splice(i, 1);
     saveWatch();
   }, "Add or remove current symbol");
   p.more = button("≡", () => menu(p, "list"), "List menu");
   p.gear = button("⚙", () => menu(p, "cols"), "Columns");
-  head.append(el("b"), p.sel, p.star, p.more, p.gear, close);
+  p.more.dataset.menu = p.gear.dataset.menu = 1;
+  head.append(p.sel, p.star, p.more, p.gear, close);
   p.body = el("div", "pb wb");
   p.menu = el("div", "wm"); p.menu.hidden = true;
   p.file = el("input"); p.file.type = "file"; p.file.accept = ".txt,.csv"; p.file.hidden = true;
@@ -585,7 +619,16 @@ function makeList(p, head, close) {
   fillList(p);
 }
 
-const listName = p => Object.hasOwn(wl.lists, p.cfg.list) ? p.cfg.list : wl.active;
+const FLAGN = ["Red", "Blue", "Green", "Yellow", "Purple"], IDX = "NSE indices";
+let indices = [];
+function virtual(n) {
+  const i = FLAGN.findIndex(c => n === c + " flag");
+  if (i >= 0) return Object.entries(flags()).filter(([, f]) => f === i).map(([s]) => s);
+  return n === IDX ? [...indices] : null;
+}
+const listNames = () => [...Object.keys(wl.lists), ...(Object.hasOwn(wl.lists, IDX) ? [] : [IDX]), ...FLAGN.map(c => c + " flag")];
+const listName = p => listNames().includes(p.cfg.list) ? p.cfg.list : wl.active;
+const listOf = n => Object.hasOwn(wl.lists, n) ? wl.lists[n] : virtual(n) || [];
 
 function openList(p, n) {
   const old = listName(p);
@@ -620,6 +663,7 @@ function menu(p, kind) {
     return;
   }
   const name = listName(p), list = wl.lists[name];
+  if (!list) { p.menu.replaceChildren(item("Create new list", () => newList(p, [], "")), item("Copy to a new watchlist", () => newList(p, listOf(name), name + " copy"))); return; }
   const recent = (p.cfg.recent || []).filter(n => Object.hasOwn(wl.lists, n) && n !== name);
   p.menu.replaceChildren(
     item("Copy symbols (share)", () => navigator.clipboard.writeText(tvText(list)).then(() => note("Symbols copied."), () => note("Copy failed."))),
@@ -673,8 +717,8 @@ async function upload(p) {
 }
 
 async function fillList(p) {
-  const name = listName(p), list = wl.lists[name] || [], token = p.token = (p.token || 0) + 1;
-  p.sel.replaceChildren(...Object.keys(wl.lists).map(n => new Option(n, n, false, n === name)));
+  const name = listName(p), list = listOf(name), token = p.token = (p.token || 0) + 1;
+  p.sel.replaceChildren(...listNames().map(n => new Option(`${n} (${listOf(n).filter(x => !isSec(x)).length})`, n, false, n === name)));
   p.star.textContent = list.includes(opt.sym) ? "★" : "☆";
   p.count.textContent = list.filter(s => !isSec(s)).length + " items";
   const [key, dir] = (p.cfg.sort || "").split(":");
@@ -780,17 +824,36 @@ function weekly(daily) {
   return out;
 }
 
-async function draw(p) {
+async function draw(p, keep) {
   if (!p.chart || !symbols.includes(p.cfg.sym || opt.sym)) return;
   const sym = p.cfg.sym || opt.sym;
   p.drOk = null;
-  p.title.textContent = `${names[sym] || sym} · ${p.cfg.tf === "W" ? "1W" : "1D"} · NSE`;
+  p.title.textContent = `${names[sym] || sym} · ${TFN[p.cfg.tf]} · NSE`;
   let rows;
   try { rows = await data(sym); } catch { p.info.textContent = sym + ": data did not load. Tap the symbol again."; return; }
   if (!panels.includes(p) || sym !== (p.cfg.sym || opt.sym) || !rows.length) return;
-  const w = p.cfg.tf === "W", a = w ? weekly(rows) : rows;
+  const tf = p.cfg.tf, intra = intraday(tf), w = tf === "W";
+  let a = w ? weekly(rows) : rows;
+  if (intra) {
+    try {
+      const d = await fyCall(`history?symbol=${encodeURIComponent(sym.toUpperCase())}&res=${tf}`);
+      a = (d.candles || []).map(c => [c[0] + 19800, ...c.slice(1)]);
+      if (!a.length) throw new Error("no candles");
+    } catch (e) {
+      if (p.cfg.tf !== tf) return;
+      p.data = null; p.candles.setData([]); p.vols.setData([]); p.ema.setData([]); p.rsiLine?.setData([]);
+      for (const n in SMA) p.lines[n].setData([]);
+      p.dm?.clear?.();
+      p.info.textContent = `${TFN[tf]} needs a Fyers connection (${e.message})`;
+      return;
+    }
+    if (p.cfg.tf !== tf || sym !== (p.cfg.sym || opt.sym)) return;
+  }
+  p.chart.applyOptions({ timeScale: { timeVisible: intra } });
   p.candles.setData(a.map(([time, open, high, low, close]) => ({ time, open, high, low, close })));
-  p.data = a; p.sym = sym; p.dm?.setInterval(w ? "1W" : "1D"); showDr(p, sym);
+  p.data = a; p.sym = sym;
+  if (intra) { syncing = true; p.dm?.clear(); syncing = false; }
+  else { p.dm?.setInterval(w ? "1W" : "1D"); showDr(p, sym); }
   p.vols.setData(a.map(q => ({ time: q[0], value: q[5], color: q[4] >= q[1] ? "#26a69a66" : "#ef535066" })));
   for (const n in SMA) {
     let sum = 0; const pts = [];
@@ -814,16 +877,16 @@ async function draw(p) {
     adr: `ADR ${((adr - 1) * 100).toFixed(2)}%`,
     mc: `Mkt cap ${mc == null ? "-" : mc + "B"}`,
     rs: `RS ${rs ?? "-"}`,
-    date: rows[rows.length - 1][0]
+    date: intra ? "" : rows[rows.length - 1][0]
   };
   p.base = p.info.textContent = Object.keys(ITEMS).filter(k => !p.cfg.hide?.includes(k)).map(k => parts[k]).join(" · ");
   toolbar();
-  p.chart.timeScale().setVisibleLogicalRange({ from: a.length - (opt.months ? opt.months * (w ? 13 / 3 : 21) : w ? 80 : 120), to: a.length + 3 });
+  if (!keep) p.chart.timeScale().setVisibleLogicalRange({ from: a.length - (intra ? 120 : opt.months ? opt.months * (w ? 13 / 3 : 21) : w ? 80 : 120), to: a.length + 3 });
   liveBar(p);
 }
 
 function load(value) {
-  const sym = (value || "").trim().toUpperCase();
+  const want = (value || "").trim().toUpperCase(), sym = symbols.find(x => x.toUpperCase() === want) || want;
   if (!symbols.includes(sym)) { note(`${sym || "Symbol"} not found.`); return; }
   note(""); opt.sym = sym; save();
   if (!opt.sync.sym) { const t = panels.includes(active) ? active : panels.find(p => p.chart); if (t) { t.cfg.sym = sym; draw(t); saveLayout(); } renderWatch(); $("q").blur(); return; } $("q").value = sym; $("q").blur();
@@ -839,6 +902,7 @@ function showTab(t) {
   if (t === "screener" && !$("scr").hasAttribute("src")) $("scr").src = "./";
   // Flags may have changed in the screener tab.
   if (t === "chart") renderWatch();
+  ["ind", "grid", "fy", "prof"].forEach(i => $(i).hidden = true);
 }
 
 async function enter() {
@@ -848,7 +912,10 @@ async function enter() {
   document.body.classList.add("dash");
   if (ready) return;
   ready = true;
-  $("q").onchange = () => load($("q").value);
+  $("q").onchange = () => { if (opt.tab !== "chart") showTab("chart"); load($("q").value); };
+  document.querySelectorAll("[data-tf]").forEach(b => b.onclick = () => { if (opt.tab !== "chart") showTab("chart"); setTf(b.dataset.tf); });
+  $("rw").onclick = () => dock(opt.nodock); $("ra").onclick = () => accPanel(opt.noacc);
+  $("drawb").onclick = () => drawPanel(opt.nodraw);
   $("q").onfocus = () => $("q").select();
   $("log").onclick = () => { opt.log = !opt.log; save(); toolbar(); };
   document.querySelectorAll("[data-sma]").forEach(b => b.onclick = () => {
@@ -856,22 +923,22 @@ async function enter() {
     opt.sma = opt.sma.includes(n) ? opt.sma.filter(x => x !== n) : [...opt.sma, n];
     save(); toolbar();
   });
-  for (const [b, pop] of [["indb", "ind"], ["gridb", "grid"]]) $(b).onclick = () => { const open = $(pop).hidden; $("fy").hidden = true; $("ind").hidden = $("grid").hidden = true; $(pop).hidden = !open; };
+  for (const [b, pop] of [["indb", "ind"], ["gridb", "grid"]]) $(b).onclick = () => { if (opt.tab !== "chart") showTab("chart"); const open = $(pop).hidden; $("fy").hidden = $("prof").hidden = true; $("ind").hidden = $("grid").hidden = true; $(pop).hidden = !open; };
   $("ema").onclick = () => { opt.ema = !opt.ema; save(); toolbar(); };
   $("rsi").onclick = () => { opt.rsi = !opt.rsi; save(); toolbar(); };
   $("vol").onclick = () => { opt.novol = !opt.novol; save(); toolbar(); };
   document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { opt.months = +b.dataset.m; save(); panels.forEach(draw); toolbar(); });
   $("auto").onclick = () => panels.forEach(p => p.candles?.priceScale().applyOptions({ autoScale: true }));
   initGrid();
-  const bottom = () => Math.max(0, ...panels.map(p => p.cfg.y + p.cfg.h));
-  $("addc").onclick = () => { addPanel({ t: "c", tf: "D", x: 0, y: bottom(), w: 50, h: 360 }); saveLayout(); };
-  $("addw").onclick = () => { addPanel({ t: "w", x: 0, y: bottom(), w: 25, h: 360 }); saveLayout(); };
   toolbar();
   initTools();
+  dock(!opt.nodock); accPanel(!opt.noacc); drawPanel(!opt.nodraw);
   try {
     const r = await fetch("symbols.json");
     if (!r.ok) throw 0;
     symbols = await r.json();
+    indices = await fetch("indices.json", { cache: "no-cache" }).then(m => m.ok ? m.json() : []).catch(() => []);
+    symbols = [...symbols, ...indices];
     meta = await fetch("meta.json").then(m => m.ok ? m.json() : {}).catch(() => ({}));
     names = await fetch("names.json").then(m => m.ok ? m.json() : {}).catch(() => ({}));
     $("syms").replaceChildren(...symbols.map(s => new Option("", s)));
@@ -954,6 +1021,7 @@ function start() {
     stops.forEach(s => s()); stops = []; stopWatch();
     $("list").replaceChildren(); $("admin").hidden = true;
     $("who").textContent = user ? user.email : "";
+    $("me").hidden = !user; $("me").textContent = user?.email?.[0] || "U"; $("prof").hidden = true;
     $("out").hidden = !user; $("in").hidden = !!user;
     if (!user) return show("Sign in", "Access needs admin approval.");
     show("Loading…");

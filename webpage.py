@@ -259,7 +259,7 @@ const setC=(id,v)=>{const el=$(id);if(v===undefined)return;if(el.type==="checkbo
 const clean=s=>(s||"").replace(/["'<>\\]/g,"").trim();
 const sv=()=>{try{saveWL();localStorage.scr=JSON.stringify(SC);localStorage.fl2=JSON.stringify(FL);localStorage.as=AS?"1":"0";localStorage.cs=CS;localStorage.grid=JSON.stringify({c:cols,r:rows});localStorage.opt=JSON.stringify({w:TFW?1:0,l:LOGS?1:0,s:SMS})}catch(e){}};
 // Watchlists and flags are shared with the Chart tab through localStorage.
-function saveWL(){const o={...WL};delete o[PRE];const s=JSON.stringify(o),old=localStorage.wl;if(old!==s){localStorage.wl=s;if(old!=null)localStorage.wlDirty="1"}}
+function saveWL(){const o={...WL};delete o[PRE];const s=JSON.stringify(o),old=localStorage.wl;if(old!==s){localStorage.wl=s;if(old!=null||s!=="{}")localStorage.wlDirty="1"}}
 addEventListener("storage",e=>{if(e.key!=="wl"&&e.key!=="fl2")return;try{const o=JSON.parse(localStorage.wl||"{}");o[PRE]=WL[PRE];WL=o;FL=JSON.parse(localStorage.fl2||"{}")}catch(x){return}if(cur&&!cur.startsWith("@f")&&!WL[cur])cur="";wlUI();keepRender()});
 function tgDet(id){const d=$(id);d.open=!d.open;$(id==="mk"?"mkbtn":"flbtn").classList.toggle("on",d.open)}
 function toggleGp(){closeMenus();const g=$("gp");g.hidden=!g.hidden;if(!g.hidden)fit(g)}
@@ -851,6 +851,20 @@ def get_index_rows(dates, log=print, idx=None, by=None):
     return rows
 
 
+def write_index_files(folder, dates, irows):
+    """Daily candles for every index, so the Chart tab can open them like stocks."""
+    (folder / "d").mkdir(parents=True, exist_ok=True)
+    names = []
+    for row in irows:
+        bars = row.get("d") or []
+        out = [[day, *q[:4], int(q[4] or 0) if len(q) > 4 else 0]
+               for day, q in zip(dates[-len(bars):], bars) if q and all(v and v > 0 for v in q[:4])]
+        if out:
+            (folder / "d" / f"{row['s']}.json").write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
+            names.append(row["s"])
+    (folder / "indices.json").write_text(json.dumps(names), encoding="utf-8")
+
+
 def build_page(path="screener.html", log=print):
     prices = scanner.load_prices()
     m = scanner.compute_all(prices)
@@ -907,6 +921,8 @@ def build_page(path="screener.html", log=print):
         "__DATA__", json.dumps({"dates": dates, "rows": rows, "idx": idx_out, "idxAll": idx_all, "irows": irows},
                                separators=(",", ":")))
     Path(path).parent.mkdir(parents=True, exist_ok=True)
+    html = html.replace("</head>", "<style>button.on{background:linear-gradient(135deg,#2563eb,#6d28d9)!important;color:#fff!important}button{font-weight:600}</style></head>", 1)
+    write_index_files(Path(path).parent, dates, irows)
     Path(path).write_text(html, encoding="utf-8")
     log(f"Saved {path} ({len(html) / 1e6:.1f} MB, {len(rows)} stocks, {len(irows)} index charts)")
     return path

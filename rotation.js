@@ -19,29 +19,35 @@
   const short = n => esc(n.replace(/^Nifty /, ""));
   const sg = v => v == null ? "-" : (v >= 0 ? "+" : "") + v;
 
-  function map(list) {
-    const W = 340, H = 300, pts = list.flatMap(s => s.trail);
-    const mx = Math.max(1, ...pts.map(p => Math.abs(p[0]))) * 1.15, my = Math.max(1, ...pts.map(p => Math.abs(p[1]))) * 1.15;
-    const X = v => W / 2 + v / mx * W / 2, Y = v => H / 2 - v / my * H / 2;
-    const label = (x, y, t, a) => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="11" font-weight="600" fill="${COL[t]}">${t}</text>`;
-    return `<svg viewBox="0 0 ${W} ${H}"><path d="M0 ${H / 2}H${W}M${W / 2} 0V${H}" stroke="var(--bd)"/>` +
+  function map(list, pick) {
+    const W = 340, H = 340, pts = list.flatMap(s => [...(s.name === pick ? s.trail : []), [s.x, s.y]]);
+    const span = i => { const v = [0, ...pts.map(p => p[i])], lo = Math.min(...v), hi = Math.max(...v), m = (hi - lo || 1) * 0.12; return [lo - m, hi + m]; };
+    const [x0, x1] = span(0), [y0, y1] = span(1);
+    const X = v => (v - x0) / (x1 - x0) * W, Y = v => H - (v - y0) / (y1 - y0) * H;
+    const label = (x, y, t, a) => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="11" font-weight="700" fill="${COL[t]}">${t}</text>`;
+    let last = [-99, -99];
+    return `<svg viewBox="0 0 ${W} ${H}"><path d="M0 ${Y(0)}H${W}M${X(0)} 0V${H}" stroke="var(--bd)"/>` +
       label(W - 4, 12, "Leading", "end") + label(4, 12, "Improving", "start") + label(W - 4, H - 4, "Weakening", "end") + label(4, H - 4, "Lagging", "start") +
-      list.map(s => {
-        const [x, y] = [X(s.x), Y(s.y)];
-        return `<polyline points="${s.trail.map(p => X(p[0]) + "," + Y(p[1])).join(" ")}" fill="none" stroke="${COL[s.quad]}" opacity=".5"/>` +
-          `<circle cx="${x}" cy="${y}" r="4" fill="${COL[s.quad]}"/><text x="${x > W - 70 ? x - 6 : x + 6}" y="${y + 3}" text-anchor="${x > W - 70 ? "end" : "start"}" font-size="9" fill="var(--fg)">${short(s.name)}</text>`;
+      [...list].sort((a, b) => b.y - a.y).map(s => {
+        const x = X(s.x), y = Y(s.y), end = x > W * 0.6, side = end ? 1 : 0;
+        // Push a label down when the previous one on the same side is too close.
+        const ty = Math.max(y + 3, last[side] + 11); last[side] = ty;
+        const trail = s.name === pick ? `<polyline points="${s.trail.map(p => X(p[0]) + "," + Y(p[1])).join(" ")}" fill="none" stroke="${COL[s.quad]}" stroke-width="2"/>` : "";
+        return `<g data-p="${esc(s.name)}" style="cursor:pointer" opacity="${pick && s.name !== pick ? 0.35 : 1}">${trail}<circle cx="${x}" cy="${y}" r="5" fill="${COL[s.quad]}"/>` +
+          `<text x="${end ? x - 8 : x + 8}" y="${ty}" text-anchor="${end ? "end" : "start"}" font-size="10" fill="var(--fg)">${short(s.name)}</text></g>`;
       }).join("") + "</svg>";
   }
 
   const row = s => `<details class="c"><summary><b style="color:${COL[s.quad]}">●</b> <b>${short(s.name)}</b> · ${s.quad} · 1W ${sg(s.w1)}% · 1M ${sg(s.m1)}% · 3M ${sg(s.m3)}%</summary><table>` +
     s.top.map(([n, c, m]) => `<tr data-s="${esc(n)}"><td>${esc(n)}</td><td>${c}</td><td class="${m < 0 ? "dn" : "up"}">1M ${sg(m)}%</td></tr>`).join("") + "</table></details>";
 
-  function show(d, all, quad) {
+  function show(d, all, quad, pick) {
     const list = quad ? d.sectors.filter(s => s.quad === quad) : d.sectors;
-    box.innerHTML = `<div class="c">${map(all || quad ? list : list.slice(0, 8))}<span class="mut">Right = market se strong, upar = momentum badh raha. Line = 4 weeks. Data: ${esc(d.date)}</span></div><p>` +
+    box.innerHTML = `<div class="c">${map(all || quad ? list : list.slice(0, 8), pick)}<span class="mut">Right = stronger than the market, up = momentum rising. Tap a dot to see its 4-week path. Data: ${esc(d.date)}</span></div><p>` +
       `<button data-all>${all ? "Map: Top 8" : "Map: All"}</button> ` +
       Object.keys(COL).map(q => `<button data-q="${q}" style="color:${COL[q]}">${q === quad ? "✓ " : ""}${q} ${d.sectors.filter(s => s.quad === q).length}</button>`).join(" ") +
       "</p>" + list.map(row).join("");
+    box.querySelectorAll("[data-p]").forEach(g => g.onclick = () => show(d, all, quad, g.dataset.p === pick ? "" : g.dataset.p));
     box.querySelector("[data-all]").onclick = () => show(d, !all, quad);
     box.querySelectorAll("[data-q]").forEach(b => b.onclick = () => show(d, all, b.dataset.q === quad ? "" : b.dataset.q));
     box.querySelectorAll("tr[data-s]").forEach(r => r.onclick = () => {
@@ -55,5 +61,5 @@
   fetch("rotation.json", { cache: "no-cache" })
     .then(r => { if (!r.ok) throw 0; return r.json(); })
     .then(d => show(d, false, ""))
-    .catch(() => { box.textContent = "Rotation data abhi nahi bana. Daily screener workflow run karo."; });
+    .catch(() => { box.textContent = "Rotation data is not ready yet. Run the Daily screener workflow."; });
 })();
