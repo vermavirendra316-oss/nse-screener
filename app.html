@@ -76,7 +76,7 @@ body.dash .bar{flex-wrap:nowrap;overflow-x:auto;padding:2px 4px;border-bottom:1p
 .pn{border-radius:0}.pn.act{border-color:#2962ff}
 .ph{background:var(--bg)}.ph button,.ph select{border:0}
 .pi{color:var(--fg)}
-.wr{padding:7px 8px}.wr b{font-weight:400}
+.wr{padding:3px 8px;min-height:27px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.wr b{font-weight:700;font-size:13px}
 #tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--bd)}
 #tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;font-size:12px;padding:4px 10px;white-space:nowrap;color:var(--mut)}
 #tabs button.on{background:transparent!important;color:var(--fg)!important;border-bottom-color:#2962ff}
@@ -124,6 +124,13 @@ header{padding:4px}header button{padding:0 7px}header input{width:92px}@media(ma
 .pm label{display:flex;gap:10px;align-items:center;padding:8px 14px}.pm .pop-h{padding:2px 14px;margin:0!important}
 #tbx{z-index:5}#amin{position:sticky;right:28px;background:var(--card)!important}#amax{position:sticky;right:0;background:var(--card)!important}
 #acc.min{height:auto}#acc.min #fyacc{display:none}#acc.max{height:65%}
+#dock{width:var(--dw,clamp(132px,25vw,270px));max-width:calc(100% - 230px)}
+#acc{height:var(--ah,150px);max-height:calc(100% - 230px)}#acc.min{max-height:none}#acc.max{height:65%}
+#vs,#hs{flex:none;position:relative;background:var(--bd);touch-action:none;z-index:4}
+#vs{width:6px;cursor:col-resize}#hs{height:6px;cursor:row-resize}
+#vs::after,#hs::after{content:"";position:absolute;inset:0 -7px}#hs::after{inset:-7px 0}
+#dock .ph{gap:3px;padding:5px 3px}#dock .ph select{height:34px;font-size:15px}#dock .ph button{min-width:28px;height:34px;font-size:17px}
+.ws{padding:6px 8px;cursor:pointer}
 </style>
 <script>try{if(localStorage.theme)document.documentElement.dataset.theme=localStorage.theme}catch(e){}</script>
 </head>
@@ -151,8 +158,10 @@ header{padding:4px}header button{padding:0 7px}header input{width:92px}@media(ma
     <div id="side"></div>
     <div id="mid"><div id="note"></div><div id="board"></div>
       <div id="foot"><button data-m="3">3m</button><button data-m="6">6m</button><button data-m="12">1y</button><button id="log">log</button><button id="auto">auto</button></div>
+      <div id="hs" title="Drag to resize"></div>
       <div id="acc"><div id="accbar"><button data-acc="positions">Positions</button><button data-acc="orders">Orders</button><button data-acc="holdings">Holdings</button><button data-acc="funds">Funds</button><button id="fyl">Fyers Login</button><button id="amin" title="Minimise" style="margin-left:auto">▁</button><button id="amax" title="Maximise">▢</button></div><div id="fyacc">Connect Fyers, then choose a tab. Read-only view.</div></div>
     </div>
+    <div id="vs" title="Drag to resize"></div>
     <div id="dock"></div>
     <div id="rail"><button id="rw" title="Watchlist">☰</button></div>
     <div id="tbx"></div>
@@ -536,14 +545,14 @@ function setTf(tf) {
 function addPanel(cfg) {
   const p = { cfg, box: el("div", "pn") }, head = el("div", "ph");
   panels.push(p);
-  if (cfg.t === "c") { $("board").append(p.box); makeChart(p, head); } else { $("dock").append(p.box); makeList(p, head, button("✕", () => dock(false), "Collapse watchlist")); }
+  if (cfg.t === "c") { $("board").append(p.box); makeChart(p, head); } else { $("dock").append(p.box); makeList(p, head); }
 }
 function popHead(title, box) {
   const h = el("div", "pop-h"), x = button("✕", () => { box.hidden = true; }, "Close");
   h.append(el("b", "", title), x); return h;
 }
 const accSize = v => { opt.acc = v; $("acc").className = v; save(); };
-const dock = on => { opt.nodock = !on; $("dock").hidden = !on; $("rw").classList.toggle("on", on); save(); };
+const dock = on => { opt.nodock = !on; $("dock").hidden = $("vs").hidden = !on; $("rw").classList.toggle("on", on); save(); };
 const drawPanel = on => { opt.nodraw = !on; $("side").hidden = $("tbx").hidden = !on; if (!on) setTool(""); save(); };
 
 function makeChart(p, head) {
@@ -608,13 +617,13 @@ const cleanName = t => (t || "").replace(/[^\w &-]/g, "").replace(/^_+/, "").tri
 const ask = (q, d = "") => cleanName(prompt(q, d));
 let names = {};
 
-function makeList(p, head, close) {
+function makeList(p, head) {
   p.sel = el("select"); p.sel.ariaLabel = "Open list";
   p.sel.onchange = () => openList(p, p.sel.value);
   p.more = button("≡", () => menu(p, "list"), "List menu");
   p.gear = button("⚙", () => menu(p, "cols"), "Columns");
   p.more.dataset.menu = p.gear.dataset.menu = 1;
-  head.append(p.sel, p.more, p.gear, close);
+  head.append(p.sel, p.more, p.gear);
   p.body = el("div", "pb wb");
   p.menu = el("div", "wm"); p.menu.hidden = true;
   p.file = el("input"); p.file.type = "file"; p.file.accept = ".txt,.csv"; p.file.hidden = true;
@@ -643,7 +652,36 @@ const EMO = ["🔴", "🔵", "🟢", "🟡", "🟣"];
 const flagNo = n => FLAGN.findIndex(c => n === c + " flag");
 const label = n => flagNo(n) < 0 ? n : EMO[flagNo(n)] + (opt.flagNames?.[flagNo(n)] ? " " + opt.flagNames[flagNo(n)] : "");
 const listName = p => listNames().includes(p.cfg.list) ? p.cfg.list : wl.active;
-const listOf = n => Object.hasOwn(wl.lists, n) ? wl.lists[n] : virtual(n) || [];
+const listOf = n => {
+  if (Object.hasOwn(wl.lists, n)) return wl.lists[n];
+  const out = [...(virtual(n) || [])];
+  for (const [title, before] of opt.secs?.[n] || []) {
+    const i = out.indexOf(before);
+    out.splice(i < 0 ? out.length : i, 0, "###" + title);
+  }
+  return out;
+};
+function addSec(p, name, before) {
+  const t = ask("Section name");
+  if (!t) return;
+  p.cfg.sort = ""; // sections follow the manual order
+  const list = wl.lists[name];
+  if (Object.hasOwn(wl.lists, name)) {
+    const i = list.indexOf(before);
+    list.splice(i < 0 ? list.length : i, 0, "###" + t);
+    saveWatch();
+  } else {
+    ((opt.secs ||= {})[name] ||= []).push([t, before]);
+    save(); renderWatch();
+  }
+  saveLayout();
+}
+function delSec(name, title) {
+  if (Object.hasOwn(wl.lists, name)) { wl.lists[name].splice(wl.lists[name].indexOf(title), 1); saveWatch(); return; }
+  const a = opt.secs?.[name] || [], i = a.findIndex(x => "###" + x[0] === title);
+  if (i >= 0) a.splice(i, 1);
+  save(); renderWatch();
+}
 
 function openList(p, n) {
   const old = listName(p);
@@ -687,7 +725,7 @@ function menu(p, kind) {
         const n = ask("Flag name", opt.flagNames?.[i] || "");
         if (n) { (opt.flagNames ||= [])[i] = n; save(); renderWatch(); }
       }),
-      item("Add section (saves a copy)", () => { const n = ask("Section name"); if (n) newList(p, ["###" + n, ...listOf(name)], label(name) + " list"); }),
+      item("Add section", () => addSec(p, name, opt.sym)),
       ...(i < 0 ? [] : [item("Clear list", () => {
         if (!confirm(`Remove all ${label(name)} flags?`)) return;
         const all = Object.fromEntries(Object.entries(flags()).filter(([, f]) => f !== i));
@@ -721,7 +759,7 @@ function menu(p, kind) {
       panels.forEach(q => { if (q.cfg.list === name) q.cfg.list = n; });
       p.cfg.list = n; saveWatch(); saveLayout();
     }),
-    item("Add section", () => { const n = ask("Section name"); if (n) { list.push("###" + n); saveWatch(); } }),
+    item("Add section", () => addSec(p, name, opt.sym)),
     item("Clear list", () => { if (confirm(`Clear "${name}"?`)) { list.length = 0; saveWatch(); } }),
     item("Create new watchlist", () => newList(p, [], "")),
     item("Delete list", () => {
@@ -792,15 +830,18 @@ async function fillList(p) {
   }));
   const fl = flags(), out = [head];
   for (const g of groups) {
+    const id = name + "|" + g.title, shut = g.title && opt.shut?.[id];
     if (g.title) {
       const sec = el("div", "ws"), x = el("span", "", "✕");
-      x.onclick = () => { list.splice(list.indexOf(g.title), 1); saveWatch(); };
-      sec.append(el("span", "", g.title.slice(3)), x); out.push(sec);
+      x.onclick = e => { e.stopPropagation(); delSec(name, g.title); };
+      sec.onclick = () => { (opt.shut ||= {})[id] = !shut; save(); fillList(p); };
+      sec.append(el("span", "", (shut ? "▸ " : "▾ ") + g.title.slice(3)), x); out.push(sec);
     }
-    for (const s of g.rows) {
+    for (const s of shut ? [] : g.rows) {
       const v = vals.get(s), row = el("div", "wr" + (s === opt.sym ? " on" : ""));
       row.style.setProperty("--g", grid);
       row.onclick = () => load(s);
+      row.oncontextmenu = e => { e.preventDefault(); addSec(p, name, s); };
       for (const k of cols) {
         const c = el("span", left(k));
         if (k === "flag") {
@@ -941,6 +982,23 @@ function showTab(t) {
   ["ind", "grid", "fy", "prof"].forEach(i => $(i).hidden = true);
 }
 
+function initResize() {
+  const drag = (grip, target, prop, key, size) => {
+    if (opt[key]) $(target).style.setProperty(prop, opt[key] + "px");
+    $(grip).onpointerdown = e => {
+      e.preventDefault();
+      const g = $(grip), r = $(target).getBoundingClientRect();
+      g.setPointerCapture(e.pointerId);
+      if (target === "acc") accSize("");
+      g.onpointermove = m => { opt[key] = Math.round(size(m, r)); $(target).style.setProperty(prop, opt[key] + "px"); };
+      g.onpointerup = g.onpointercancel = () => { g.onpointermove = null; save(); };
+    };
+  };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
+  drag("vs", "dock", "--dw", "dw", (m, r) => clamp(r.right - m.clientX, 110, $("home").clientWidth - 230));
+  drag("hs", "acc", "--ah", "ah", (m, r) => clamp(r.bottom - m.clientY, 30, $("mid").clientHeight - 230));
+}
+
 async function enter() {
   $("msg").hidden = true; $("tabs").hidden = false;
   document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
@@ -972,6 +1030,7 @@ async function enter() {
   toolbar();
   initTools();
   dock(!opt.nodock); accSize(opt.acc || ""); drawPanel(!opt.nodraw);
+  initResize();
   try {
     const r = await fetch("symbols.json");
     if (!r.ok) throw 0;

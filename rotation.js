@@ -21,20 +21,32 @@
 
   function map(list, pick) {
     const W = 340, H = 340, pts = list.flatMap(s => [...(s.name === pick ? s.trail : []), [s.x, s.y]]);
-    const span = i => { const v = [0, ...pts.map(p => p[i])], lo = Math.min(...v), hi = Math.max(...v), m = (hi - lo || 1) * 0.12; return [lo - m, hi + m]; };
+    // Zero stays in the centre so the four quadrants are equal.
+    const span = i => { const m = Math.max(1, ...pts.map(p => Math.abs(p[i]))) * 1.12; return [-m, m]; };
     const [x0, x1] = span(0), [y0, y1] = span(1);
     const X = v => (v - x0) / (x1 - x0) * W, Y = v => H - (v - y0) / (y1 - y0) * H;
     const label = (x, y, t, a) => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="11" font-weight="700" fill="${COL[t]}">${t}</text>`;
-    let last = [-99, -99];
-    return `<svg viewBox="0 0 ${W} ${H}"><path d="M0 ${Y(0)}H${W}M${X(0)} 0V${H}" stroke="var(--bd)"/>` +
+    // Each label takes the nearest free spot, so names never cover each other or a dot.
+    const used = [[0, 0, 62, 16], [W - 52, 0, W, 16], [0, H - 16, 52, H], [W - 68, H - 16, W, H],
+      ...list.map(s => [X(s.x) - 5, Y(s.y) - 5, X(s.x) + 5, Y(s.y) + 5])];
+    const free = b => b[0] >= 0 && b[2] <= W && b[1] >= 0 && b[3] <= H && !used.some(u => b[0] < u[2] && b[2] > u[0] && b[1] < u[3] && b[3] > u[1]);
+    const place = (x, y, w) => {
+      for (let d = 0; d <= 120; d += 6) for (const dy of d ? [-d, d] : [0]) for (const left of x > W / 2 ? [x - 8 - w, x + 8] : [x + 8, x - 8 - w]) {
+        const b = [left, y + dy - 6, left + w, y + dy + 6];
+        if (free(b)) return b;
+      }
+      return [x + 8, y - 6, x + 8 + w, y + 6];
+    };
+    return `<svg viewBox="0 0 ${W} ${H}"><path d="M0 ${Y(0)}H${W}M${X(0)} 0V${H}" stroke="var(--mut)" opacity=".5"/>` +
       label(W - 4, 12, "Leading", "end") + label(4, 12, "Improving", "start") + label(W - 4, H - 4, "Weakening", "end") + label(4, H - 4, "Lagging", "start") +
-      [...list].sort((a, b) => b.y - a.y).map(s => {
-        const x = X(s.x), y = Y(s.y), end = x > W * 0.6, side = end ? 1 : 0;
-        // Push a label down when the previous one on the same side is too close.
-        const ty = Math.max(y + 3, last[side] + 11); last[side] = ty;
+      [...list].sort((a, b) => (b.name === pick) - (a.name === pick) || b.y - a.y).map(s => {
+        const x = X(s.x), y = Y(s.y), b = place(x, y, short(s.name).replace(/&amp;/g, "&").length * 5.4);
+        used.push(b);
+        const cy = (b[1] + b[3]) / 2, near = b[0] > x ? b[0] : b[2];
+        const line = Math.abs(cy - y) > 6 ? `<path d="M${x} ${y}L${near} ${cy}" stroke="${COL[s.quad]}" opacity=".6"/>` : "";
         const trail = s.name === pick ? `<polyline points="${s.trail.map(p => X(p[0]) + "," + Y(p[1])).join(" ")}" fill="none" stroke="${COL[s.quad]}" stroke-width="2"/>` : "";
-        return `<g data-p="${esc(s.name)}" style="cursor:pointer" opacity="${pick && s.name !== pick ? 0.35 : 1}">${trail}<circle cx="${x}" cy="${y}" r="5" fill="${COL[s.quad]}"/>` +
-          `<text x="${end ? x - 8 : x + 8}" y="${ty}" text-anchor="${end ? "end" : "start"}" font-size="10" fill="var(--fg)">${short(s.name)}</text></g>`;
+        return `<g data-p="${esc(s.name)}" style="cursor:pointer" opacity="${pick && s.name !== pick ? 0.35 : 1}">${trail}${line}<circle cx="${x}" cy="${y}" r="4.5" fill="${COL[s.quad]}"/>` +
+          `<text x="${b[0]}" y="${cy + 3.5}" font-size="10" fill="var(--fg)">${short(s.name)}</text></g>`;
       }).join("") + "</svg>";
   }
 
@@ -60,6 +72,6 @@
 
   fetch("rotation.json", { cache: "no-cache" })
     .then(r => { if (!r.ok) throw 0; return r.json(); })
-    .then(d => show(d, false, ""))
+    .then(d => show(d, true, ""))
     .catch(() => { box.textContent = "Rotation data is not ready yet. Run the Daily screener workflow."; });
 })();
