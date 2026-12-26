@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 import requests
 
+import earnings
 import scanner
 
 VIEW = 500  # candles stored per stock (about one year)
@@ -110,7 +111,9 @@ main{max-width:1400px;margin:0 auto;width:100%;box-sizing:border-box;padding:env
 #tbar{position:sticky;top:0;z-index:6;background:linear-gradient(100deg,#0f172a,#1e3a8a 70%,#4c1d95);margin:6px 0 0;padding:6px;border-radius:10px}
 #tbar>button,#tbar>.gwrap>button,#tbar>.scrwrap>button{background:#ffffff1f;border-color:#ffffff40;color:#fff}
 #tbar #cnt{color:#fff}
-#res{padding:8px 0 calc(24px + env(safe-area-inset-bottom))}
+#res{padding:8px 0 calc(64px + env(safe-area-inset-bottom))}
+#btn{position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:20;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+#bt{position:fixed;left:8px;right:8px;max-width:720px;bottom:calc(52px + env(safe-area-inset-bottom));max-height:70dvh;overflow:auto;z-index:19;background:var(--bg);border:1px solid var(--bd);border-top:4px solid #3730a3;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.4);padding:10px}
 h1{font-size:17px;margin:0 0 1px}.mut{color:var(--mut);font-size:11px}
 .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding-top:6px}
 input,select,button,textarea{font-size:14px;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:6px 8px;font-family:inherit}
@@ -225,7 +228,7 @@ th.srt{cursor:pointer;user-select:none}
    <div class="gp" id="gp" hidden><button class="tg" onclick="setGrid(1,0)">Auto (full size)</button><div id="gc"></div><div class="mut" id="gt"></div></div>
   </div>
   <div class="scrwrap sortwrap"><button id="sob" class="tg" onclick="toggleSort(event)">⇅ Sort</button><div class="smenu" id="sortmenu" hidden></div></div>
-  <div class="scrwrap"><button id="smab" class="tg" style="padding:6px 9px" onclick="toggleSma(event)">SMA ▾</button><div class="smenu" id="smamenu" style="width:170px" hidden></div></div>
+  <div class="scrwrap"><button id="smab" class="tg" style="padding:6px 9px" onclick="toggleSma(event)">Indicators ▾</button><div class="smenu" id="smamenu" style="width:170px" hidden></div></div>
   <button id="tfb" class="tg" style="padding:6px 9px" title="Daily / Weekly" onclick="togTF()">D</button><button id="lgb" class="tg" style="padding:6px 9px" title="Auto / Log" onclick="togLog()">Auto</button>
   <span id="cnt"></span>
  </div>
@@ -234,7 +237,7 @@ th.srt{cursor:pointer;user-select:none}
  <div class="tw" id="twrap" style="display:none"><table id="tb"></table></div>
  <div id="gr" class="grid"></div>
  <div id="nores" class="mut" style="text-align:center;padding:24px 0" hidden>No stocks match. Change or reset your filters.</div>
- <details id="bt"><summary>Backtest history</summary><div id="btb" class="mut">Open to see the chart.</div></details>
+ <div id="btw"><button id="btn" class="tg" onclick="togBt()">📊 Backtest history</button><div id="bt" hidden><div id="btb" class="mut"></div></div></div>
 <textarea id="tv" readonly hidden></textarea>
 </div>
 </main>
@@ -270,7 +273,7 @@ function tgDet(id){const d=$(id);d.open=!d.open;$(id==="mk"?"mkbtn":"flbtn").cla
 function toggleGp(){closeMenus();const g=$("gp");g.hidden=!g.hidden;if(!g.hidden)fit(g)}
 function theme(){const d=RT.dataset.theme?RT.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches,n=d?"light":"dark";RT.dataset.theme=n;try{localStorage.theme=n}catch(e){}}
 function nDays(){if(per==="YTD"){const y=D.dates[D.dates.length-1].slice(0,4);return D.dates.filter(d=>d.slice(0,4)===y).length}return Math.min(PER[per],D.dates.length)}
-function chart(x,i,W,T){const V=TFW?wv(x):x,DS=TFW?WD:D.dates,Rr=W<200?28:44,PW=W-Rr,N=Math.min(V.d.length,Math.max(TFW?8:2,TFW?Math.ceil(nDays()/5):nDays())),a=V.d.length-N,sl=V.d.slice(a),dt=DS.slice(DS.length-N),bw=PW/N,vh0=T*.17,PH=T-vh0-20,vb=T-14;
+function chart(x,i,W,T){const V=TFW?wv(x):x,DS=TFW?WD:D.dates,Rr=W<200?28:44,PW=W-Rr,N=Math.min(V.d.length,Math.max(TFW?8:2,TFW?Math.ceil(nDays()/5):nDays())),a=V.d.length-N,sl=V.d.slice(a),dt=DS.slice(DS.length-N),bw=PW/N,RH=SMS.rsi?Math.round(T*.2):0,vh0=T*.17,PH=T-vh0-20-RH,vb=T-14-RH;
  const tlPts=x.tl?[x.tl.ya,x.tl.e]:[],allS=V.m.filter((m,j)=>SMS[SL[j]]).flatMap(m=>m.slice(a)).filter(v=>v!=null),lo=Math.min(...sl.map(q=>q[2]),...allS,...tlPts),hi=Math.max(...sl.map(q=>q[1]),...tlPts),vm=Math.max(...sl.map(q=>q[4]))||1,Y=v=>6+(LV(hi)-LV(v))/((LV(hi)-LV(lo))||1)*(PH-8);let g="";
  sl.forEach((q,j)=>{const cx=(j+.5)*bw,c=q[3]>=q[0]?"var(--up)":"var(--dn)",vh=q[4]/vm*vh0;
   g+=`<line x1="${cx}" x2="${cx}" y1="${Y(q[1])}" y2="${Y(q[2])}" stroke="${c}"/><rect x="${cx-bw*.35}" y="${Y(Math.max(q[0],q[3]))}" width="${bw*.7}" height="${Math.max(1,Math.abs(Y(q[0])-Y(q[3])))}" fill="${c}"/><rect x="${cx-bw*.35}" y="${vb-vh}" width="${bw*.7}" height="${vh}" fill="${c}" opacity=".5"/>`});
@@ -279,6 +282,10 @@ function chart(x,i,W,T){const V=TFW?wv(x):x,DS=TFW?WD:D.dates,Rr=W<200?28:44,PW=
  for(let t=0;t<5;t++){const v=LOGS?Math.exp(LV(lo)+(LV(hi)-LV(lo))*t/4):lo+(hi-lo)*t/4;g+=`<text x="${PW+3}" y="${Y(v)+3}" class="ax">${f(v,v<100?1:0)}</text>`}
  if(N<=30){const st=Math.ceil(N/5);dt.forEach((d,j)=>{if(j%st===0)g+=`<text x="${(j+.5)*bw}" y="${T-2}" class="ax">${d.slice(8)}/${d.slice(5,7)}</text>`})}
  else{let last="",lx=-99;dt.forEach((d,j)=>{const m=d.slice(0,7);if(m!==last){last=m;const X=(j+.5)*bw;if(j>2&&X-lx>=32&&X<PW-14){lx=X;g+=`<text x="${(j+.5)*bw}" y="${T-2}" class="ax">${d.slice(5,7)}/${d.slice(2,4)}</text>`}}})}
+ if(RH){const cs=V.d.map(q=>q[3]),rsi=[];let u=0,w=0;for(let i=1;i<cs.length;i++){const c=cs[i]-cs[i-1],k=Math.min(i,14);u+=(Math.max(c,0)-u)/k;w+=(Math.max(-c,0)-w)/k;if(i>=14)rsi[i]=w?100-100/(1+u/w):100}
+  const ry=v=>vb+3+(100-v)/100*(RH-6);g+=`<line x1="0" x2="${W}" y1="${vb+1}" y2="${vb+1}" stroke="var(--bd)"/>`+[30,70].map(v=>`<line x1="0" x2="${PW}" y1="${ry(v)}" y2="${ry(v)}" stroke="var(--mut)" stroke-width=".5" stroke-dasharray="3 3"/><text x="${PW+3}" y="${ry(v)+3}" class="ax">${v}</text>`).join("");
+  g+=`<polyline points="${sl.map((q,j)=>rsi[a+j]==null?"":`${(j+.5)*bw},${ry(rsi[a+j])}`).filter(Boolean).join(" ")}" fill="none" stroke="#b36bff" stroke-width="1.2"/><text x="2" y="${vb+11}" class="ax">RSI ${f(rsi[cs.length-1],0)}</text>`}
+ (x.er||[]).forEach(e=>{if(e<dt[0]||e>dt[dt.length-1])return;const j=dt.findIndex(d=>d>=e),X=(j+.5)*bw;g+=`<circle cx="${X}" cy="${PH}" r="5.5" fill="#7c3aed"><title>Results ${e}</title></circle><text x="${X}" y="${PH+2.8}" text-anchor="middle" fill="#fff" font-size="8" font-weight="700">E</text>`});
  const y=Y(x.c);return `<svg width="${W}" height="${T}" viewBox="0 0 ${W} ${T}"><clipPath id="c${i}t${T}"><rect width="${PW}" height="${PH}"/></clipPath>${g}<rect x="${PW+2}" y="${y-7}" width="${Rr-3}" height="14" rx="2" fill="${x.ch>=0?"var(--up)":"var(--dn)"}"/><text x="${PW+2+(Rr-3)/2}" y="${y+3}" text-anchor="middle" fill="#fff" font-size="9">${f(x.c,x.c<100?1:0)}</text></svg>`}
 const curList=()=>cur.startsWith("@f")?Object.keys(FL).filter(s=>FL[s]===+cur.slice(2)):(cur&&WL[cur]?WL[cur]:[]);
 const fIcon=s=>{const c=FL[s];return flag(c!=null?FC[c]:"#888",c!=null,false)};
@@ -398,7 +405,7 @@ function placePop(btn){const p=$("fpop"),r=btn.getBoundingClientRect(),w=Math.mi
  if(below>=220||below>=r.top-18){p.style.bottom="auto";p.style.top=(r.bottom+6)+"px";p.style.maxHeight=Math.max(140,below)+"px"}
  else{p.style.top="auto";p.style.bottom=(innerHeight-r.top+6)+"px";p.style.maxHeight=Math.max(140,r.top-18)+"px"}}
 function fclose(keep){if(FG){FG.forEach(e=>$("fstore").appendChild(e));FG=null}$("fpop").style.display="none";document.body.style.overflow="";if(!keep)render()}
-let BTP=63,BTD=-1,BTK="",BTS=null,BTX={},BTSECS=[];
+let BTP=252,BTD=-1,BTK="",BTS=null,BTX={},BTSECS=[];
 const SECC=["#5dc1f0","#f06292","#81d88a","#efab55","#7b84e0","#f25d7a","#e1cd55","#2a9d8f","#f4695f","#8fe3d8","#e91e7a","#3f9be8","#f48fb1","#d4e157","#26c6b0","#ff8a00","#cddc39","#00e64d","#5ec8f2","#f57ca0","#8ed98b","#f0ad5a","#8a8ae0","#f55d83"];
 const SHORT={"Fast Moving Consumer Goods":"FMCG","Information Technology":"I.T","Oil Gas & Consumable Fuels":"Oil & Gas","Automobile and Auto Components":"Auto","Media Entertainment & Publication":"Media","Financial Services":"Financials","Construction Materials":"Cement & Materials","Telecommunication":"Telecom"};
 const secOf=x=>x.sc&&x.sc!=="nan"?(SHORT[x.sc]||x.sc):"n/a";
@@ -475,6 +482,7 @@ function btTog(i){const s=BTSECS[i];BTX[s]=!BTX[s];btRender()}
 function btCsv(){const n=D.dates.length,from=Math.max(0,n-BTP),rows=backtest().filter(q=>q.t>=from).map(q=>[D.dates[q.t],q.s,q.sec.replace(/,/g," ")].join(","));
  const blob=new Blob([["Date,Symbol,Sector",...rows].join("\n")],{type:"text/csv"}),a=document.createElement("a");
  a.href=URL.createObjectURL(blob);a.download="backtest.csv";document.body.appendChild(a);a.click();a.remove()}
+function togBt(){closeMenus();const b=$("bt");b.hidden=!b.hidden;if(!b.hidden){$("btb").textContent="Calculating…";setTimeout(btRender,30)}}
 function btRender(){
  const sigs=backtest(),n=D.dates.length,from=Math.max(0,n-BTP),tot={};
  sigs.forEach(q=>{if(q.t>=from)tot[q.sec]=(tot[q.sec]||0)+1});
@@ -579,12 +587,12 @@ function wv(x){if(x.w)return x.w;wkInit();const d=[],m=x.m.map(()=>[]),off=D.dat
 function togTF(){TFW=!TFW;sv();keepRender()}
 function togLog(){LOGS=!LOGS;sv();keepRender()}
 function optUI(){$("tfb").textContent=TFW?"W":"D";$("lgb").textContent=LOGS?"Log":"Auto"}
-function smaMenuUI(){$("smamenu").innerHTML=[10,20,50,200].map(n=>`<div class="mi" onclick="togSma(${n})"><span class="ic" style="color:${COL[SL.indexOf(n)]}">●</span>SMA ${n}<span class="sw${SMS[n]?" on":""}"></span></div>`).join("")}
+function smaMenuUI(){$("smamenu").innerHTML=[10,20,50,200].map(n=>`<div class="mi" onclick="togSma(${n})"><span class="ic" style="color:${COL[SL.indexOf(n)]}">●</span>SMA ${n}<span class="sw${SMS[n]?" on":""}"></span></div>`).join("")+`<div class="mi" onclick="togSma('rsi')"><span class="ic" style="color:#b36bff">●</span>RSI 14<span class="sw${SMS.rsi?" on":""}"></span></div>`}
 function toggleSma(e){e.stopPropagation();const m=$("smamenu"),open=m.hidden;closeMenus();$("gp").hidden=true;m.hidden=!open;if(open){smaMenuUI();fit(m)}}
 function togSma(n){SMS[n]=SMS[n]?0:1;sv();smaMenuUI();keepRender()}
 const TH=(k,t)=>`<th class="srt" onclick="thSort('${k}')">${t}${$("so").value===k?($("sd").value==="asc"?" ↑":" ↓"):""}</th>`;
 function thSort(k){const same=$("so").value===k;$("so").value=k;$("sd").value=same&&$("sd").value==="desc"?"asc":"desc";chg()}
-function upCnt(){const q=document.querySelectorAll(view==="c"?"#gr .card":"#tb tr+tr"),h=innerHeight;let n=0;for(const e of q){if(e.getBoundingClientRect().top<h)n++;else break}$("cnt").innerHTML="<b>"+R.length+"</b><br>"+(cur===PRE&&D.irows.length?"indices":"stocks")}
+function upCnt(){const q=document.querySelectorAll(view==="c"?"#gr .card":"#tb tr+tr"),h=innerHeight;let n=0;for(const e of q){if(e.getBoundingClientRect().top<h)n++;else break}$("cnt").innerHTML="<b>"+n+" / "+R.length+"</b><br>"+(cur===PRE&&D.irows.length?"indices":"stocks")}
 function render(){
  const g=id=>+$(id).value,k=$("so").value,ix=$("ix").value,ff=$("ff").value,
   tlo=$("tlo").checked,tlu=$("tlu").checked,tld=+$("tld").value,tlt=+$("tlt").value,tlv=g("tlv"),tlp=g("tlp"),tlst=$("tlst").value,tldist=g("tldist"),tldry=g("tldry"),
@@ -612,7 +620,7 @@ function render(){
  $("twrap").style.display=view==="l"?"":"none";$("gr").style.display=view==="c"?"grid":"none";
  $("tb").innerHTML=view==="l"?"<tr><th>Symbol</th><th>Close</th>"+TH("ch","Chg%")+TH("adr","ADR%")+"<th>AvgVol</th>"+TH("vr","Vol x")+TH("rs","RS")+TH("fh","52W hi%")+TH("p1","1M%")+TH("p3","3M%")+TH("p6","6M%")+TH("p12","12M%")+TH("mc","MktCap(B)")+"</tr>"+R.map((x,i)=>`<tr><td>${star(x.s)} <b>${x.s}</b></td><td>${f(x.c)}</td><td class="${cl(x.ch)}">${f(x.ch)}</td><td>${f(x.adr)}</td><td>${kv(x.av)}</td><td>${f(x.vr,1)}</td><td>${x.rs??"-"}</td><td>${f(x.fh,1)}</td><td class="${cl(x.p1)}">${f(x.p1,1)}</td><td class="${cl(x.p3)}">${f(x.p3,1)}</td><td class="${cl(x.p6)}">${f(x.p6,1)}</td><td class="${cl(x.p12)}">${f(x.p12,1)}</td><td>${f(x.mc,1)}</td></tr>`).join(""):"";
  paintCards();ixChart();$("nores").hidden=R.length>0;
- if($("bt").open)btRender();
+ if(!$("bt").hidden)btRender();
  if($("mk").open)mkUI();
  $("tv").value=R.map(x=>"NSE:"+(x.tv||x.s.replace(/[&-]/g,"_"))).join(",");
  if(smOpen())scrUI();
@@ -624,10 +632,10 @@ gridUI();wlUI();seg();scbUI();
 apply(DEF);
 document.querySelectorAll("#fstore input,#fstore select").forEach(el=>{el.onchange=()=>chg();if(el.type==="range"||el.type==="number")el.oninput=later});
 $("fl").ontoggle=()=>render();
-$("bt").ontoggle=()=>{if($("bt").open)btRender()};
 $("mk").ontoggle=()=>{if($("mk").open)mkUI()};
 document.addEventListener("click",e=>{if(!$("gp").hidden&&!e.composedPath().includes($("gp").parentElement))$("gp").hidden=true;["smenu","lmenu","sortmenu","smamenu","wmenu"].forEach(i=>{const m=$(i);if(!m.hidden&&!e.composedPath().includes(m.parentElement))m.hidden=true});scbUI();
  if($("fpop").style.display==="block"&&!(e.target.closest&&e.target.closest("#fpop,.fbtn")))fclose()});
+document.addEventListener("click",e=>{if(e.target.tagName!=="A"&&!e.composedPath().includes($("btw")))$("bt").hidden=true});
 document.addEventListener("click",e=>{if($("fpx").style.display==="block"&&!(e.target.closest&&e.target.closest("#fpx")))closeFp()});
 let LWD=innerWidth;addEventListener("resize",()=>{if(innerWidth===LWD)return;LWD=innerWidth;clearTimeout(tm);tm=setTimeout(()=>keepRender(),200)});
 if(CS&&SC[CS])apply(SC[CS].v);
@@ -956,6 +964,7 @@ def build_page(path="screener.html", log=print):
     cal = trading_calendar([by[s + ".NS"] for s in loose["Symbol"]])
     dates = [d.strftime("%Y-%m-%d") for d in cal[-VIEW:]]
     rows, errs = [], []
+    result_dates = earnings.load()
     for _, x in loose.iterrows():
         g = align_to_calendar(by[x["Symbol"] + ".NS"], cal)
         t = g.tail(VIEW)  # shorter than `dates` for a new listing; the page lines it up at the end
@@ -982,7 +991,7 @@ def build_page(path="screener.html", log=print):
             mc=None if not mc else r(mc / 1e9, 1), p1=r(x["Perf1M%"], 1), p3=r(x["Perf3M%"], 1),
             p6=r(x["Perf6M%"], 1), p12=r(x["Perf12M%"], 1), fh=r(x["FromHigh%"], 1),
             vr=r(x["VolRatio"]), rs=r(x["RS"], 0),
-            d=t[["Open", "High", "Low", "Close", "Volume"]].round(2).values.tolist(), m=sm, tl=tl, cp=cp, sc=SECTORS.get(x["Symbol"])))
+            d=t[["Open", "High", "Low", "Close", "Volume"]].round(2).values.tolist(), m=sm, tl=tl, cp=cp, sc=SECTORS.get(x["Symbol"]), er=result_dates.get(x["Symbol"])))
     if errs:
         log(f"{len(errs)} detector errors, those stocks have no trendline/candle data. First: {errs[:3]}")
     present = {x["s"] for x in rows}
