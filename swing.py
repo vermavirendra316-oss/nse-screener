@@ -23,8 +23,9 @@ def light(p20, p50):
     return "Y"
 
 
-def summary(m, indices):
-    """m = scanner.compute_all() output, indices = {name: [symbols]}."""
+def summary(m, indices, market=None):
+    """m = scanner.compute_all() output, indices = {name: [symbols]},
+    market = the Screener's market light, so both tabs agree."""
     liquid = m[(m["Close"] > 10) & (m["AvgVol30"] > 50_000)]
     p20 = 100 * float((liquid["Close"] > liquid["SMA20"]).mean())
     p50 = 100 * float((liquid["Close"] > liquid["SMA50"]).mean())
@@ -43,7 +44,8 @@ def summary(m, indices):
             stocks=[[s, num(x["Close"], 2), num(x["Chg%"], 2), num(x["RS"], 0)]
                     for s, x in leaders.iterrows()]))
     themes.sort(key=lambda t: t["rs"] or 0, reverse=True)
-    return dict(light=light(p20, p50), p20=num(p20, 0), p50=num(p50, 0), themes=themes)
+    head = market or dict(light=light(p20, p50), p20=num(p20, 0), p50=num(p50, 0))
+    return dict(**head, themes=themes)
 
 
 def write(folder="site", log=print):
@@ -52,7 +54,9 @@ def write(folder="site", log=print):
         out = Path(folder)
         prices = scanner.load_prices()
         indices = json.loads((scanner.DATA_DIR / "indices.json").read_text())
-        data = summary(scanner.compute_all(prices), indices)
+        mf = scanner.DATA_DIR / "market.json"
+        market = json.loads(mf.read_text()) if mf.exists() else None
+        data = summary(scanner.compute_all(prices), indices, market)
         data["date"] = prices["Date"].max().strftime("%d %b %Y")
         (out / "swing.json").write_text(json.dumps(data, separators=(",", ":"), allow_nan=False))
         shutil.copy(Path(__file__).parent / "swing.js", out / "swing.js")

@@ -75,7 +75,8 @@ write_meta("site")
 write_names("site")
 for name in ("app.html", "firebase-config.js"):  # login app, served at /app.html
     shutil.copy(Path(__file__).parent / name, Path("site") / name)
-shutil.copy(Path("site") / "app.html", Path("site") / "index.html")  # main link opens the dashboard
 swing.write("site")
 rotation.write("site")
 breadth.write("site")
+# Copy last: the writers above add their tab scripts to app.html.
+shutil.copy(Path("site") / "app.html", Path("site") / "index.html")  # main link opens the dashboard
