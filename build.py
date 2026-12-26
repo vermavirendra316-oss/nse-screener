@@ -75,6 +75,7 @@ write_meta("site")
 write_names("site")
 for name in ("app.html", "firebase-config.js", "ui.js"):  # login app, served at /app.html
     shutil.copy(Path(__file__).parent / name, Path("site") / name)
+shutil.copytree(Path(__file__).parent / "vendor", Path("site") / "vendor", dirs_exist_ok=True)  # chart libraries
 swing.write("site")
 rotation.write("site")
 breadth.write("site")

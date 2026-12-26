@@ -217,7 +217,8 @@ body.dash:not([data-tab=chart]) #gohome{display:block}
 <button id="gohome">⌂ Home</button>
 <p id="disc">For education only. Not investment advice or a buy/sell recommendation. Data may be delayed or wrong. We are not SEBI registered advisers.</p>
 <script src="ui.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
+<script src="vendor/lightweight-charts.js"></script>
+<script src="vendor/lightweight-charts-drawing.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
@@ -225,11 +226,6 @@ import { getFirestore, doc, collection, getDoc, setDoc, updateDoc, onSnapshot, s
 import { firebaseConfig } from "./firebase-config.js";
 
 const $ = id => document.getElementById(id);
-// The CDN serves .cjs with a non-script MIME type, which browsers refuse in a <script src>. Load it as text.
-try {
-  const r = await fetch("https://cdn.jsdelivr.net/npm/lightweight-charts-drawing@0.11.2/dist/lightweight-charts-drawing.umd.cjs", { signal: AbortSignal.timeout(8000) });
-  if (r.ok) document.head.append(Object.assign(document.createElement("script"), { textContent: await r.text() }));
-} catch {}
 // The Screener tab shares localStorage.theme, so both stay on the same theme.
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
