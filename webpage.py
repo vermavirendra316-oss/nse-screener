@@ -151,9 +151,9 @@ th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--bd)}th:firs
 .fbtn.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .fbtn.on span{color:var(--bg);opacity:.7}
 .pbar{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
-#pb{flex-wrap:nowrap;overflow-x:auto;gap:2px}
-#pb button{background:transparent;border:0;color:var(--fg);padding:6px 8px;font-weight:500;border-radius:8px;white-space:nowrap}
-#pb button.on{background:var(--card);box-shadow:inset 0 0 0 1px var(--bd);color:var(--fg)}
+#pb{flex-wrap:nowrap;overflow-x:auto;gap:2px;padding:3px;border-radius:10px;background:linear-gradient(100deg,#0f172a,#1e3a8a 70%,#4c1d95)}
+#pb button{background:transparent;border:0;color:#fff;padding:6px 8px;font-weight:500;border-radius:8px;white-space:nowrap}
+#pb button.on{background:linear-gradient(135deg,#2563eb,#6d28d9);box-shadow:inset 0 0 0 1px #ffffff80;color:#fff}
 #cnt{margin-left:auto;white-space:nowrap;color:var(--mut);font-size:13px}
 .fg{display:flex;flex-direction:column;gap:8px}
 .fg select,.fg input{width:100%;padding:10px;font-size:16px;box-sizing:border-box}
@@ -297,8 +297,9 @@ function wlUI(){$("wlb").textContent=wlName()+" ▾";
  $("wmenu").innerHTML=it("","All stocks")+Object.keys(WL).map(n=>it(n,(n===PRE?"★ ":"")+esc(n)+" ("+WL[n].filter(s=>!s.startsWith("###")).length+")")).join("")+FN.map((n,i)=>it("@f"+i,FE[i]+" "+n+" ("+fc[i]+")")).join("")}
 function pickWl(v){cur=v;closeMenus();wlUI();render()}
 function toggleWlMenu(e){e.stopPropagation();const m=$("wmenu"),open=m.hidden;closeMenus();$("gp").hidden=true;m.hidden=!open;if(open)fit(m)}
-function newWL(){const n=clean(prompt("Watchlist name?"));if(!n||n===PRE||n in WL)return;WL[n]=[];cur=n;sv();wlUI();render()}
-function delWL(){if(!cur||cur===PRE||cur.startsWith("@f"))return;if(confirm("Delete "+cur+"?")){delete WL[cur];cur="";sv();wlUI();render()}}
+function ok(){if(localStorage.signed)return true;if(parent===window)location.href="./";else parent.postMessage("login",location.origin);return false}
+function newWL(){if(!ok())return;const n=clean(prompt("Watchlist name?"));if(!n||n===PRE||n in WL)return;WL[n]=[];cur=n;sv();wlUI();render()}
+function delWL(){if(!ok())return;if(!cur||cur===PRE||cur.startsWith("@f"))return;if(confirm("Delete "+cur+"?")){delete WL[cur];cur="";sv();wlUI();render()}}
 let FPS="",FG=null;
 function fpOpen(ev,s){ev.stopPropagation();FPS=s;const r=ev.currentTarget.getBoundingClientRect(),p=$("fpx"),H=300;
  p.style.display="block";p.style.left=Math.max(8,Math.min(r.left,innerWidth-262))+"px";
@@ -308,12 +309,12 @@ function fpOpen(ev,s){ev.stopPropagation();FPS=s;const r=ev.currentTarget.getBou
 function fpDots(){$("fpxd").innerHTML=FC.map((c,i)=>`<span class="dot${FL[FPS]===i?" sel":""}" style="background:${c}" title="${FN[i]}" onclick="fpSet(${i})"></span>`).join("")}
 function updFlags(s){document.querySelectorAll('[data-fs="'+s+'"]').forEach(e=>e.innerHTML=fIcon(s))}
 function keepRender(){const y=scrollY;KEEP=cardN;render();try{scrollTo(0,y)}catch(e){}}
-function fpSet(i){const s=FPS;if(FL[s]===i)delete FL[s];else FL[s]=i;sv();closeFp();wlUI();if($("ff").value||cur.startsWith("@f"))keepRender();else updFlags(s)}
-function fpUnflagAll(){if(confirm("Remove flags from all stocks?")){FL={};sv();closeFp();wlUI();keepRender()}}
+function fpSet(i){if(!ok())return;const s=FPS;if(FL[s]===i)delete FL[s];else FL[s]=i;sv();closeFp();wlUI();if($("ff").value||cur.startsWith("@f"))keepRender();else updFlags(s)}
+function fpUnflagAll(){if(!ok())return;if(confirm("Remove flags from all stocks?")){FL={};sv();closeFp();wlUI();keepRender()}}
 function fpBuildList(){$("fpxl").innerHTML=Object.keys(WL).map(n=>`<div class="fpx-l" onclick="fpMem('${n}')">${WL[n].includes(FPS)?"✓ ":"&nbsp;&nbsp;&nbsp;"}${n}${n===PRE?" ★":""}</div>`).join("")+`<div class="fpx-l" onclick="fpNew()">+ New list…</div>`}
 function fpWatch(){if($("fpxl").innerHTML)$("fpxl").innerHTML="";else fpBuildList()}
-function fpMem(n){const l=WL[n]||(WL[n]=[]),i=l.indexOf(FPS);if(i<0)l.push(FPS);else l.splice(i,1);sv();fpBuildList();wlUI();if(n===cur)keepRender()}
-function fpNew(){const n=clean(prompt("New list name?"));if(!n||n in WL)return;WL[n]=[FPS];sv();wlUI();fpBuildList()}
+function fpMem(n){if(!ok()){fpBuildList();return}const l=WL[n]||(WL[n]=[]),i=l.indexOf(FPS);if(i<0)l.push(FPS);else l.splice(i,1);sv();fpBuildList();wlUI();if(n===cur)keepRender()}
+function fpNew(){if(!ok())return;const n=clean(prompt("New list name?"));if(!n||n in WL)return;WL[n]=[FPS];sv();wlUI();fpBuildList()}
 function closeFp(){$("fpx").style.display="none";FPS=""}
 function ffUI(){$("ff").innerHTML='<option value="">All flags</option><option value="none">No flag</option>'+FE.map((e,i)=>`<option value="${i}">${e} ${FN[i]}</option>`).join("")}
 function ixUI(){$("ix").innerHTML='<option value="">All indices</option>'+Object.keys(D.idx).map(n=>`<option value="${n}">${n} (${D.idx[n].length})</option>`).join("")}
@@ -336,7 +337,7 @@ function setSortDir(v){$("sd").value=v;chg();sortMenuUI()}
 function scrUI(){$("tgas").className="sw"+(AS?" on":"");
  const names=Object.keys(SC).sort((a,b)=>(SC[b].fav-SC[a].fav)||(SC[b].last-SC[a].last));
  $("sList").innerHTML=names.map(n=>`<div class="si ${n===CS?"on":""}" onclick="loadScr('${n}')"><span>${n}</span><span class="star" onclick="event.stopPropagation();favScr('${n}')">${SC[n].fav?"★":"☆"}</span></div>`).join("")||'<div class="mut" style="padding:6px 14px">No saved screens yet</div>'}
-function putScr(n){SC[n]={v:snap(),fav:!!(SC[n]&&SC[n].fav),last:Date.now()};CS=n;sv()}
+function putScr(n){if(!ok())return;SC[n]={v:snap(),fav:!!(SC[n]&&SC[n].fav),last:Date.now()};CS=n;sv()}
 function scrAct(a){
  if(a==="auto"){AS=!AS;if(AS&&CS)putScr(CS);sv();scrUI();return}
  if(a==="save"){if(CS)putScr(CS);else{const n=clean(prompt("Screen name?"));if(n&&!(n in SC))putScr(n)}}
@@ -936,7 +937,7 @@ MANIFEST = {
               {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}],
 }
 
-SW_JS = r'''const CACHE = "screener-v4";
+SW_JS = r'''const CACHE = "screener-v5";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(
   caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))

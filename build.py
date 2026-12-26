@@ -68,13 +68,14 @@ def write_meta(folder="site"):
 
 scanner.update_prices()
 Path("site").mkdir(exist_ok=True)
-webpage.build_page("site/index.html")
+webpage.build_page("site/screener.html")
 webpage.write_pwa("site")
 write_chart_data("site")
 write_meta("site")
 write_names("site")
 for name in ("app.html", "firebase-config.js"):  # login app, served at /app.html
     shutil.copy(Path(__file__).parent / name, Path("site") / name)
+shutil.copy(Path("site") / "app.html", Path("site") / "index.html")  # main link opens the dashboard
 swing.write("site")
 rotation.write("site")
 breadth.write("site")

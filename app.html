@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NSE Dashboard</title>
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{--bg:#fff;--card:#f2f2f2;--fg:#000;--mut:#666;--bd:#d9d9d9;color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--card:#111;--fg:#fff;--mut:#9a9a9a;--bd:#2a2a2a;color-scheme:dark}}
@@ -160,6 +164,15 @@ body.dash:not([data-tab=chart]) #gohome{display:block}
 .gl{display:grid!important;grid-template-columns:1fr 1fr;gap:4px}
 @media(max-width:600px){body header{gap:3px;padding-left:4px;padding-right:4px}body header .tool #q{width:64px;min-width:0;flex:1 1 40px}body header button{padding:4px 6px}body header #me{padding:0}
 #rail{width:42px}#rail #tabs{padding:4px 2px}#rail #tabs button{font-size:8px}}
+.wr .up,.wr .dn{font-weight:700}
+.wh{font-weight:800;color:var(--fg)}
+.wh .l{overflow:visible}
+#lp{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.lpb{width:min(320px,100%);background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:14px;overflow:hidden;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.45)}
+.lph{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:linear-gradient(100deg,#0f172a,#1e3a8a 70%,#4c1d95);color:#fff;font-weight:700}
+.lph button{background:#ffffff14;border:1px solid #ffffff30;color:#fff}
+.lpb p{margin:14px;overflow-wrap:anywhere}
+#in{margin:0 0 16px;padding:9px 18px;background:var(--grad);color:#fff;border:0;border-radius:99px;font-weight:700}
 </style>
 <script>try{if(localStorage.theme)document.documentElement.dataset.theme=localStorage.theme}catch(e){}</script>
 </head>
@@ -167,12 +180,13 @@ body.dash:not([data-tab=chart]) #gohome{display:block}
 <div id="prof" class="pop" hidden><div class="pop-h"><b>Profile</b><button data-x>✕</button></div><b id="who"></b><button id="th">◐ Light / Dark theme</button><button id="drawb">✎ Drawing panel: hide / show</button><button id="out" hidden>Sign out</button>
 <section id="admin" hidden><h4>Users</h4><div id="list"></div></section></div>
 
-<header><button id="me" aria-label="Profile" hidden>U</button><span class="tool">
+<header><button id="sin" hidden>Sign in</button><button id="me" aria-label="Profile" hidden>U</button><span class="tool">
 <input id="q" list="syms" placeholder="Search symbol" autocomplete="off" aria-label="Search symbol"><datalist id="syms"></datalist>
 <button data-tf="3">3m</button><button data-tf="60">1h</button><button data-tf="D">1D</button><button data-tf="W">1W</button>
 <button id="indb" title="Indicators">ƒx</button><button id="gridb" title="Grid">⊞</button><button id="fyb">Fyers</button></span><b id="brand">NSE Dashboard</b></header>
 <main>
-  <section id="msg"><h1 id="title">Loading…</h1><p id="text" class="mut"></p><button id="in" hidden>Sign in with Google</button></section>
+  <section id="msg"><h1 id="title">Loading…</h1><p id="text" class="mut"></p></section>
+  <div id="lp" hidden><div class="lpb"><div class="lph">NSE Dashboard<button id="lpx">✕</button></div><p id="lpm"></p><button id="in">G&nbsp; Sign in with Google</button></div></div>
   <section id="home" hidden>
     
     <div id="ind" class="pop" hidden><div class="pop-h"><b>Indicators</b><button data-x>✕</button></div><div><button data-sma="10">SMA 10</button><button data-sma="20">SMA 20</button><button data-sma="50">SMA 50</button><button data-sma="200">SMA 200</button></div><div><button id="ema">EMA 21</button><button id="vol">Volume</button><button id="rsi">RSI 14</button></div></div>
@@ -757,6 +771,7 @@ function openList(p, n) {
 }
 
 function newList(p, items, suggested) {
+  if (!need()) return;
   const n = ask("List name", suggested);
   if (!n) return;
   if (Object.hasOwn(wl.lists, n)) { note(`"${n}" already exists.`); return; }
@@ -766,7 +781,7 @@ function newList(p, items, suggested) {
 function rowMenu(p, name, s, row, expand) {
   const item = (text, fn) => { const d = el("div", "", text); d.onclick = fn; return d; };
   const close = () => { p.menu.hidden = true; };
-  const setFlags = all => { try { localStorage.fl2 = JSON.stringify(all); } catch {} close(); renderWatch(); };
+  const setFlags = all => { close(); if (!need()) return; try { localStorage.fl2 = JSON.stringify(all); } catch {} renderWatch(); };
   const dots = el("div", "fd");
   FC.forEach((c, i) => {
     const d = el("i", flags()[s] === i ? "sel" : "");
@@ -780,6 +795,7 @@ function rowMenu(p, name, s, row, expand) {
     if (i < 0) l.push(s); else l.splice(i, 1);
     saveWatch(); redo(true);
   })), item("+ New list…", () => {
+    if (!need()) return;
     const n = ask("New list name");
     if (!n || Object.hasOwn(wl.lists, n)) return;
     wl.lists[n] = [s]; saveWatch(); redo(true);
@@ -828,6 +844,7 @@ function menu(p, kind) {
       ...(i < 0 ? [] : [item("Clear list", () => {
         if (!confirm(`Remove all ${label(name)} flags?`)) return;
         const all = Object.fromEntries(Object.entries(flags()).filter(([, f]) => f !== i));
+        if (!need()) return;
         try { localStorage.fl2 = JSON.stringify(all); } catch {}
         renderWatch();
       })]),
@@ -948,6 +965,7 @@ async function fillList(p) {
           c.style.color = FC[fl[s]] || "var(--mut)";
           c.onclick = e => {
             e.stopPropagation();
+            if (!need()) return;
             const all = flags(), next = all[s] == null ? 0 : all[s] + 1;
             if (next < FC.length) all[s] = next; else delete all[s];
             try { localStorage.fl2 = JSON.stringify(all); } catch {}
@@ -1075,7 +1093,7 @@ function showTab(t) {
   $("home").hidden = t !== "chart";
   document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== "v-" + t);
   document.querySelectorAll("#tabs [data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
-  if (t === "screener" && !$("scr").hasAttribute("src")) $("scr").src = "./";
+  if (t === "screener" && !$("scr").hasAttribute("src")) $("scr").src = "screener.html";
   // Flags may have changed in the screener tab.
   if (t === "chart") renderWatch();
   ["ind", "grid", "fy", "prof"].forEach(i => $(i).hidden = true);
@@ -1098,11 +1116,22 @@ function initResize() {
   drag("hs", "acc", "--ah", "ah", (m, r) => clamp(r.bottom - m.clientY, 30, $("mid").clientHeight - 230));
 }
 
+let entered = false, signed = false, pending = "";
+function askLogin() {
+  $("lpm").textContent = pending || "Sign in to save your watchlists, flags, screener scans and settings.";
+  $("in").hidden = !!pending; $("lp").hidden = false;
+}
+function need() { if (signed) return true; askLogin(); return false; }
+$("lpx").onclick = () => { $("lp").hidden = true; };
+$("sin").onclick = askLogin;
+addEventListener("message", e => { if (e.origin === location.origin && e.data === "login") askLogin(); });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
 async function enter() {
   $("msg").hidden = true; $("tabs").hidden = false;
   document.querySelectorAll("#tabs [data-tab]").forEach(b => b.onclick = () => showTab(b.dataset.tab));
   $("gohome").onclick = () => showTab("chart");
-  showTab(opt.tab || "chart");
+  showTab(entered ? opt.tab : "chart"); entered = true;
   document.body.classList.add("dash");
   if (ready) return;
   ready = true;
@@ -1170,6 +1199,10 @@ function startWatch(ref, listen) {
   }, e => { note("Watchlist error: " + (e.code || e.message) + ". Check the Firestore rules."); });
 }
 
+// Flags, saved scans and settings: users/{uid}/data/prefs = { k: { localStorage key: string } }
+const PREFS = ["fl2", "scr", "cs", "as", "grid", "opt", "appOpt", "theme"];
+const snapPrefs = () => JSON.stringify(Object.fromEntries(PREFS.filter(k => localStorage[k] != null).map(k => [k, localStorage[k]])));
+
 if (firebaseConfig.apiKey.startsWith("PASTE")) {
   show("Setup needed", "Paste your Firebase values into firebase-config.js.");
 } else start();
@@ -1198,31 +1231,92 @@ addEventListener("storage", e => {
 });
 
 function saveWatch() {
+  if (!signed) { wl = { lists: { Watchlist: [] }, active: "Watchlist" }; renderWatch(); askLogin(); return; }
   if (!wlReady) return;
   renderWatch(); mirror();
   wlSave(wlRef, wl).catch(e => { note("Watchlist not saved: " + (e.code || e.message)); });
 }
 function start() {
   const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
-  let stops = [], run = 0;
-  wlSave = setDoc; getD = getDoc; setD = setDoc;
-  getToken = () => auth.currentUser.getIdToken();
-  const open = uid => { drDoc = s => doc(db, "users", uid, "data", "dr_" + s); enter(); startWatch(doc(db, "users", uid, "data", "watchlists"), onSnapshot); startLayout(doc(db, "users", uid, "data", "layout"), getDoc, setDoc); };
-  const fail = e => show("Something went wrong", (e.code || e.message) + " - reload the page and check the Firestore rules.");
+  const bootSnap = snapPrefs(), none = { data: () => null };
+  let stops = [], run = 0, prefRef = null;
+  wlSave = setDoc;
+  getD = ref => ref ? getDoc(ref) : Promise.resolve(none);
+  setD = (ref, v) => ref ? setDoc(ref, v) : Promise.resolve();
+  getToken = async () => { if (!auth.currentUser) throw new Error("Sign in to use Fyers"); return auth.currentUser.getIdToken(); };
+  $("fyb").addEventListener("click", e => { if (!signed) { e.stopImmediatePropagation(); askLogin(); } }, true);
+
+  async function pushPrefs() {
+    const ref = prefRef, snap = snapPrefs();
+    if (!ref || snap === localStorage.prefSent) return;
+    try { await setDoc(ref, { k: JSON.parse(snap) }); localStorage.prefSent = snap; }
+    catch (e) { note("Settings not saved: " + (e.code || e.message)); }
+  }
+  setInterval(pushPrefs, 5000);
+  addEventListener("visibilitychange", pushPrefs);
+
+  async function pullPrefs(uid, mine) {
+    const ref = doc(db, "users", uid, "data", "prefs");
+    let cloud;
+    try { cloud = (await getDoc(ref)).data()?.k; }
+    catch (e) { note("Saved settings did not load: " + (e.code || e.message)); return; }
+    if (mine !== run) return;
+    const owner = read("prefOwner", null), unsent = owner === uid && bootSnap !== localStorage.prefSent;
+    if (cloud && !unsent) {
+      const local = { fl2: read("fl2", {}), scr: read("scr", {}) };
+      for (const k of PREFS) {
+        if (cloud[k] != null) localStorage[k] = cloud[k];
+        else if (owner && owner !== uid) localStorage.removeItem(k);
+      }
+      if (!owner) for (const k of ["fl2", "scr"]) localStorage[k] = JSON.stringify({ ...local[k], ...read(k, {}) });
+      localStorage.prefSent = JSON.stringify(cloud);
+      Object.assign(opt, read("appOpt", {}));
+      if (localStorage.theme) applyTheme(localStorage.theme);
+    }
+    localStorage.prefOwner = JSON.stringify(uid);
+    prefRef = ref; pushPrefs();
+  }
+
+  function guest() {
+    signed = false; prefRef = null; localStorage.removeItem("signed");
+    drDoc = () => null; enter(); startLayout("guest", async () => none, async () => {});
+  }
+
+  async function open(uid, mine) {
+    await pullPrefs(uid, mine);
+    if (mine !== run) return;
+    signed = true; localStorage.signed = "1"; $("lp").hidden = true;
+    resetDash();
+    drDoc = s => doc(db, "users", uid, "data", "dr_" + s); enter();
+    startWatch(doc(db, "users", uid, "data", "watchlists"), onSnapshot);
+    startLayout(doc(db, "users", uid, "data", "layout"), getDoc, setDoc);
+    if ($("scr").hasAttribute("src")) $("scr").contentWindow.location.reload();
+    if (symbols.length) fyStatus().catch(() => {});
+  }
 
   $("in").onclick = () => signInWithPopup(auth, new GoogleAuthProvider())
-    .catch(e => show("Sign-in failed", e.code || e.message));
-  $("out").onclick = () => signOut(auth);
+    .then(() => { $("lp").hidden = true; })
+    .catch(e => { $("lpm").textContent = "Sign-in failed: " + (e.code || e.message); });
+  $("out").onclick = async () => {
+    if (signed) {
+      await pushPrefs(); prefRef = null;
+      for (const k of ["wl", "wlOwner", "wlDirty", "fl2", "scr", "cs", "prefOwner", "prefSent", "signed"]) localStorage.removeItem(k);
+    }
+    await signOut(auth); location.reload();
+  };
 
   onAuthStateChanged(auth, async user => {
     const mine = ++run;
+    let opened = false;
+    const openOnce = () => { if (!opened) { opened = true; open(user.uid, mine); } };
+    const fail = e => { pending = "Saving is not available: " + (e.code || e.message); note(pending); };
     stops.forEach(s => s()); stops = []; stopWatch();
-    $("list").replaceChildren(); $("admin").hidden = true;
+    $("list").replaceChildren(); $("admin").hidden = true; pending = "";
     $("who").textContent = user ? user.email : "";
     $("me").hidden = !user; $("me").textContent = user?.email?.[0] || "U"; $("prof").hidden = true;
-    $("out").hidden = !user; $("in").hidden = !!user;
-    if (!user) return show("Sign in", "Access needs admin approval.");
-    show("Loading…");
+    $("out").hidden = !user; $("sin").hidden = !!user;
+    guest();
+    if (!user) return;
     try {
       const me = doc(db, "users", user.uid);
       const isAdmin = (await getDoc(doc(db, "admins", user.uid))).exists();
@@ -1231,14 +1325,16 @@ function start() {
       }
       if (mine !== run) return;
       if (isAdmin) {
-        open(user.uid); $("admin").hidden = false;
+        openOnce(); $("admin").hidden = false;
         stops.push(onSnapshot(collection(db, "users"), s => render(s, user.uid), fail));
       } else {
         stops.push(onSnapshot(me, s => {
           const st = s.data()?.status;
-          if (st === "approved") open(user.uid);
-          else if (st === "blocked") show("Access blocked", "Contact the admin.");
-          else show("Waiting for approval", "This page opens automatically once the admin approves you. Your user ID: " + user.uid);
+          if (st === "approved") { pending = ""; openOnce(); return; }
+          if (signed) { location.reload(); return; }
+          pending = st === "blocked" ? "Access blocked. Contact the admin."
+            : "Waiting for admin approval. Saving starts automatically after approval. Your user ID: " + user.uid;
+          askLogin();
         }, fail));
       }
     } catch (e) { if (mine === run) fail(e); }
