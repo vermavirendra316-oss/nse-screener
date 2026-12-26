@@ -216,6 +216,7 @@ body.dash:not([data-tab=chart]) #gohome{display:block}
 </main>
 <button id="gohome">⌂ Home</button>
 <p id="disc">For education only. Not investment advice or a buy/sell recommendation. Data may be delayed or wrong. We are not SEBI registered advisers.</p>
+<script src="ui.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
@@ -374,7 +375,7 @@ function fyInit() {
   });
   $("fycon").onclick = run(async () => { location.href = (await fyCall("login")).url; });
   $("fydel").onclick = run(async () => {
-    if (!confirm("Remove your Fyers keys?")) return;
+    if (!await uiConfirm("Remove your Fyers keys?")) return;
     await fyCall("keys", "DELETE"); fyStop(); $("fyacc").replaceChildren(); await fyStatus();
   });
   document.querySelectorAll("[data-acc]").forEach(b => b.onclick = () => { if (opt.acc === "min") accSize(""); fyAccount(b.dataset.acc); });
@@ -533,9 +534,9 @@ function initTools() {
     const p = charts().find(q => q.dm.selection().length);
     if (p) [...p.dm.selection()].forEach(id => p.dm.remove(id)); else note("Select a drawing first.");
   }, "Delete selected");
-  const wipe = button("🧹", () => {
+  const wipe = button("🧹", async () => {
     const p = chartNow();
-    if (p?.dm && p.drOk === p.sym && confirm(`Remove ALL drawings on ${p.sym}?`)) p.dm.clear();
+    if (p?.dm && p.drOk === p.sym && await uiConfirm(`Remove ALL drawings on ${p.sym}?`)) p.dm.clear();
   }, "Remove all drawings");
   const fav = button("★", () => {
     opt.nofav = !opt.nofav; save(); $("tbx").hidden = opt.nofav; fav.classList.toggle("on", !opt.nofav);
@@ -695,7 +696,7 @@ const DEFCOLS = ["flag", "sym", "price", "pct"];
 const isSec = s => s.startsWith("###");
 const vol = v => v >= 1e7 ? (v / 1e7).toFixed(1) + "Cr" : v >= 1e5 ? (v / 1e5).toFixed(1) + "L" : Math.round(v / 1e3) + "K";
 const cleanName = t => (t || "").replace(/[^\w &-]/g, "").replace(/^_+/, "").trim().slice(0, 30);
-const ask = (q, d = "") => cleanName(prompt(q, d));
+const ask = async (q, d = "") => cleanName(await uiAsk(q, d));
 let names = {};
 
 function makeList(p, head) {
@@ -742,8 +743,8 @@ const listOf = n => {
   }
   return out;
 };
-function addSec(p, name, before) {
-  const t = ask("Section name");
+async function addSec(p, name, before) {
+  const t = await ask("Section name");
   if (!t) return;
   p.cfg.sort = ""; // sections follow the manual order
   const list = wl.lists[name];
@@ -770,9 +771,9 @@ function openList(p, n) {
   p.cfg.list = n; p.menu.hidden = true; fillList(p); saveLayout();
 }
 
-function newList(p, items, suggested) {
+async function newList(p, items, suggested) {
   if (!need()) return;
-  const n = ask("List name", suggested);
+  const n = await ask("List name", suggested);
   if (!n) return;
   if (Object.hasOwn(wl.lists, n)) { note(`"${n}" already exists.`); return; }
   wl.lists[n] = items; openList(p, n); saveWatch();
@@ -794,15 +795,15 @@ function rowMenu(p, name, s, row, expand) {
     const i = l.indexOf(s);
     if (i < 0) l.push(s); else l.splice(i, 1);
     saveWatch(); redo(true);
-  })), item("+ New list…", () => {
+  })), item("+ New list…", async () => {
     if (!need()) return;
-    const n = ask("New list name");
+    const n = await ask("New list name");
     if (!n || Object.hasOwn(wl.lists, n)) return;
     wl.lists[n] = [s]; saveWatch(); redo(true);
   })];
   p.kind = "row"; p.menu.hidden = false;
   p.menu.replaceChildren(popHead("Flag / Unflag " + s, p.menu), dots,
-    item("Unflag all symbols", () => { if (confirm("Remove flags from all stocks?")) setFlags({}); }),
+    item("Unflag all symbols", async () => { if (await uiConfirm("Remove flags from all stocks?")) setFlags({}); }),
     el("hr"),
     item(`Add ${s} to watchlist ›`, () => redo(!expand)), ...lists,
     item("Add section", () => { close(); addSec(p, name, s); }),
@@ -835,14 +836,14 @@ function menu(p, kind) {
   if (!list) {
     const i = flagNo(name);
     p.menu.replaceChildren(top,
-      item("Rename", () => {
+      item("Rename", async () => {
         if (i < 0) return newList(p, listOf(name), "My indices");
-        const n = ask("Flag name", opt.flagNames?.[i] || "");
+        const n = await ask("Flag name", opt.flagNames?.[i] || "");
         if (n) { (opt.flagNames ||= [])[i] = n; save(); renderWatch(); }
       }),
       item("Add section", () => addSec(p, name, opt.sym)),
-      ...(i < 0 ? [] : [item("Clear list", () => {
-        if (!confirm(`Remove all ${label(name)} flags?`)) return;
+      ...(i < 0 ? [] : [item("Clear list", async () => {
+        if (!await uiConfirm(`Remove all ${label(name)} flags?`)) return;
         const all = Object.fromEntries(Object.entries(flags()).filter(([, f]) => f !== i));
         if (!need()) return;
         try { localStorage.fl2 = JSON.stringify(all); } catch {}
@@ -866,8 +867,8 @@ function menu(p, kind) {
     }),
     item("Upload list", () => p.file.click()),
     item("Make a copy", () => newList(p, [...list], name + " copy")),
-    item("Rename", () => {
-      const n = ask("New name", name);
+    item("Rename", async () => {
+      const n = await ask("New name", name);
       if (!n || n === name) return;
       if (Object.hasOwn(wl.lists, n)) { note(`"${n}" already exists.`); return; }
       wl.lists = Object.fromEntries(Object.entries(wl.lists).map(([k, v]) => [k === name ? n : k, v]));
@@ -876,10 +877,10 @@ function menu(p, kind) {
       p.cfg.list = n; saveWatch(); saveLayout();
     }),
     item("Add section", () => addSec(p, name, opt.sym)),
-    item("Clear list", () => { if (confirm(`Clear "${name}"?`)) { list.length = 0; saveWatch(); } }),
+    item("Clear list", async () => { if (await uiConfirm(`Clear "${name}"?`) && wl.lists[name]) { wl.lists[name].length = 0; saveWatch(); } }),
     item("Create new watchlist", () => newList(p, [], "")),
-    item("Delete list", () => {
-      if (!confirm(`Delete "${name}"?`)) return;
+    item("Delete list", async () => {
+      if (!await uiConfirm(`Delete "${name}"?`)) return;
       delete wl.lists[name];
       if (!Object.keys(wl.lists).length) wl.lists.Watchlist = [];
       if (!Object.hasOwn(wl.lists, wl.active)) wl.active = Object.keys(wl.lists)[0];
