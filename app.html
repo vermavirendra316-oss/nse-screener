@@ -141,16 +141,33 @@ body.dash main #scr{height:calc(100vh - 60px);height:calc(100dvh - 60px)}
 #side[hidden],#tbx[hidden]{display:none}
 .wm,.pm{overflow:auto}.pm{position:fixed;z-index:30}.pm div{padding:9px 14px;cursor:pointer}.pm div.pop-h{padding:2px 14px;cursor:default}
 .gear{position:absolute;right:1px;bottom:1px;z-index:4;width:28px;height:24px;padding:0;border:0;background:var(--card);color:var(--fg);font-size:15px}
-.wm .fd{gap:10px}.fd i{width:22px;height:22px;border-radius:50%;cursor:pointer;border:2px solid transparent;box-sizing:border-box}.fd i.sel{border-color:var(--fg)}
+.wm .fd{display:flex;gap:14px;flex-wrap:wrap}.fd i{display:block;flex:none;width:22px;height:22px;border-radius:50%;cursor:pointer;border:2px solid transparent;box-sizing:border-box}.fd i.sel{border-color:var(--fg)}
 .wm hr{border:0;border-top:1px solid var(--bd);margin:4px 0}
+#board,#dock,#rail{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+header #me{width:30px;height:30px;flex:none;padding:0;border-radius:50%;border:0;background:var(--grad);color:#fff;text-transform:uppercase}
+#rail{width:52px;overflow-y:auto}
+#rail #tabs{flex-direction:column;gap:4px;padding:4px 3px;border:0;background:none;overflow:visible}
+#rail #tabs:not([hidden]){display:flex}
+#rail #tabs button{height:auto;flex:none;padding:5px 0;font:700 10px/1.3 system-ui;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg)}
+#rail #tabs button i{display:block;font-style:normal;font-size:15px}
+#rail #tabs button.on{background:var(--grad)!important;color:#fff!important;border-color:transparent}
+body.dash{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+body.dash header,body.dash #disc{flex:none}
+body.dash main{flex:1;min-height:0;width:100%;overflow:auto}
+body.dash main #home,body.dash main #scr,body.dash main #v-screener{height:100%}
+#gohome{display:none;position:fixed;right:12px;bottom:calc(48px + env(safe-area-inset-bottom));z-index:20;font-weight:700;background:var(--grad);color:#fff;border:0;border-radius:99px;padding:7px 14px;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+body.dash:not([data-tab=chart]) #gohome{display:block}
+.gl{display:grid!important;grid-template-columns:1fr 1fr;gap:4px}
+@media(max-width:600px){body header{gap:3px;padding-left:4px;padding-right:4px}body header .tool #q{width:64px;min-width:0;flex:1 1 40px}body header button{padding:4px 6px}body header #me{padding:0}
+#rail{width:42px}#rail #tabs{padding:4px 2px}#rail #tabs button{font-size:8px}}
 </style>
 <script>try{if(localStorage.theme)document.documentElement.dataset.theme=localStorage.theme}catch(e){}</script>
 </head>
 <body>
 <div id="prof" class="pop" hidden><div class="pop-h"><b>Profile</b><button data-x>✕</button></div><b id="who"></b><button id="th">◐ Light / Dark theme</button><button id="drawb">✎ Drawing panel: hide / show</button><button id="out" hidden>Sign out</button>
 <section id="admin" hidden><h4>Users</h4><div id="list"></div></section></div>
-<nav id="tabs" hidden><button id="me" aria-label="Profile" hidden>U</button><button data-tab="chart">Chart</button><button data-tab="swing">Swing Trade</button><button data-tab="screener">Screener</button><button data-tab="rotation">Sector Rotation</button><button data-tab="breadth">Market Breadth</button></nav>
-<header><span class="tool">
+
+<header><button id="me" aria-label="Profile" hidden>U</button><span class="tool">
 <input id="q" list="syms" placeholder="Search symbol" autocomplete="off" aria-label="Search symbol"><datalist id="syms"></datalist>
 <button data-tf="3">3m</button><button data-tf="60">1h</button><button data-tf="D">1D</button><button data-tf="W">1W</button>
 <button id="indb" title="Indicators">ƒx</button><button id="gridb" title="Grid">⊞</button><button id="fyb">Fyers</button></span><b id="brand">NSE Dashboard</b></header>
@@ -175,7 +192,7 @@ body.dash main #scr{height:calc(100vh - 60px);height:calc(100dvh - 60px)}
     </div>
     <div id="vs" title="Drag to resize"></div>
     <div id="dock"></div>
-    <div id="rail"><button id="rw" title="Watchlist">☰</button></div>
+    <div id="rail"><button id="rw" title="Watchlist">☰</button><nav id="tabs" hidden><button data-tab="chart" title="Chart"><i>📈</i>Chart</button><button data-tab="swing" title="Swing Trade"><i>🔁</i>Swing</button><button data-tab="screener" title="Screener"><i>🔍</i>Screen</button><button data-tab="rotation" title="Sector Rotation"><i>🧭</i>Sector</button><button data-tab="breadth" title="Market Breadth"><i>📊</i>Breadth</button></nav></div>
     <div id="tbx"></div>
   </section>
   <section id="v-screener" class="view" hidden><iframe id="scr" title="Screener"></iframe></section>
@@ -183,6 +200,7 @@ body.dash main #scr{height:calc(100vh - 60px);height:calc(100dvh - 60px)}
   <section id="v-rotation" class="view soon" hidden>Sector Rotation: coming in the next phase. For now use Screener, then Market.</section>
   <section id="v-breadth" class="view soon" hidden>Market Breadth: coming in the next phase. For now use Screener, then Market.</section>
 </main>
+<button id="gohome">⌂ Home</button>
 <p id="disc">For education only. Not investment advice or a buy/sell recommendation. Data may be delayed or wrong. We are not SEBI registered advisers.</p>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
 <script type="module">
@@ -517,11 +535,14 @@ function initTools() {
 
 // ---------- Grid menu and sync ----------
 const SYNC = { sym: "Symbol", int: "Interval", cross: "Crosshair", range: "Date range" };
+// No browser menu on long press / right click (text boxes and links keep it).
+document.addEventListener("contextmenu", e => { if (!e.target.closest("input,textarea,a")) e.preventDefault(); });
 function initGrid() {
   opt.sync ||= { sym: true, cross: true };
   const icons = el("div");
-  for (const k in GRIDS) icons.append(button("⊞ " + GRIDS[k].join("+"), () => { $("grid").hidden = true; build(preset(k)); saveLayout(); }, "Grid " + k));
-  $("grid").replaceChildren(popHead("Grid", $("grid")), el("small", "", "Charts per row"), icons, el("small", "", "SYNC IN LAYOUT"), ...Object.entries(SYNC).map(([k, t]) => {
+  icons.className = "gl";
+  for (const [k, t] of [["1", "▢ Single"], ["2v", "◫ 2 side by side"], ["2h", "⊟ 2 stacked"], ["3v", "||| 3 side by side"], ["3h", "☰ 3 stacked"], ["4", "⊞ 2 × 2"], ["6", "⊞ 3 × 2"], ["8", "⊞ 4 × 2"]]) icons.append(button(t, () => { $("grid").hidden = true; build(preset(k)); saveLayout(); }, "Grid " + k));
+  $("grid").replaceChildren(popHead("Grid", $("grid")), el("small", "", "Layout"), icons, el("small", "", "SYNC IN LAYOUT"), ...Object.entries(SYNC).map(([k, t]) => {
     const lab = el("label", "", t), box = el("input");
     box.type = "checkbox"; box.checked = !!opt.sync[k];
     box.onchange = () => {
@@ -1080,6 +1101,7 @@ function initResize() {
 async function enter() {
   $("msg").hidden = true; $("tabs").hidden = false;
   document.querySelectorAll("#tabs [data-tab]").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  $("gohome").onclick = () => showTab("chart");
   showTab(opt.tab || "chart");
   document.body.classList.add("dash");
   if (ready) return;

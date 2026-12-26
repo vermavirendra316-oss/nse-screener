@@ -191,7 +191,7 @@ textarea{width:100%;box-sizing:border-box;height:60px;margin-top:8px}
 .ixl i{width:8px;height:8px;border-radius:2px;display:inline-block}
 </style></head><body><main>
 <div id="top">
- <div class="hd"><div><h1>Screener</h1><div class="mut">NSE momentum · data as of __DATE__</div></div><button id="th" class="tg" onclick="theme()">◐ Theme</button></div>
+ <div class="hd"><div><h1>Screener</h1><div class="mut">NSE momentum · data as of __DATE__</div></div></div>
  <div class="bar" id="hbar">
   <div class="scrwrap">
    <button id="scb" class="tg" onclick="toggleScrMenu(event)">Untitled screen ▾</button>
@@ -230,7 +230,7 @@ textarea{width:100%;box-sizing:border-box;height:60px;margin-top:8px}
  <div id="gr" class="grid"></div>
  <div id="nores" class="mut" style="text-align:center;padding:24px 0" hidden>No stocks match. Change or reset your filters.</div>
  <details id="bt"><summary>Backtest history</summary><div id="btb" class="mut">Open to see the chart.</div></details>
-<details><summary>TradingView list</summary><button onclick="cp()" style="margin-top:8px">Copy list</button><textarea id="tv" readonly></textarea></details>
+<textarea id="tv" readonly hidden></textarea>
 </div>
 </main>
 <div class="md" id="md" onclick="if(event.target===this)closeM()"><div class="mb"><div id="mh"></div><div class="seg" id="pm"></div><div id="ms"></div><button onclick="closeM()" style="width:100%;margin-top:8px">Close</button></div></div>
@@ -243,9 +243,9 @@ const GI='<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="cu
 const FC=["#ff5a52","#2f81f7","#7bc67e","#f6c744","#b36bff"],FN=["Red","Blue","Green","Yellow","Purple"],FE=["\ud83d\udd34","\ud83d\udd35","\ud83d\udfe2","\ud83d\udfe1","\ud83d\udfe3"];
 const NUM=["c_to","a_to","b_to","d_to","c_r2","a_r2","b_r2","d_r2","nhk","nhd","c_pc", "a_pc", "b_pc", "c_mc", "a_mc", "b_mc", "c_vo", "a_vo", "b_vo", "d_vo", "c_ad", "a_ad", "b_ad", "d_ad", "c_hi", "a_hi", "b_hi", "c_vs", "a_vs", "b_vs", "c_rs", "a_rs", "b_rs", "c_p1", "a_p1", "b_p1", "c_p3", "a_p3", "b_p3", "c_p6", "a_p6", "b_p6", "c_p12", "a_p12", "b_p12", "so", "sd", "ff", "ix", "tlst", "tld", "tlt", "tlv", "tlp", "tldist", "tldry", "cpt", "cpd", "cpw", "stk0l", "stk0o", "stk0r", "stk1l", "stk1o", "stk1r", "stk2l", "stk2o", "stk2r", "stk3l", "stk3o", "stk3r", "stk4l", "stk4o", "stk4r"],CHK=["tlo", "tlu", "cpn", "cpu", "stk0c", "stk1c", "stk2c", "stk3c", "stk4c"],DEF={"c_to":"off","a_to":"5","b_to":"0","d_to":"20","c_r2":"off","a_r2":"10","b_r2":"0","d_r2":"1","nhk":"any","nhd":"0","c_pc": "above", "a_pc": "20", "b_pc": "0", "c_mc": "above", "a_mc": "10", "b_mc": "0", "c_vo": "above", "a_vo": "100", "b_vo": "0", "d_vo": "30", "c_ad": "above", "a_ad": "3", "b_ad": "0", "d_ad": "20", "c_hi": "off", "a_hi": "100", "b_hi": "0", "c_vs": "off", "a_vs": "0", "b_vs": "0", "c_rs": "off", "a_rs": "0", "b_rs": "0", "c_p1": "off", "a_p1": "0", "b_p1": "0", "c_p3": "off", "a_p3": "0", "b_p3": "0", "c_p6": "off", "a_p6": "0", "b_p6": "0", "c_p12": "off", "a_p12": "0", "b_p12": "0", "so": "p3", "sd": "desc", "ff": "", "ix": "", "tlst": "any", "tld": "99", "tlt": "3", "tlv": "0", "tlp": "100", "tldist": "20", "tldry": "3", "cpt": "any", "cpd": "2", "cpw": "30", "tlo": false, "tlu": false, "cpn": false, "cpu": false, "stk0l": "C", "stk0o": ">", "stk0r": "10", "stk0c": false, "stk1l": "10", "stk1o": ">", "stk1r": "20", "stk1c": false, "stk2l": "20", "stk2o": ">", "stk2r": "50", "stk2c": false, "stk3l": "50", "stk3o": ">", "stk3r": "150", "stk3c": false, "stk4l": "150", "stk4o": ">", "stk4r": "200", "stk4c": false};
 
-let per="YTD",view="c",M=-1,cols=1,rows=4,cur="",WL={},SC={},FLG={},FL={},AS=false,CS="",tm,R=[],cardN=0,LW=300,LT=240,rafId=0,svT=0,cvd=null,cad=null,KEEP=0;
+let per="YTD",view="c",M=-1,cols=innerWidth>=900?2:1,rows=innerWidth>=900?3:4,cur="",WL={},SC={},FLG={},FL={},AS=false,CS="",tm,R=[],cardN=0,LW=300,LT=240,rafId=0,svT=0,cvd=null,cad=null,KEEP=0;
 let TFW=false,LOGS=false,SMS={10:1,20:1,50:1,200:1},WD=null,D2W=null;const SL=[10,20,50,150,200],CB=12;  // charts drawn per batch; more are added as you scroll
-try{if(localStorage.theme)RT.dataset.theme=localStorage.theme;WL=JSON.parse(localStorage.wl||"{}");SC=JSON.parse(localStorage.scr||"{}");FLG=JSON.parse(localStorage.fl||"{}");FL=JSON.parse(localStorage.fl2||"{}");AS=localStorage.as==="1";{const o=JSON.parse(localStorage.opt||"{}");TFW=!!o.w;LOGS=!!o.l;if(o.s)SMS=o.s}CS=localStorage.cs||"";const gg=JSON.parse(localStorage.grid||'{"c":1,"r":4}');cols=gg.c;rows=gg.r}catch(e){}
+try{if(localStorage.theme)RT.dataset.theme=localStorage.theme;WL=JSON.parse(localStorage.wl||"{}");SC=JSON.parse(localStorage.scr||"{}");FLG=JSON.parse(localStorage.fl||"{}");FL=JSON.parse(localStorage.fl2||"{}");AS=localStorage.as==="1";{const o=JSON.parse(localStorage.opt||"{}");TFW=!!o.w;LOGS=!!o.l;if(o.s)SMS=o.s}CS=localStorage.cs||"";const gg=JSON.parse(localStorage.grid||"null");if(gg){cols=gg.c;rows=gg.r}}catch(e){}
 if(Object.keys(FLG).length){for(const n in FLG)for(const s2 in FLG[n])if(FL[s2]==null)FL[s2]=FLG[n][s2];FLG={};try{localStorage.fl2=JSON.stringify(FL);localStorage.removeItem("fl")}catch(e){}}
 for(const s2 in FL)if(FL[s2]>4)delete FL[s2];
 for(const k in SC)if(!SC[k].v)SC[k]={v:SC[k],fav:false,last:0};
