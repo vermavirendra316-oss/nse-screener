@@ -73,7 +73,7 @@ webpage.write_pwa("site")
 write_chart_data("site")
 write_meta("site")
 write_names("site")
-for name in ("app.html", "firebase-config.js"):  # login app, served at /app.html
+for name in ("app.html", "firebase-config.js", "ui.js"):  # login app, served at /app.html
     shutil.copy(Path(__file__).parent / name, Path("site") / name)
 swing.write("site")
 rotation.write("site")
