@@ -282,6 +282,10 @@ let meta = {};
 // ---------- Fyers (read-only, through the Cloudflare Worker) ----------
 const FYERS = "https://nse-fyers.scanchart.workers.dev";
 let getToken = null, fyTimer = null;
+// Fyers sends the login code back after "#". It is finished below, by the same signed-in user who started it.
+let fyLogin = null;
+{ const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get("fyers_code")) { fyLogin = { code: h.get("fyers_code"), state: h.get("fyers_state") }; history.replaceState(null, "", location.pathname); } }
 const live = new Map();
 
 async function fyCall(path, method = "GET", body) {
@@ -331,6 +335,11 @@ function liveBar(p) {
 }
 function fyStop() { clearInterval(fyTimer); fyTimer = null; live.clear(); $("fyb").classList.remove("on"); }
 async function fyStatus() {
+  if (fyLogin && signed) {
+    const body = fyLogin; fyLogin = null;
+    try { await fyCall("exchange", "POST", body); note("Fyers connected."); }
+    catch { note("Fyers login failed. Tap Fyers, then Connect."); }
+  }
   try {
     const d = await fyCall("status");
     $("fyst").textContent = d.connected ? "Fyers: connected" : d.keys ? "Keys saved. Tap Connect." : "Enter your Fyers App ID and Secret";

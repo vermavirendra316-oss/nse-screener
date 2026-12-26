@@ -298,7 +298,7 @@ function setGrid(c,r){cols=c;rows=r;$("gp").hidden=true;gridUI();sv();render()}
 function toggleView(){view=view==="c"?"l":"c";render()}
 function wlName(){return !cur?"All stocks":cur.startsWith("@f")?FE[+cur.slice(2)]+" "+FN[+cur.slice(2)]:cur}
 function wlUI(){$("wlb").textContent=wlName()+" ▾";
- const fc=FN.map((_,i)=>Object.values(FL).filter(v=>v===i).length),it=(v,t)=>`<div class="si ${v===cur?"on":""}" data-v="${v}" onclick="pickWl(this.dataset.v)"><span>${t}</span></div>`;
+ const fc=FN.map((_,i)=>Object.values(FL).filter(v=>v===i).length),it=(v,t)=>`<div class="si ${v===cur?"on":""}" data-v="${esc(v)}" onclick="pickWl(this.dataset.v)"><span>${t}</span></div>`;
  $("wmenu").innerHTML=it("","All stocks")+Object.keys(WL).map(n=>it(n,(n===PRE?"★ ":"")+esc(n)+" ("+WL[n].filter(s=>!s.startsWith("###")).length+")")).join("")+FN.map((n,i)=>it("@f"+i,FE[i]+" "+n+" ("+fc[i]+")")).join("")}
 function pickWl(v){cur=v;closeMenus();wlUI();render()}
 function toggleWlMenu(e){e.stopPropagation();const m=$("wmenu"),open=m.hidden;closeMenus();$("gp").hidden=true;m.hidden=!open;if(open)fit(m)}
@@ -316,7 +316,7 @@ function updFlags(s){document.querySelectorAll('[data-fs="'+s+'"]').forEach(e=>e
 function keepRender(){const y=scrollY;KEEP=cardN;render();try{scrollTo(0,y)}catch(e){}}
 function fpSet(i){if(!ok())return;const s=FPS;if(FL[s]===i)delete FL[s];else FL[s]=i;sv();closeFp();wlUI();if($("ff").value||cur.startsWith("@f"))keepRender();else updFlags(s)}
 async function fpUnflagAll(){if(!ok())return;closeFp();if(await uiConfirm("Remove flags from all stocks?")){FL={};sv();closeFp();wlUI();keepRender()}}
-function fpBuildList(){$("fpxl").innerHTML=Object.keys(WL).map(n=>`<div class="fpx-l" onclick="fpMem('${n}')">${WL[n].includes(FPS)?"✓ ":"&nbsp;&nbsp;&nbsp;"}${n}${n===PRE?" ★":""}</div>`).join("")+`<div class="fpx-l" onclick="fpNew()">+ New list…</div>`}
+function fpBuildList(){$("fpxl").innerHTML=Object.keys(WL).map(n=>`<div class="fpx-l" data-n="${esc(n)}" onclick="fpMem(this.dataset.n)">${WL[n].includes(FPS)?"✓ ":"&nbsp;&nbsp;&nbsp;"}${esc(n)}${n===PRE?" ★":""}</div>`).join("")+`<div class="fpx-l" onclick="fpNew()">+ New list…</div>`}
 function fpWatch(){if($("fpxl").innerHTML)$("fpxl").innerHTML="";else fpBuildList()}
 function fpMem(n){if(!ok()){fpBuildList();return}const l=WL[n]||(WL[n]=[]),i=l.indexOf(FPS);if(i<0)l.push(FPS);else l.splice(i,1);sv();fpBuildList();wlUI();if(n===cur)keepRender()}
 async function fpNew(){if(!ok())return;const s=FPS,n=clean(await uiAsk("New list name"));if(!n||n in WL)return;WL[n]=[s];sv();wlUI();if(FPS)fpBuildList()}
@@ -332,7 +332,7 @@ function closeMenu(){$("smenu").hidden=true;scbUI()}
 function closeMenus(){["smenu","lmenu","sortmenu","smamenu","wmenu"].forEach(i=>$(i).hidden=true);scbUI()}
 function fit(m){m.style.left="0px";const r=m.getBoundingClientRect();const W=document.documentElement.clientWidth;if(r.right>W-8)m.style.left=(W-8-r.right)+"px"}
 function toggleListMenu(e){e.stopPropagation();const m=$("lmenu"),open=m.hidden;closeMenus();$("gp").hidden=true;m.hidden=!open;
- if(open){m.innerHTML=`<div class="mi" onclick="closeMenus();newWL()"><span class="ic">+</span>New watchlist…</div><div class="mi" onclick="closeMenus();delWL()"><span class="ic">🗑</span>Delete watchlist${cur&&cur!==PRE?" · "+cur:""}</div>`;fit(m)}}
+ if(open){m.innerHTML=`<div class="mi" onclick="closeMenus();newWL()"><span class="ic">+</span>New watchlist…</div><div class="mi" onclick="closeMenus();delWL()"><span class="ic">🗑</span>Delete watchlist${cur&&cur!==PRE?" · "+esc(cur):""}</div>`;fit(m)}}
 function sortUI(){$("sob").textContent="⇅ "+selT("so")+($("sd").value==="asc"?" ↑":" ↓")}
 function sortMenuUI(){const k=$("so").value,d=$("sd").value;
  $("sortmenu").innerHTML=Array.from($("so").options).map(o=>`<div class="mi" onclick="setSort('${o.value}')"><span class="ic">${o.value===k?"✓":""}</span>${o.text}</div>`).join("")+`<div class="sec">ORDER</div><div class="mi" onclick="setSortDir('desc')"><span class="ic">${d==="desc"?"✓":""}</span>High → Low</div><div class="mi" onclick="setSortDir('asc')"><span class="ic">${d==="asc"?"✓":""}</span>Low → High</div>`}
@@ -341,7 +341,7 @@ function setSort(v){$("so").value=v;chg();sortMenuUI()}
 function setSortDir(v){$("sd").value=v;chg();sortMenuUI()}
 function scrUI(){$("tgas").className="sw"+(AS?" on":"");
  const names=Object.keys(SC).sort((a,b)=>(SC[b].fav-SC[a].fav)||(SC[b].last-SC[a].last));
- $("sList").innerHTML=names.map(n=>`<div class="si ${n===CS?"on":""}" onclick="loadScr('${n}')"><span>${n}</span><span class="star" onclick="event.stopPropagation();favScr('${n}')">${SC[n].fav?"★":"☆"}</span></div>`).join("")||'<div class="mut" style="padding:6px 14px">No saved screens yet</div>'}
+ $("sList").innerHTML=names.map(n=>`<div class="si ${n===CS?"on":""}" data-n="${esc(n)}" onclick="loadScr(this.dataset.n)"><span>${esc(n)}</span><span class="star" onclick="event.stopPropagation();favScr(this.parentNode.dataset.n)">${SC[n].fav?"★":"☆"}</span></div>`).join("")||'<div class="mut" style="padding:6px 14px">No saved screens yet</div>'}
 function putScr(n){if(!ok())return;SC[n]={v:snap(),fav:!!(SC[n]&&SC[n].fav),last:Date.now()};CS=n;sv()}
 async function scrAct(a){
  if(a==="auto"){AS=!AS;if(AS&&CS)putScr(CS);sv();scrUI();return}
@@ -501,7 +501,7 @@ function btRender(){
  $("btb").innerHTML=h}
 let SEC="",GSO=false,TOP=false,MODE="m",MK=null,BAS="ma";
 const LG={G:"🟢",Y:"🟡",R:"🔴"},LN={G:"GREEN LIGHT",Y:"YELLOW LIGHT",R:"RED LIGHT"},LM={G:"Trend & Momentum Favorable (Focus on Breakouts)",Y:"Choppy / Selective Environment (Trade Only Top Leading Sectors)",R:"Weak Environment (Avoid Fresh Breakouts / Sit Out)"},BENCH=["Nifty 50","Nifty Midcap 100"],WR={G:2,Y:1,R:0};
-const lst=a=>a[a.length-1],stOf=p=>p>=60?"G":p>=40?"Y":"R",worst=a=>a.reduce((m,s)=>WR[s]<WR[m]?s:m,"G"),esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"),nm=s=>esc(s.replace(/^Nifty /,"")),ab=(x,i)=>{const v=lst(x.m[i]);return v!=null&&x.c>v},AM=()=>MK[(MODE==="t"?"thm":"mac")+(BAS==="rs"?"R":"")];
+const lst=a=>a[a.length-1],stOf=p=>p>=60?"G":p>=40?"Y":"R",worst=a=>a.reduce((m,s)=>WR[s]<WR[m]?s:m,"G"),esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"),nm=s=>esc(s.replace(/^Nifty /,"")),ab=(x,i)=>{const v=lst(x.m[i]);return v!=null&&x.c>v},AM=()=>MK[(MODE==="t"?"thm":"mac")+(BAS==="rs"?"R":"")];
 function mkGrp(G,rb){const sec=Object.keys(G).filter(k=>G[k].length>=3).map(k=>{const r=G[k],n=r.length;let u20=0,u50=0,ch=0,p1=0,np=0,rs=0,nr=0,h70=0;
   r.forEach(x=>{if(ab(x,1))u20++;if(ab(x,2))u50++;ch+=x.ch||0;if(x.p1!=null){p1+=x.p1;np++}if(x.rs!=null){rs+=x.rs;nr++;if(x.rs>70)h70++}});
   const p20=u20/n*100,ar=nr?rs/nr:0;
@@ -993,7 +993,7 @@ def build_page(path="screener.html", log=print):
     (scanner.DATA_DIR / "market.json").write_text(json.dumps(market_light(rows, irows)))
     html = TEMPLATE.replace("__DATE__", prices["Date"].max().strftime("%d %b %Y")).replace(
         "__DATA__", json.dumps({"dates": dates, "rows": rows, "idx": idx_out, "idxAll": idx_all, "irows": irows},
-                               separators=(",", ":")))
+                               separators=(",", ":")).replace("</", "<\\/"))
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     html = html.replace("</head>", "<style>button.on{background:linear-gradient(135deg,#2563eb,#6d28d9)!important;color:#fff!important}button{font-weight:600}</style></head>", 1)
     write_index_files(Path(path).parent, dates, irows)
