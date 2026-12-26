@@ -253,6 +253,7 @@ function show(title, text = "") {
 $("me").onclick = () => { const open = $("prof").hidden; ["ind", "grid", "fy"].forEach(i => $(i).hidden = true); $("prof").hidden = !open; if (open) anchor($("prof"), $("me")); };
 // Any tap outside an open popup closes it.
 document.addEventListener("pointerdown", e => {
+  if (e.target.closest?.(".ui-bg")) return;
   for (const [pop, btn] of [["ind", "indb"], ["grid", "gridb"], ["fy", "fyb"], ["prof", "me"]])
     if (!$(pop).contains(e.target) && !$(btn).contains(e.target)) $(pop).hidden = true;
   if (!e.composedPath().some(n => n.matches?.(".wm,.pm,[data-menu]"))) document.querySelectorAll(".wm,.pm").forEach(m => m.hidden = true);
@@ -277,7 +278,17 @@ const button = (text, fn, label) => { const b = el("button", "", text); b.onclic
 const wide = () => matchMedia("(min-width:800px)").matches;
 let symbols = [], panels = [], ready = false, layRef = null, laySet = null, layOk = false, layTimer;
 const cache = new Map();
-let meta = {};
+let meta = {}, earn = {};
+// One E per result date: on that day (or the next trading day), or on the week's candle.
+function earnMarks(sym, bars, weeklyBars, lastDay) {
+  const at = new Set();
+  for (const d of earn[sym] || []) {
+    if (!bars.length || d < bars[0][0] || d > lastDay) continue;
+    const bar = weeklyBars ? [...bars].reverse().find(b => b[0] <= d) : bars.find(b => b[0] >= d);
+    if (bar) at.add(bar[0]);
+  }
+  return [...at].sort().map(time => ({ time, position: "belowBar", shape: "circle", color: "#7c3aed", text: "E" }));
+}
 
 // ---------- Fyers (read-only, through the Cloudflare Worker) ----------
 const FYERS = "https://nse-fyers.scanchart.workers.dev";
@@ -324,6 +335,9 @@ function liveBar(p) {
   if (!v?.tt || !last || intraday(p.cfg.tf)) return;
   const day = istDate(v.tt * 1000), w = p.cfg.tf === "W";
   if (day < last[0]) return;
+  const near = (x, y) => Math.abs(x / y - 1) < 0.002;
+  const repeat = near(v.open_price, last[1]) && near(v.high_price, last[2]) && near(v.low_price, last[3]);
+  if (day > last[0] && (new Date(day + "T00:00:00Z").getUTCDay() % 6 === 0 || (!w && repeat))) return;
   const week = d => { const t = new Date(d + "T00:00:00Z"); return t.getTime() - (t.getUTCDay() + 6) % 7 * 864e5; };
   let bar = [day, v.open_price, v.high_price, v.low_price, v.lp, v.volume];
   if (w && week(day) === week(last[0])) bar = [last[0], last[1], Math.max(last[2], v.high_price), Math.min(last[3], v.low_price), v.lp, last[5]];
@@ -583,6 +597,7 @@ function resetDash() {
   document.body.classList.remove("dash");
 }
 
+const showRange = p => { if (p.range) p.chart.timeScale().setVisibleLogicalRange(p.range); };
 function dropChart(p) { p.dm?.destroy(); p.dm = null; p.chart?.remove(); }
 
 function build(list) {
@@ -677,6 +692,9 @@ function makeChart(p, head) {
   p.lines = {};
   for (const n in SMA) p.lines[n] = p.chart.addSeries(L.LineSeries, { color: SMA[n], lineWidth: n === "50" ? 2 : 1, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
   p.ema = p.chart.addSeries(L.LineSeries, { color: "#b36bff", lineWidth: 1, lastValueVisible: false, priceLineVisible: false });
+  p.marks = L.createSeriesMarkers(p.candles, []);
+  for (const ev of ["pointerdown", "wheel"]) body.addEventListener(ev, () => { p.touched = true; }, { capture: true, passive: true });
+  p.chart.timeScale().subscribeSizeChange(() => requestAnimationFrame(() => { if (panels.includes(p) && !p.touched) showRange(p); }));
   initDraw(p);
   p.box.addEventListener("pointerdown", () => { active = p; markTf(); }, true);
   p.chart.subscribeCrosshairMove(m => {
@@ -713,6 +731,7 @@ function makeList(p, head) {
   head.append(p.sel, p.more, p.gear);
   p.body = el("div", "pb wb");
   p.menu = el("div", "wm"); p.menu.hidden = true;
+  p.sub = el("div", "wm"); p.sub.hidden = true;
   p.file = el("input"); p.file.type = "file"; p.file.accept = ".txt,.csv"; p.file.hidden = true;
   p.file.onchange = () => upload(p);
   const foot = el("div", "wf");
@@ -723,7 +742,7 @@ function makeList(p, head) {
     fillList(p); saveLayout();
   }, "Change sort");
   foot.append(p.count, p.sortb);
-  p.box.append(head, p.body, foot, p.menu, p.file);
+  p.box.append(head, p.body, foot, p.menu, p.sub, p.file);
   fillList(p);
 }
 
@@ -784,9 +803,9 @@ async function newList(p, items, suggested) {
   wl.lists[n] = items; openList(p, n); saveWatch();
 }
 
-function rowMenu(p, name, s, row, expand) {
+function rowMenu(p, name, s, row, expand, again) {
   const item = (text, fn) => { const d = el("div", "", text); d.onclick = fn; return d; };
-  const close = () => { p.menu.hidden = true; };
+  const close = () => { p.menu.hidden = true; p.sub.hidden = true; };
   const setFlags = all => { close(); if (!need()) return; try { localStorage.fl2 = JSON.stringify(all); } catch {} renderWatch(); };
   const dots = el("div", "fd");
   FC.forEach((c, i) => {
@@ -795,7 +814,7 @@ function rowMenu(p, name, s, row, expand) {
     d.onclick = () => { const all = flags(); if (all[s] === i) delete all[s]; else all[s] = i; setFlags(all); };
     dots.append(d);
   });
-  const redo = x => rowMenu(p, name, s, row, x);
+  const redo = x => rowMenu(p, name, s, row, x, true);
   const lists = !expand ? [] : [...Object.entries(wl.lists).map(([n, l]) => item((l.includes(s) ? "✓ " : "\u2003 ") + n, () => {
     const i = l.indexOf(s);
     if (i < 0) l.push(s); else l.splice(i, 1);
@@ -807,19 +826,34 @@ function rowMenu(p, name, s, row, expand) {
     wl.lists[n] = [s]; saveWatch(); redo(true);
   })];
   p.kind = "row"; p.menu.hidden = false;
-  p.menu.replaceChildren(popHead("Flag / Unflag " + s, p.menu), dots,
+  const head = popHead("Flag / Unflag " + s, p.menu);
+  head.querySelector("button").onclick = close;
+  p.menu.replaceChildren(head, dots,
     item("Unflag all symbols", async () => { if (await uiConfirm("Remove flags from all stocks?")) setFlags({}); }),
     el("hr"),
-    item(`Add ${s} to watchlist ›`, () => redo(!expand)), ...lists,
+    item(`‹ Add ${s} to watchlist`, () => redo(!expand)),
     item("Add section", () => { close(); addSec(p, name, s); }),
     item("See overview ↗", () => { close(); window.open("https://www.tradingview.com/chart/?symbol=NSE:" + s.replace(/[&-]/g, "_"), "_blank"); }));
-  anchor(p.menu, row);
+  // Placed once. The rows are redrawn after each change, so the row cannot be measured again.
+  if (!again) {
+    p.menu.style.width = "190px";
+    anchor(p.menu, row);
+    p.menu.style.left = Math.max(4, innerWidth - p.menu.offsetWidth - 4) + "px";
+  }
+  p.sub.hidden = !expand;
+  if (!expand) return;
+  const at = p.sub.scrollTop, title = popHead("Watchlists", p.sub);
+  p.sub.replaceChildren(title, ...lists);
+  const m = p.menu.getBoundingClientRect(), width = Math.min(180, m.left - 8);
+  Object.assign(p.sub.style, { position: "fixed", right: "auto", width: width + "px", left: m.left - width - 4 + "px",
+    top: m.top + "px", maxHeight: innerHeight - m.top - 8 + "px" });
+  p.sub.scrollTop = at;
 }
 
 function menu(p, kind) {
   if (!wlReady) return;
   if (!p.menu.hidden && p.kind === kind) { p.menu.hidden = true; return; }
-  p.kind = kind; p.menu.hidden = false;
+  p.kind = kind; p.menu.hidden = false; p.sub.hidden = true; p.menu.style.width = "";
   queueMicrotask(() => anchor(p.menu, kind === "cols" ? p.gear : p.more));
   const item = (text, fn) => { const d = el("div", "", text); d.onclick = () => { p.menu.hidden = true; fn(); }; return d; };
   if (kind === "cols") {
@@ -1041,7 +1075,7 @@ async function draw(p, keep) {
       if (!a.length) throw new Error("no candles");
     } catch (e) {
       if (p.cfg.tf !== tf) return;
-      p.data = null; p.candles.setData([]); p.vols.setData([]); p.ema.setData([]); p.rsiLine?.setData([]);
+      p.data = null; p.marks.setMarkers([]); p.candles.setData([]); p.vols.setData([]); p.ema.setData([]); p.rsiLine?.setData([]);
       for (const n in SMA) p.lines[n].setData([]);
       p.dm?.clear?.();
       p.info.textContent = `${TFN[tf]} needs a Fyers connection (${e.message})`;
@@ -1052,6 +1086,7 @@ async function draw(p, keep) {
   p.chart.applyOptions({ timeScale: { timeVisible: intra } });
   p.candles.setData(a.map(([time, open, high, low, close]) => ({ time, open, high, low, close })));
   p.data = a; p.sym = sym;
+  p.marks.setMarkers(intra ? [] : earnMarks(sym, a, w, rows[rows.length - 1][0]));
   if (intra) { syncing = true; p.dm?.clear(); syncing = false; }
   else { p.dm?.setInterval(w ? "1W" : "1D"); showDr(p, sym); }
   p.vols.setData(a.map(q => ({ time: q[0], value: q[5], color: q[4] >= q[1] ? "#26a69a66" : "#ef535066" })));
@@ -1081,7 +1116,11 @@ async function draw(p, keep) {
   };
   p.base = p.info.textContent = Object.keys(ITEMS).filter(k => !p.cfg.hide?.includes(k)).map(k => parts[k]).join(" · ");
   toolbar();
-  if (!keep) p.chart.timeScale().setVisibleLogicalRange({ from: a.length - (intra ? 120 : opt.months ? opt.months * (w ? 13 / 3 : 21) : w ? 80 : 120), to: a.length + 3 });
+  if (!keep) {
+    p.touched = false;
+    p.range = { from: a.length - (intra ? 120 : opt.months ? opt.months * (w ? 13 / 3 : 21) : w ? 80 : 120), to: a.length + 3 };
+    showRange(p);
+  }
   liveBar(p);
 }
 
@@ -1175,6 +1214,7 @@ async function enter() {
     meta = await fetch("meta.json").then(m => m.ok ? m.json() : {}).catch(() => ({}));
     names = await fetch("names.json").then(m => m.ok ? m.json() : {}).catch(() => ({}));
     $("syms").replaceChildren(...symbols.map(s => new Option("", s)));
+    earn = await fetch("earnings.json", { cache: "no-cache" }).then(m => m.ok ? m.json() : {}).catch(() => ({}));
     load(symbols.includes(opt.sym) ? opt.sym : symbols[0]);
     fyInit();
   } catch { ready = false; note("No data yet. Run the Daily screener workflow in GitHub Actions, then reload."); }

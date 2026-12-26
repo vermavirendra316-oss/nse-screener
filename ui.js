@@ -19,7 +19,7 @@
 .pop-h.pop-h.pop-h{background:${BAR}!important;color:#fff!important;border-radius:8px;padding:8px 12px!important;margin:0 6px 6px!important}
 .pop-h button{color:#fff!important;background:#ffffff26!important;border:0;border-radius:8px}
 #smenu::before,#lmenu::before,#sortmenu::before,#smamenu::before,#wmenu::before{display:block;margin:-2px 6px 6px;padding:8px 12px;border-radius:8px;background:${BAR};color:#fff;font-weight:700;font-size:14px}
-#smenu::before{content:"Screen"}#lmenu::before{content:"Watchlist"}#sortmenu::before{content:"Sort by"}#smamenu::before{content:"Moving averages"}#wmenu::before{content:"Show stocks from"}
+#smenu::before{content:"Screen"}#lmenu::before{content:"Watchlist"}#sortmenu::before{content:"Sort by"}#smamenu::before{content:"Indicators"}#wmenu::before{content:"Show stocks from"}
 .pop .pop-h.pop-h.pop-h{margin:0 0 10px!important}
 .pop button.on,.pill.on{background:${ACC}!important;color:#fff!important;border-color:transparent!important}
 .gc.on{background:${ACC}!important}
@@ -30,8 +30,27 @@
 
   const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
+  // Where the last tap landed, so a popup can open beside that button (kept as numbers: menus close afterwards).
+  let last = null;
+  addEventListener("pointerdown", e => {
+    const t = e.target.closest?.("button,select,input,a,label,.mi,.si,.fpx-i,.fpx-l,.wm div,.pm div,[onclick]");
+    if (t && !t.closest(".ui-bg")) last = t.getBoundingClientRect();
+  }, true);
+  function place(bg, box, r) {
+    if (!r || !(r.width || r.height)) return; // nothing to attach to: stays centred
+    bg.style.background = "transparent";
+    const w = Math.min(300, innerWidth - 16), below = innerHeight - r.bottom - 14, above = r.top - 14;
+    Object.assign(box.style, { position: "fixed", width: w + "px", left: Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px" });
+    const h = box.offsetHeight, down = h <= below || below >= above, max = Math.max(160, Math.min(down ? below : above, innerHeight * 0.8));
+    let top = down ? r.bottom + 6 : r.top - 6 - Math.min(h, max);
+    if (box.querySelector("input")) top = Math.min(top, innerHeight * 0.5 - h); // stay above the phone keyboard
+    box.style.maxHeight = max + "px";
+    box.style.top = Math.max(8, Math.min(top, innerHeight - Math.min(h, max) - 8)) + "px";
+  }
+
   // Opens a dialog; resolves with whatever `done` receives (null when dismissed).
-  function dialog(title, fill) {
+  function dialog(title, fill, from) {
+    const rect = from?.getBoundingClientRect() ?? last;
     return new Promise(resolve => {
       const bg = make("div", "ui-bg"), box = make("div", "ui-box"), head = make("div", "ui-head"), x = make("button", "", "✕");
       const done = v => { removeEventListener("keydown", key, true); bg.remove(); resolve(v); };
@@ -44,6 +63,9 @@
       addEventListener("keydown", key, true);
       document.body.append(bg);
       fill(box, done);
+      place(bg, box, rect);
+      const list = box.querySelector(".ui-list"), sel = list?.querySelector(".sel");
+      if (sel) list.scrollTop = sel.offsetTop - list.offsetTop - list.clientHeight / 2;
     });
   }
 
@@ -77,8 +99,7 @@
         b.type = "button"; b.disabled = o.disabled; b.onclick = () => done(i); list.append(b);
       });
       box.append(list);
-      list.querySelector(".sel")?.scrollIntoView({ block: "center" });
-    }).then(i => {
+    }, sel).then(i => {
       if (i === null || i === sel.selectedIndex) return;
       sel.selectedIndex = i;
       sel.dispatchEvent(new Event("input", { bubbles: true }));

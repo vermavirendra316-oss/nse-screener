@@ -9,6 +9,7 @@ import requests
 
 import scanner
 import breadth
+import earnings
 import rotation
 import swing
 import webpage
@@ -21,6 +22,8 @@ def write_chart_data(folder="site"):
     for ticker, g in scanner.load_prices().groupby("Ticker"):
         g = g.dropna(subset=["Open", "High", "Low", "Close"]).sort_values("Date")
         g = g[(g[["Open", "High", "Low", "Close"]] > 0).all(axis=1)].drop_duplicates("Date", keep="last")
+        ohlcv = g[["Open", "High", "Low", "Close", "Volume"]]
+        g = g[~(ohlcv.eq(ohlcv.shift()).all(axis=1) & (g["Volume"] > 0))]
         if g.empty:
             continue
         sym = ticker.removesuffix(".NS")
@@ -68,6 +71,14 @@ def write_meta(folder="site"):
 
 scanner.update_prices()
 Path("site").mkdir(exist_ok=True)
+try:  # most traded stocks first
+    p = scanner.load_prices()
+    p = p[p["Date"] >= p["Date"].max() - pd.Timedelta(days=45)]
+    turnover = (p["Close"] * p["Volume"]).groupby(p["Ticker"]).mean().sort_values(ascending=False)
+    earnings.update([t.removesuffix(".NS") for t in turnover.index])
+except Exception as e:
+    print(f"Result dates skipped: {e}")
+(Path("site") / "earnings.json").write_text(json.dumps(earnings.load(), separators=(",", ":")))
 webpage.build_page("site/screener.html")
 webpage.write_pwa("site")
 write_chart_data("site")
