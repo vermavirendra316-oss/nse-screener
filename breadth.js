@@ -22,18 +22,28 @@
   const off = {};
   let data, period = 126, width = 0;
 
-  function chart(d, n, lines, guides) {
+  function chart(d, n, lines, guides, bars) {
     const W = Math.max(270, (width || 356) - 30), H = 300, R = 30, PW = W - R, PH = H - 24, dates = d.dates.slice(-n), N = dates.length;
     const vis = lines.filter(([k]) => !off[k]), all = vis.flatMap(([k]) => d[k].slice(-n)).filter(v => v != null);
-    const lo = all.length ? Math.min(...all) : 0, hi = all.length ? Math.max(...all) : 100;
+    // Bar charts: first series goes up from zero, second goes down, on one equal scale.
+    const m = bars ? Math.max(1, ...vis.flatMap(([k]) => d[k].slice(-n))) : 0;
+    const lo = bars ? -m : all.length ? Math.min(...all) : 0;
+    const hi = bars ? m : all.length ? Math.max(...all) : 100;
     const X = i => i / Math.max(1, N - 1) * PW, Y = v => 6 + (hi - v) / ((hi - lo) || 1) * PH;
     let g = "";
     for (let t = 0; t <= 4; t++) {
       const v = lo + (hi - lo) * t / 4;
-      g += `<line x1="0" x2="${PW}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--bd)" stroke-width=".5"/><text x="${PW + 3}" y="${Y(v) + 3}" class="ax">${v.toFixed(0)}</text>`;
+      g += `<line x1="0" x2="${PW}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--bd)" stroke-width=".5"/><text x="${PW + 3}" y="${Y(v) + 3}" class="ax">${Math.abs(v).toFixed(0)}</text>`;
     }
     guides.filter(v => v > lo && v < hi).forEach(v => g += `<line x1="0" x2="${PW}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--mut)" stroke-dasharray="3 3"/><text x="2" y="${Y(v) - 2}" class="ax">${v}</text>`);
-    vis.forEach(([k, c]) => g += `<polyline fill="none" stroke="${c}" stroke-width="1.5" points="${d[k].slice(-n).map((v, i) => v == null ? "" : X(i).toFixed(1) + "," + Y(v).toFixed(1)).filter(Boolean).join(" ")}"/>`);
+    if (bars) {
+      const step = PW / N;
+      vis.forEach(([k, c]) => {
+        const sign = k === lines[0][0] ? 1 : -1;
+        d[k].slice(-n).forEach((v, i) => { if (v) g += `<rect x="${(i * step).toFixed(1)}" y="${Math.min(Y(0), Y(sign * v)).toFixed(1)}" width="${Math.max(1, step * .7).toFixed(1)}" height="${Math.abs(Y(sign * v) - Y(0)).toFixed(1)}" fill="${c}"/>`; });
+      });
+      g += `<line x1="0" x2="${PW}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mut)"/>`;
+    } else vis.forEach(([k, c]) => g += `<polyline fill="none" stroke="${c}" stroke-width="1.5" points="${d[k].slice(-n).map((v, i) => v == null ? "" : X(i).toFixed(1) + "," + Y(v).toFixed(1)).filter(Boolean).join(" ")}"/>`);
     [0, Math.floor(N / 2), N - 1].forEach((j, k) => g += `<text x="${k === 2 ? PW : X(j)}" y="${H - 4}" text-anchor="${["start", "middle", "end"][k]}" class="ax">${dates[j].slice(8)}/${dates[j].slice(5, 7)}</text>`);
     return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`;
   }
@@ -43,7 +53,7 @@
     const cell = (label, v, cls = "") => `<div>${label}<br><b class="${cls}">${v ?? "-"}</b></div>`;
     data = d; period = n;
     const periods = [[63, "3M"], [126, "6M"], [252, "1Y"]], name = periods.find(p => p[0] === n)[1];
-    const card = (title, lines, guides) => `<div class="c"><div class="ch"><b>${title} (${name})</b><span>${periods.map(([v, t]) => `<button class="tg${v === n ? " on" : ""}" data-n="${v}">${t}</button>`).join(" ")}</span></div>${chart(d, n, lines, guides)}` +
+    const card = (title, lines, guides, bars) => `<div class="c"><div class="ch"><b>${title} (${name})</b><span>${periods.map(([v, t]) => `<button class="tg${v === n ? " on" : ""}" data-n="${v}">${t}</button>`).join(" ")}</span></div>${chart(d, n, lines, guides, bars)}` +
       `<div class="ixl">${lines.map(([k, c, t]) => `<span data-k="${k}" style="opacity:${off[k] ? .35 : 1}"><i style="background:${c}"></i>${t} <b>${d[k][i] ?? "-"}</b></span>`).join("")}</div></div>`;
     let table = "<tr><th>Date</th><th>Adv</th><th>Dec</th><th>+4%</th><th>-4%</th><th>NH</th><th>NL</th><th>&gt;20</th></tr>";
     for (let j = i; j > Math.max(-1, i - 10); j--)
@@ -52,8 +62,8 @@
       `${cell("Adv / Dec", d.adv[i] + " / " + d.dec[i])}${cell("52W High", d.nh[i], "up")}${cell("52W Low", d.nl[i], "dn")}</div>` +
       `<div class="mut">${d.stocks} liquid stocks</div>` +
       card("% above SMA", [["p20", "#26a69a", "SMA20"], ["p50", "#2962ff", "SMA50"], ["p200", "#f0a020", "SMA200"]], [20, 50, 80]) +
-      card("52W Highs vs Lows", [["nh", "#26a69a", "High"], ["nl", "#ef5350", "Low"]], []) +
-      card("4% movers", [["up4", "#26a69a", "Up"], ["dn4", "#ef5350", "Down"]], []) +
+      card("52W Highs vs Lows", [["nh", "#26a69a", "High"], ["nl", "#ef5350", "Low"]], [], true) +
+      card("4% movers", [["up4", "#26a69a", "Up"], ["dn4", "#ef5350", "Down"]], [], true) +
       `<div class="c"><table>${table}</table></div>`;
     box.querySelectorAll("[data-n]").forEach(b => b.onclick = () => show(d, +b.dataset.n));
     box.querySelectorAll("[data-k]").forEach(e => e.onclick = () => { off[e.dataset.k] = !off[e.dataset.k]; show(d, n); });
