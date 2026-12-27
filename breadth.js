@@ -5,42 +5,65 @@
   box.classList.remove("soon");
   box.textContent = "Loading…";
   const style = document.createElement("style");
-  style.textContent = "#v-breadth{max-width:720px;margin:0 auto;padding:8px;font-size:12px}" +
-    "#v-breadth .c{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px;margin-bottom:6px}" +
+  // Same look as the Sector RS chart on the Screener page.
+  style.textContent = "#v-breadth{max-width:720px;margin:0 auto;padding:8px;font-size:13px}" +
+    "#v-breadth .c{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:6px;margin-top:8px}" +
     "#v-breadth .g{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;text-align:center}" +
-    "#v-breadth svg{width:100%;height:auto;display:block}#v-breadth table{width:100%;border-collapse:collapse;font-size:11px}" +
-    "#v-breadth td,#v-breadth th{padding:4px 2px;text-align:right;border-bottom:1px solid var(--bd)}" +
-    "#v-breadth button{font-size:11px;padding:2px 8px}";
+    "#v-breadth .ch{display:flex;justify-content:space-between;align-items:center;padding:0 3px;gap:6px}" +
+    "#v-breadth .tg{min-height:34px;padding:6px 11px;font-family:inherit;font-size:14px;font-weight:500;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px}" +
+    "#v-breadth .tg.on{background:var(--fg);color:var(--bg)}" +
+    "#v-breadth svg{display:block;max-width:100%}#v-breadth .ax{fill:var(--mut);font-size:9px}" +
+    "#v-breadth .ixl{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:6px}" +
+    "#v-breadth .ixl span{cursor:pointer;font-size:11px;border:1px solid var(--bd);border-radius:99px;padding:2px 8px;display:inline-flex;gap:5px;align-items:center}" +
+    "#v-breadth .ixl i{width:8px;height:8px;border-radius:2px;display:inline-block}" +
+    "#v-breadth table{width:100%;border-collapse:collapse;font-size:11px}" +
+    "#v-breadth td,#v-breadth th{padding:4px 2px;text-align:right;border-bottom:1px solid var(--bd)}";
   document.head.append(style);
+  const off = {};
+  let data, period = 126, width = 0;
 
   function chart(d, n, lines, guides) {
-    const W = 340, H = 150, P = 26, dates = d.dates.slice(-n);
-    const all = lines.flatMap(([k]) => d[k].slice(-n)).filter(v => v != null);
-    const lo = Math.min(0, ...all), hi = Math.max(1, ...all);
-    const X = i => i / Math.max(1, dates.length - 1) * (W - P), Y = v => 6 + (hi - v) / (hi - lo) * (H - 22);
-    const text = (x, y, t, a = "start") => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="9" fill="var(--mut)">${t}</text>`;
-    return `<svg viewBox="0 0 ${W} ${H}">` +
-      guides.filter(v => v >= lo && v <= hi).map(v => `<path d="M0 ${Y(v)}H${W - P}" stroke="var(--mut)" stroke-dasharray="3 3" opacity=".6"/>` + text(W - P + 3, Y(v) + 3, v)).join("") +
-      lines.map(([k, c]) => `<polyline fill="none" stroke="${c}" stroke-width="1.4" points="${d[k].slice(-n).map((v, i) => v == null ? "" : X(i).toFixed(1) + "," + Y(v).toFixed(1)).join(" ")}"/>`).join("") +
-      text(0, H - 2, dates[0]) + text(W - P, H - 2, dates[dates.length - 1], "end") + "</svg>";
+    const W = Math.max(270, (width || 356) - 30), H = 300, R = 30, PW = W - R, PH = H - 24, dates = d.dates.slice(-n), N = dates.length;
+    const vis = lines.filter(([k]) => !off[k]), all = vis.flatMap(([k]) => d[k].slice(-n)).filter(v => v != null);
+    const lo = all.length ? Math.min(...all) : 0, hi = all.length ? Math.max(...all) : 100;
+    const X = i => i / Math.max(1, N - 1) * PW, Y = v => 6 + (hi - v) / ((hi - lo) || 1) * PH;
+    let g = "";
+    for (let t = 0; t <= 4; t++) {
+      const v = lo + (hi - lo) * t / 4;
+      g += `<line x1="0" x2="${PW}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--bd)" stroke-width=".5"/><text x="${PW + 3}" y="${Y(v) + 3}" class="ax">${v.toFixed(0)}</text>`;
+    }
+    guides.filter(v => v > lo && v < hi).forEach(v => g += `<line x1="0" x2="${PW}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--mut)" stroke-dasharray="3 3"/><text x="2" y="${Y(v) - 2}" class="ax">${v}</text>`);
+    vis.forEach(([k, c]) => g += `<polyline fill="none" stroke="${c}" stroke-width="1.5" points="${d[k].slice(-n).map((v, i) => v == null ? "" : X(i).toFixed(1) + "," + Y(v).toFixed(1)).filter(Boolean).join(" ")}"/>`);
+    [0, Math.floor(N / 2), N - 1].forEach((j, k) => g += `<text x="${k === 2 ? PW : X(j)}" y="${H - 4}" text-anchor="${["start", "middle", "end"][k]}" class="ax">${dates[j].slice(8)}/${dates[j].slice(5, 7)}</text>`);
+    return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`;
   }
 
   function show(d, n) {
     const i = d.dates.length - 1;
     const cell = (label, v, cls = "") => `<div>${label}<br><b class="${cls}">${v ?? "-"}</b></div>`;
-    const card = (title, lines, guides) => `<div class="c"><b>${title}</b> ${lines.map(([, c, t]) => `<span style="color:${c}">● ${t}</span>`).join(" ")}${chart(d, n, lines, guides)}</div>`;
+    data = d; period = n;
+    const periods = [[63, "3M"], [126, "6M"], [252, "1Y"]], name = periods.find(p => p[0] === n)[1];
+    const card = (title, lines, guides) => `<div class="c"><div class="ch"><b>${title} (${name})</b><span>${periods.map(([v, t]) => `<button class="tg${v === n ? " on" : ""}" data-n="${v}">${t}</button>`).join(" ")}</span></div>${chart(d, n, lines, guides)}` +
+      `<div class="ixl">${lines.map(([k, c, t]) => `<span data-k="${k}" style="opacity:${off[k] ? .35 : 1}"><i style="background:${c}"></i>${t} <b>${d[k][i] ?? "-"}</b></span>`).join("")}</div></div>`;
     let table = "<tr><th>Date</th><th>Adv</th><th>Dec</th><th>+4%</th><th>-4%</th><th>NH</th><th>NL</th><th>&gt;20</th></tr>";
     for (let j = i; j > Math.max(-1, i - 10); j--)
       table += `<tr><td>${d.dates[j].slice(5)}</td>` + ["adv", "dec", "up4", "dn4", "nh", "nl", "p20"].map(k => `<td>${d[k][j] ?? "-"}</td>`).join("") + "</tr>";
     box.innerHTML = `<div class="c g">${cell("&gt;SMA20 %", d.p20[i])}${cell("&gt;SMA50 %", d.p50[i])}${cell("&gt;SMA200 %", d.p200[i])}` +
       `${cell("Adv / Dec", d.adv[i] + " / " + d.dec[i])}${cell("52W High", d.nh[i], "up")}${cell("52W Low", d.nl[i], "dn")}</div>` +
-      `<p>${[[63, "3M"], [126, "6M"], [252, "1Y"]].map(([v, t]) => `<button data-n="${v}">${v === n ? "✓ " : ""}${t}</button>`).join(" ")} <span class="mut">${d.stocks} liquid stocks</span></p>` +
-      card("% above SMA", [["p20", "#26a69a", "20"], ["p50", "#2962ff", "50"], ["p200", "#f0a020", "200"]], [20, 50, 80]) +
+      `<div class="mut">${d.stocks} liquid stocks</div>` +
+      card("% above SMA", [["p20", "#26a69a", "SMA20"], ["p50", "#2962ff", "SMA50"], ["p200", "#f0a020", "SMA200"]], [20, 50, 80]) +
       card("52W Highs vs Lows", [["nh", "#26a69a", "High"], ["nl", "#ef5350", "Low"]], []) +
       card("4% movers", [["up4", "#26a69a", "Up"], ["dn4", "#ef5350", "Down"]], []) +
       `<div class="c"><table>${table}</table></div>`;
     box.querySelectorAll("[data-n]").forEach(b => b.onclick = () => show(d, +b.dataset.n));
+    box.querySelectorAll("[data-k]").forEach(e => e.onclick = () => { off[e.dataset.k] = !off[e.dataset.k]; show(d, n); });
   }
+
+  // Redraw at the real width once the tab becomes visible, and after rotation.
+  new ResizeObserver(() => {
+    const w = box.clientWidth;
+    if (w && w !== width) { width = w; if (data) show(data, period); }
+  }).observe(box);
 
   fetch("breadth.json", { cache: "no-cache" })
     .then(r => { if (!r.ok) throw 0; return r.json(); })
