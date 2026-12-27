@@ -471,7 +471,7 @@ let drDoc = null, syncing = false, active = null;
 const drs = new Map(), drT = new Map();
 const TOOLS = [["", "✛", "Cursor"], ["trend-line", "╱", "Trend line"], ["ray", "↗", "Ray"], ["horizontal-ray", "⟼", "Horizontal ray"], ["horizontal-line", "―", "Horizontal line"],
   ["parallel-channel", "▱", "Channel"], ["fib-retracement", "≣", "Fib retracement"], ["rectangle", "▭", "Rectangle"], ["date-and-price-range", "📏", "Measure"],
-  ["bar-pattern", "▥", "Bars pattern"], ["long-position", "⇅", "Long position"], ["brush", "✎", "Brush"]];
+  ["bar-pattern", "▥", "Bars pattern"], ["long-position", "⇅", "Long position"], ["brush", "✎", "Brush"], ["anchored-vwap", "⚓", "AVWAP (anchored VWAP)"]];
 const charts = () => panels.filter(p => p.dm);
 
 function loadDr(sym) {
@@ -537,11 +537,21 @@ const markTool = t => document.querySelectorAll("[data-tool]").forEach(b => b.cl
 function initDraw(p) {
   const D = window.LightweightChartsDrawing;
   if (!D) { note("Drawing library did not load."); return; }
-  p.dm = new D.DrawingManager(p.chart, p.candles, { magnet: opt.magnet ? "weak" : "off", dragToPlace: true, touchHitTolerance: 16 });
+  // The library reads only prices off the candle series, so bars (with volume, for the VWAP) are handed to it here.
+  let from, bars = [];
+  const withVolume = () => {
+    if (p.data !== from) { from = p.data; bars = (from || []).map(([time, open, high, low, close, volume]) => ({ time, open, high, low, close, volume })); }
+    return bars;
+  };
+  p.dm = new D.DrawingManager(p.chart, p.candles, { magnet: opt.magnet ? "weak" : "off", dragToPlace: true, touchHitTolerance: 16, bars: withVolume });
   p.dm.on("change", () => changed(p));
   p.dm.on("add", d => {
     if (syncing) return; // loaded or copied from another panel, not drawn here
-    if (opt.sync.dr === false) p.dm.update({ ...d, visibility: onlyOn(p.cfg.tf) });
+    const change = {};
+    if (opt.sync.dr === false) change.visibility = onlyOn(p.cfg.tf);
+    if (d.kind === "anchored-vwap") // the line only, without bands
+      change.style = { ...d.style, fillBackground: false, levels: d.style.levels.map(l => ({ ...l, visible: false })) };
+    if (Object.keys(change).length) p.dm.update({ ...d, ...change });
     queueMicrotask(() => { if (p.dm?.get(d.id)) { p.dm.select([d.id]); drawBar(p); } });
   });
   p.dm.on("selection", () => { if (!syncing) queueMicrotask(() => drawBar(p)); });
@@ -602,7 +612,7 @@ function coords(p, id) {
   bg.onclick = e => { if (e.target === bg) close(); };
   const head = el("div", "pop-h"); head.append(el("b", "", "Coordinates"), button("✕", close, "Close"));
   const day = t => typeof t === "string" ? t : typeof t === "number" ? new Date(t * 1000).toISOString().slice(0, 10) : `${t.year}-${String(t.month).padStart(2, "0")}-${String(t.day).padStart(2, "0")}`;
-  const noPrice = d.kind === "vertical-line", noDate = d.kind === "horizontal-line";
+  const noPrice = d.kind === "vertical-line" || d.kind === "anchored-vwap", noDate = d.kind === "horizontal-line";
   const rows = d.points.length > 6 ? [] : d.points.map((pt, i) => {
     const line = el("div", "drc-row"), date = el("input"), price = el("input");
     date.type = "date"; date.value = day(pt.time); date.hidden = noDate;
@@ -658,6 +668,7 @@ function putBar(x, y) {
 
 function initTools() {
   opt.fav ||= ["trend-line", "horizontal-ray", "date-and-price-range"];
+  if (!opt.avwap) { opt.avwap = true; if (!opt.fav.includes("anchored-vwap")) opt.fav.push("anchored-vwap"); save(); }
   const magnet = button("🧲", () => {
     opt.magnet = !opt.magnet; magnet.classList.toggle("on", opt.magnet); save();
     charts().forEach(p => p.dm.setMagnet(opt.magnet ? "weak" : "off"));
