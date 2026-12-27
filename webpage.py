@@ -484,6 +484,10 @@ function btCsv(){const n=D.dates.length,from=Math.max(0,n-BTP),rows=backtest().f
  const blob=new Blob([["Date,Symbol,Sector",...rows].join("\n")],{type:"text/csv"}),a=document.createElement("a");
  a.href=URL.createObjectURL(blob);a.download="backtest.csv";document.body.appendChild(a);a.click();a.remove()}
 function togBt(){closeMenus();const b=$("bt");b.hidden=!b.hidden;if(!b.hidden){$("btb").textContent="Calculating…";setTimeout(()=>{btRender();b.scrollIntoView({block:"start"})},30)}}
+function mAxis(dt,X,y,end){const M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],N=dt.length,st=[];dt.forEach((d,j)=>{if(j&&d.slice(5,7)!==dt[j-1].slice(5,7))st.push(j)});
+ const t=(x,s,a)=>`<text x="${x}" y="${y}" text-anchor="${a}" class="ax">${s}</text>`,m=j=>M[+dt[j].slice(5,7)-1];
+ if(st.length<2)return[0,Math.floor(N/2),N-1].map((j,k)=>t(k===2?end:X(j),+dt[j].slice(8)+" "+m(j),["start","middle","end"][k])).join("");
+ let g="",lx=-99;if(X(st[0])-X(0)>=26)st.unshift(0);st.forEach(j=>{const x=X(j);if(x-lx>=21&&x<=end-18){lx=x;g+=t(x,m(j),"start")}});return g}
 function btRender(){
  const sigs=backtest(),n=D.dates.length,from=Math.max(0,n-BTP),tot={};
  sigs.forEach(q=>{if(q.t>=from)tot[q.sec]=(tot[q.sec]||0)+1});
@@ -499,8 +503,7 @@ function btRender(){
  per.forEach((o,i)=>{let acc=0;const x=L+i*bw,t=from+i;
   secs.forEach(s=>{const c=o[s]||0;if(!c)return;const y1=Y(acc+c),h=Y(acc)-y1;g+=`<rect x="${x+.3}" y="${y1}" width="${Math.max(.8,bw-.6)}" height="${h}" fill="${col[s]}"/>`;acc+=c});
   g+=`<rect x="${x}" y="${Tp}" width="${bw}" height="${PH}" fill="${BTD===t?"rgba(128,128,128,.25)":"transparent"}" onclick="BTD=${t};btRender()"/>`});
- const lab=Math.max(1,Math.floor(per.length/5));
- per.forEach((o,i)=>{if(i%lab===0)g+=`<text x="${L+i*bw}" y="${H-5}" class="ax">${D.dates[from+i].slice(8)}/${D.dates[from+i].slice(5,7)}</text>`});
+ g+=mAxis(D.dates.slice(from,n),i=>L+i*bw,H-5,W-4);
  const leg=secs.map((s,i)=>`<span onclick="btTog(${i})" style="display:inline-flex;align-items:center;gap:5px;margin:3px 10px 3px 0;font-size:12px;cursor:pointer;opacity:${BTX[s]?.35:1}"><i style="min-width:20px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:5px;background:${col[s]};color:#000;font:600 11px/18px system-ui;font-style:normal;text-align:center;display:inline-block">${cnt[s]||0}</i>${s}</span>`).join("");
  const opt=[[5,"5 days"],[21,"1 month"],[63,"3 months"],[126,"6 months"],[252,"1 year"]].map(([v,t])=>`<option value="${v}"${v===BTP?" selected":""}>${t}</option>`).join("");
  let h=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;color:var(--fg)"><span style="display:flex;gap:8px;align-items:center"><b style="font-size:13px">BACKTEST HISTORY</b><select aria-label="Backtest range" onchange="BTP=+this.value;BTD=-1;btRender()">${opt}</select></span><button class="tg" onclick="btCsv()">Download csv</button></div>`;
@@ -568,7 +571,7 @@ function rsChart(){const el=$("rsc");if(!el)return;const Q=BAS==="rs",A=AM(),n=D
  for(let t=0;t<=4;t++){const v=lo+(hi-lo)*t/4;g+=`<line x1="0" x2="${PW}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--bd)" stroke-width=".5"/><text x="${PW+3}" y="${Y(v)+3}" class="ax">${f(v,0)}</text>`}
  (Q?[50,70]:[40,60]).forEach(v=>{if(v>lo&&v<hi)g+=`<line x1="0" x2="${PW}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--mut)" stroke-dasharray="3 3"/><text x="2" y="${Y(v)-2}" class="ax">${v}</text>`});
  vis.forEach(o=>{g+=`<polyline points="${o.v.map((v,j)=>v==null?"":X(j).toFixed(1)+","+Y(v).toFixed(1)).filter(Boolean).join(" ")}" fill="none" stroke="${o.c}" stroke-width="1.5"/>`});
- const dt=D.dates.slice(a);[0,Math.floor(N/2),N-1].forEach((j,k)=>{g+=`<text x="${k===2?PW:X(j)}" y="${H-4}" text-anchor="${k===0?"start":k===2?"end":"middle"}" class="ax">${dt[j].slice(8)}/${dt[j].slice(5,7)}</text>`});
+ g+=mAxis(D.dates.slice(a),X,H-4,PW);
  el.innerHTML=`<div class="card" style="cursor:default;margin-top:8px"><div class="ch"><b>${Q?"Sector RS · avg RS":"Sector MA · % above SMA20, 5D avg"} (${per})</b><span><button class="tg" onclick="rsSet(5)">Top 5</button> <button class="tg" onclick="rsSet(0)">All</button></span></div><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg><div class="ixl">${S.map((o,i)=>`<span style="opacity:${RSH[o.s]?.35:1}" onclick="rsTog(${i})"><i style="background:${o.c}"></i>${nm(o.s)} <b>${f(o.e,0)}</b></span>`).join("")}</div></div>`}
 const IXC=new Map(D.irows.map((x,i)=>[x.s,`hsl(${Math.round(i*137.5)%360} 70% 50%)`])),IXH={};let IXL=[];
 function ixTog(s){IXH[s]=!IXH[s];ixChart()}
@@ -580,7 +583,7 @@ function ixChart(){const el=$("ixc");if(!(cur===PRE&&D.irows.length)){el.innerHT
  for(let t=0;t<=4;t++){const v=lo+(hi-lo)*t/4;g+=`<line x1="0" x2="${PW}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--bd)" stroke-width=".5"/><text x="${PW+3}" y="${Y(v)+3}" class="ax">${f(v,0)}%</text>`}
  g+=`<line x1="0" x2="${PW}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mut)" stroke-dasharray="3 3"/>`;
  vis.forEach(o=>{g+=`<polyline points="${o.v.map((v,j)=>X(j).toFixed(1)+","+Y(v).toFixed(1)).join(" ")}" fill="none" stroke="${colMap()[o.s]}" stroke-width="1.5"/>`});
- const dt=D.dates.slice(a);[0,Math.floor(N/2),N-1].forEach((j,k)=>{g+=`<text x="${k===2?PW:X(j)}" y="${H-4}" text-anchor="${k===0?"start":k===2?"end":"middle"}" class="ax">${dt[j].slice(8)}/${dt[j].slice(5,7)}</text>`});
+ g+=mAxis(D.dates.slice(a),X,H-4,PW);
  el.innerHTML=`<div class="card" style="cursor:default"><div class="ch"><b>Sector strength · ${per} % return</b><span><button class="tg" onclick="ixSet(5)">Top 5</button> <button class="tg" onclick="ixSet(0)">All</button></span></div><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg><div class="ixl">${S.map(o=>`<span style="opacity:${IXH[o.s]?.35:1}" onclick="ixTog('${o.s}')"><i style="background:${colMap()[o.s]}"></i>${nm(o.s)} <b class="${cl(o.e)}">${sg(o.e)}%</b></span>`).join("")}</div></div>`}
 const LV=v=>LOGS?Math.log(v):v;
 function wkInit(){if(WD)return;WD=[];D2W=[];let lk="";D.dates.forEach(d=>{const t=Date.parse(d+"T00:00:00Z"),k=t-((new Date(t).getUTCDay()+6)%7)*864e5;if(k!==lk){WD.push(d);lk=k}else WD[WD.length-1]=d;D2W.push(WD.length-1)})}
