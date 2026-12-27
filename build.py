@@ -90,5 +90,16 @@ shutil.copytree(Path(__file__).parent / "vendor", Path("site") / "vendor", dirs_
 swing.write("site")
 rotation.write("site")
 breadth.write("site")
+# Security: allowed sources (CSP) and no framing. Add a new outside service here before app.html uses it.
+SECURITY = """<!-- Only these sources may run or receive data. Add a new outside service here before using it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self' data:; connect-src 'self' https://*.googleapis.com https://nse-fyers.scanchart.workers.dev; frame-src 'self' https://nse-dashboard-8426c.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+<!-- Clickjacking: show nothing if another page puts this one in a frame. -->
+<script>if(window.top!==window.self)document.documentElement.style.display="none"</script>
+"""
+page = Path("site") / "app.html"
+text, charset = page.read_text(encoding="utf-8"), '<meta charset="utf-8">\n'
+if charset not in text:
+    raise SystemExit("app.html: charset tag not found, security tags not added")
+page.write_text(text.replace(charset, charset + SECURITY, 1), encoding="utf-8")
 # Copy last: the writers above add their tab scripts to app.html.
 shutil.copy(Path("site") / "app.html", Path("site") / "index.html")  # main link opens the dashboard
