@@ -22,6 +22,11 @@
   const off = {};
   let data, period = 126, width = 0;
 
+  function mAxis(dt,X,y,end){const M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],N=dt.length,st=[];dt.forEach((d,j)=>{if(j&&d.slice(5,7)!==dt[j-1].slice(5,7))st.push(j)});
+   const t=(x,s,a)=>`<text x="${x}" y="${y}" text-anchor="${a}" class="ax">${s}</text>`,m=j=>M[+dt[j].slice(5,7)-1];
+   if(st.length<2)return[0,Math.floor(N/2),N-1].map((j,k)=>t(k===2?end:X(j),+dt[j].slice(8)+" "+m(j),["start","middle","end"][k])).join("");
+   let g="",lx=-99;if(X(st[0])-X(0)>=26)st.unshift(0);st.forEach(j=>{const x=X(j);if(x-lx>=21&&x<=end-18){lx=x;g+=t(x,m(j),"start")}});return g}
+
   function chart(d, n, lines, guides, bars) {
     const W = Math.max(270, (width || 356) - 30), H = 300, R = 30, PW = W - R, PH = H - 24, dates = d.dates.slice(-n), N = dates.length;
     const vis = lines.filter(([k]) => !off[k]), all = vis.flatMap(([k]) => d[k].slice(-n)).filter(v => v != null);
@@ -44,7 +49,7 @@
       });
       g += `<line x1="0" x2="${PW}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mut)"/>`;
     } else vis.forEach(([k, c]) => g += `<polyline fill="none" stroke="${c}" stroke-width="1.5" points="${d[k].slice(-n).map((v, i) => v == null ? "" : X(i).toFixed(1) + "," + Y(v).toFixed(1)).filter(Boolean).join(" ")}"/>`);
-    [0, Math.floor(N / 2), N - 1].forEach((j, k) => g += `<text x="${k === 2 ? PW : X(j)}" y="${H - 4}" text-anchor="${["start", "middle", "end"][k]}" class="ax">${dates[j].slice(8)}/${dates[j].slice(5, 7)}</text>`);
+    g += mAxis(dates, bars ? i => (i + .5) * PW / N : X, H - 4, PW);
     return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`;
   }
 
