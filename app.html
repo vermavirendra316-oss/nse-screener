@@ -177,9 +177,13 @@ body.dash:not([data-tab=chart]) #gohome{display:block}
 #drbar[hidden]{display:none}
 #drbar button{min-width:28px;height:28px;padding:0 4px;font-size:13px}
 #drbar button.dot{min-width:20px;width:20px;height:20px;border-radius:50%;border:2px solid transparent;padding:0}#drbar button.dot.sel{border-color:var(--fg)}
-.drc{padding-bottom:12px}.drc .pop-h{display:flex;justify-content:space-between;align-items:center;padding:8px 14px}
-.drc-row{display:flex;gap:6px;align-items:center;padding:5px 12px}.drc-row input{flex:1;min-width:0;font-size:16px}.drc-row span{font-size:12px;color:var(--mut)}
-.drc-ok{margin:8px 12px 0}.drc p{margin:0;padding:10px 14px}
+.ui-bg.drc-bg{background:transparent;display:block;padding:0}
+.drc{position:fixed;box-sizing:border-box;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.4);padding:6px 8px;display:flex;flex-direction:column;gap:5px}
+.drc-row{display:flex;gap:8px;align-items:center}.drc-row input{flex:1;min-width:0;font-size:16px}.drc-row span{font-size:12px;color:var(--mut);min-width:42px}
+.dpad{position:absolute;z-index:4;touch-action:none;overflow:hidden}
+.dpad i{position:absolute;width:11px;height:11px;margin:-6px 0 0 -6px;border:2px solid #2962ff;border-radius:50%;background:var(--bg);pointer-events:none}
+.dpad.idle>*{display:none}
+.dpad u{position:absolute;top:0;bottom:0;border-left:1px dashed var(--mut);pointer-events:none}
 </style>
 <script>try{if(localStorage.theme)document.documentElement.dataset.theme=localStorage.theme}catch(e){}</script>
 </head>
@@ -373,7 +377,8 @@ function liveBar(p) {
   p.data = bar[0] === last[0] ? [...p.data.slice(0, -1), bar] : [...p.data, bar];
   p.candles.update({ time: bar[0], open: bar[1], high: bar[2], low: bar[3], close: bar[4] });
   p.vols.update({ time: bar[0], value: bar[5], color: bar[4] >= bar[1] ? "#26a69a66" : "#ef535066" });
-  p.info.textContent = `LIVE ${v.lp} (${v.chp >= 0 ? "+" : ""}${v.chp}%) · ${p.base}`;
+  p.live = `LIVE ${v.lp} (${v.chp >= 0 ? "+" : ""}${v.chp}%)`;
+  paint(p);
 }
 function fyStop() { clearInterval(fyTimer); fyTimer = null; live.clear(); $("fyb").classList.remove("on"); }
 async function fyStatus() {
@@ -528,9 +533,64 @@ function changed(p) {
   drT.set(sym, setTimeout(() => setD(ref, { v2: json, items: rec.old }).catch(e => note("Drawing not saved: " + (e.code || e.message))), 600));
 }
 
+let arming = false;
 function setTool(t) {
+  arming = true;
   charts().forEach(p => p.dm.setTool(t || null));
+  if (t) { charts().forEach(p => p.dm.select([])); $("drbar").hidden = true; } // the old settings bar would be in the way
+  arming = false;
   markTool(t);
+  charts().forEach(showCursor);
+}
+const touchScreen = () => matchMedia("(pointer: coarse)").matches;
+// A sheet over the price pane while a tool is armed. Finger movement moves the cursor, wherever the finger is.
+// (The brush is left to the library: it draws under the finger.)
+function showCursor(p) {
+  const tool = p.dm?.tool();
+  if (!tool || tool === "brush" || !touchScreen() || !p.data || intraday(p.cfg.tf)) {
+    if (p.pad) { p.pad.remove(); p.pad = null; p.chart.clearCrosshairPosition(); paint(p); }
+    return;
+  }
+  if (p.pad) return;
+  const pad = p.pad = el("div", "dpad"), dot = el("i"), vline = el("u"), host = p.chart.chartElement().parentElement;
+  pad.append(vline, dot);
+  host.style.position = "relative"; host.append(pad);
+  const pane = p.candles.getPane().getHTMLElement().getBoundingClientRect(), box = host.getBoundingClientRect();
+  const width = p.chart.timeScale().width(), height = pane.height;
+  Object.assign(pad.style, { left: "0px", top: pane.top - box.top + "px", width: width + "px", height: height + "px" });
+  let x = width / 2, y = height * 0.7, // below the middle, clear of the floating toolbar
+     last = null, moved = 0;
+  const clamp = (v, hi) => Math.max(0, Math.min(v, hi));
+  const snapped = () => {
+    const ts = p.chart.timeScale(), i = Math.round(ts.coordinateToLogical(x) ?? 0);
+    return { i, point: p.dm.placementPoint({ x: ts.logicalToCoordinate(i) ?? x, y }) };
+  };
+  const show = () => {
+    const { i, point } = snapped(), bar = p.data[i], price = p.candles.coordinateToPrice(point.y);
+    dot.style.left = point.x + "px"; dot.style.top = point.y + "px";
+    for (const q of panels) if (q.pad && q !== p) q.pad.classList.add("idle");
+    pad.classList.remove("idle");
+    vline.style.left = point.x + "px"; vline.hidden = !!bar; // past the last bar the chart has no line of its own
+    if (bar && price != null) p.chart.setCrosshairPosition(price, bar[0], p.candles); else p.chart.clearCrosshairPosition();
+    paint(p, bar?.[0]); syncCross(p, bar?.[0], price);
+    p.dm.cursor = point; p.dm.redraw(); // the library draws the preview from the placed point to here
+  };
+  pad.onpointerdown = e => { e.preventDefault(); pad.setPointerCapture(e.pointerId); last = [e.clientX, e.clientY]; moved = 0; show(); };
+  pad.onpointermove = e => {
+    if (!last) return;
+    const dx = e.clientX - last[0], dy = e.clientY - last[1];
+    last = [e.clientX, e.clientY]; moved += Math.abs(dx) + Math.abs(dy);
+    x = clamp(x + dx, width); y = clamp(y + dy, height); show();
+  };
+  pad.onpointercancel = () => { last = null; };
+  pad.onpointerup = () => {
+    if (!last) return;
+    last = null;
+    if (moved > 8) return; // a drag only moves the cursor
+    p.dm.placementClick(snapped().point);
+    if (p.pad) show();
+  };
+  if (p === chartNow()) show(); else pad.classList.add("idle");
 }
 const markTool = t => document.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === (t || "")));
 
@@ -555,7 +615,12 @@ function initDraw(p) {
     queueMicrotask(() => { if (p.dm?.get(d.id)) { p.dm.select([d.id]); drawBar(p); } });
   });
   p.dm.on("selection", () => { if (!syncing) queueMicrotask(() => drawBar(p)); });
-  p.dm.on("tool", () => { if (p === active) markTool(p.dm.tool()); });
+  p.dm.on("tool", () => {
+    if (p === active) markTool(p.dm.tool());
+    // Finished on one chart: the others stop waiting too.
+    if (arming) return; // setTool itself is changing every chart
+    if (!p.dm.tool() && !syncing) setTool(""); else showCursor(p);
+  });
 }
 
 const onlyOn = tf => ({
@@ -596,46 +661,42 @@ function drawBar(p) {
   });
   const width = button((d.style.width || 1) + "px", () => restyle(st => ({ width: (st.width || 1) % 4 + 1 })), "Line width");
   const del = button("🗑", () => { p.dm.remove(d.id); bar.hidden = true; }, "Delete drawing");
-  const more = button("⚙", () => coords(p, d.id), "Coordinates");
-  bar.replaceChildren(...dots, width, del, more);
+  const priced = !["vertical-line", "anchored-vwap"].includes(d.kind) && d.points.length <= 6; // the rest have no price to type
+  bar.replaceChildren(...dots, width, del, ...(priced ? [button("⚙", () => coords(p, d.id), "Coordinates")] : []));
   bar.hidden = false;
   const r = p.chart.chartElement().getBoundingClientRect();
   const min = $("side").hidden ? 4 : $("side").getBoundingClientRect().right + 2; // never over the drawing tools
   bar.style.left = Math.max(min, Math.min(r.left + r.width / 2 - bar.offsetWidth / 2, innerWidth - bar.offsetWidth - 4)) + "px";
   bar.style.top = Math.max(4, r.top + 4) + "px";
 }
-// Date and price of each point of a drawing.
+// Price of each point of a drawing, in a box joined to the settings bar.
 function coords(p, id) {
   const d = p.dm.get(id);
   if (!d) return;
-  const bg = el("div", "ui-bg"), box = el("div", "ui-box drc"), close = () => bg.remove();
+  const bg = el("div", "ui-bg drc-bg"), box = el("div", "drc"), close = () => bg.remove();
   bg.onclick = e => { if (e.target === bg) close(); };
-  const head = el("div", "pop-h"); head.append(el("b", "", "Coordinates"), button("✕", close, "Close"));
-  const day = t => typeof t === "string" ? t : typeof t === "number" ? new Date(t * 1000).toISOString().slice(0, 10) : `${t.year}-${String(t.month).padStart(2, "0")}-${String(t.day).padStart(2, "0")}`;
-  const noPrice = d.kind === "vertical-line" || d.kind === "anchored-vwap", noDate = d.kind === "horizontal-line";
-  const rows = d.points.length > 6 ? [] : d.points.map((pt, i) => {
-    const line = el("div", "drc-row"), date = el("input"), price = el("input");
-    date.type = "date"; date.value = day(pt.time); date.hidden = noDate;
-    price.type = "number"; price.step = "0.05"; price.value = +pt.price.toFixed(2); price.hidden = noPrice;
-    date.ariaLabel = `Point ${i + 1} date`; price.ariaLabel = `Point ${i + 1} price`;
-    line.append(el("span", "", "Point " + (i + 1)), date, price);
-    return { line, date, price, pt };
+  const rows = d.points.map((pt, i) => {
+    const line = el("label", "drc-row"), price = el("input"), shown = +pt.price.toFixed(2);
+    price.type = "number"; price.step = "0.05"; price.value = shown;
+    line.append(el("span", "", d.points.length > 1 ? "Price " + (i + 1) : "Price"), price);
+    return { line, price, pt, shown: String(shown) };
   });
   const ok = button("Apply", () => {
-    const points = rows.map(({ date, price, pt }) => {
-      let time = pt.time;
-      if (!noDate && date.value && date.value !== day(pt.time)) // a holiday moves to the next trading day
-        time = p.data.find(q => q[0] >= date.value)?.[0] ?? date.value;
+    const points = rows.map(({ price, pt, shown }) => {
       const n = parseFloat(price.value);
-      return { ...pt, time, price: !noPrice && n > 0 && price.value !== String(+pt.price.toFixed(2)) ? n : pt.price };
+      return { ...pt, price: n > 0 && price.value !== shown ? n : pt.price };
     });
     const now = p.dm.get(id);
     if (now) p.dm.update({ ...now, points });
     close();
   });
-  ok.className = "drc-ok";
-  box.append(head, ...(rows.length ? [...rows.map(r => r.line), ok] : [el("p", "", "This drawing has too many points to edit by number.")]));
+  box.append(...rows.map(r => r.line), ok);
   bg.append(box); document.body.append(bg);
+  const r = $("drbar").getBoundingClientRect();
+  box.style.width = r.width + "px"; box.style.left = r.left + "px";
+  // Below the bar; above it when the bar is low, so the keyboard does not cover the box.
+  const above = r.bottom + box.offsetHeight > innerHeight * 0.55 && r.top > box.offsetHeight;
+  box.style.top = (above ? r.top - box.offsetHeight + 1 : r.bottom - 1) + "px";
 }
 
 function toolButton([kind, icon, label]) {
@@ -666,9 +727,16 @@ function putBar(x, y) {
   bar.style.left = x + "px"; bar.style.top = y + "px"; opt.tb = [x, y];
 }
 
+// Once per tool added later: put it on the floating toolbar, also over an older saved list.
+function addNewTools() {
+  if (!opt.fav || opt.avwap2) return;
+  opt.avwap2 = true; delete opt.avwap;
+  if (!opt.fav.includes("anchored-vwap")) opt.fav.push("anchored-vwap");
+  save();
+}
 function initTools() {
   opt.fav ||= ["trend-line", "horizontal-ray", "date-and-price-range"];
-  if (!opt.avwap) { opt.avwap = true; if (!opt.fav.includes("anchored-vwap")) opt.fav.push("anchored-vwap"); save(); }
+  addNewTools();
   const magnet = button("🧲", () => {
     opt.magnet = !opt.magnet; magnet.classList.toggle("on", opt.magnet); save();
     charts().forEach(p => p.dm.setMagnet(opt.magnet ? "weak" : "off"));
@@ -828,19 +896,40 @@ function makeChart(p, head) {
   initDraw(p);
   p.box.addEventListener("pointerdown", () => { active = p; markTf(); }, true);
   p.chart.subscribeCrosshairMove(m => {
-    if (!opt.sync.cross || !m.sourceEvent) return;
-    for (const q of panels) {
-      if (q === p || !q.data || intraday(q.cfg.tf) !== intraday(p.cfg.tf)) continue;
-      const bar = m.time && [...q.data].reverse().find(r => r[0] <= m.time);
-      const price = q.sym === p.sym && m.point && !m.paneIndex ? p.candles.coordinateToPrice(m.point.y) : null;
-      if (bar) q.chart.setCrosshairPosition(price ?? bar[4], bar[0], q.candles); else q.chart.clearCrosshairPosition();
-    }
+    if (m.time === undefined) paint(p); else if (m.sourceEvent) paint(p, m.time);
+    // Leaving a chart comes without a source event: the others still have to go back to the latest bar.
+    const left = p.reading && m.time === undefined;
+    p.reading = !!m.sourceEvent && m.time !== undefined;
+    if (m.sourceEvent || left) syncCross(p, m.time, m.point && !m.paneIndex ? p.candles.coordinateToPrice(m.point.y) : null);
   });
   p.chart.timeScale().subscribeVisibleTimeRangeChange(r => {
     if (!opt.sync.range || !r || active !== p) return;
     for (const q of panels) if (q !== p && q.data && intraday(q.cfg.tf) === intraday(p.cfg.tf)) q.chart.timeScale().setVisibleRange(r);
   });
   draw(p);
+}
+
+// Same moment on the other charts.
+function syncCross(p, time, price) {
+  if (!opt.sync.cross) return;
+  for (const q of panels) {
+    if (q === p || !q.data || intraday(q.cfg.tf) !== intraday(p.cfg.tf)) continue;
+    const bar = time && [...q.data].reverse().find(r => r[0] <= time);
+    if (bar) q.chart.setCrosshairPosition((q.sym === p.sym ? price : null) ?? bar[4], bar[0], q.candles); else q.chart.clearCrosshairPosition();
+    paint(q, bar?.[0]);
+  }
+}
+const ohlc = (x, prev) => {
+  const chg = prev ? (x[4] / prev[4] - 1) * 100 : 0;
+  return `O${x[1]} H${x[2]} L${x[3]} C${x[4]} (${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%)`;
+};
+// The line above the chart: values of the bar at `time`, or of the latest bar.
+function paint(p, time) {
+  if (!p.parts || !p.data) return;
+  const i = time === undefined ? -1 : p.data.findIndex(r => r[0] === time);
+  const parts = i < 0 ? p.parts : { ...p.parts, price: ohlc(p.data[i], p.data[i - 1]), date: typeof time === "string" ? time : "" };
+  const text = Object.keys(ITEMS).filter(k => !p.cfg.hide?.includes(k)).map(k => parts[k]).join(" · ");
+  p.info.textContent = i < 0 && p.live ? `${p.live} · ${text}` : text;
 }
 
 const FC = ["#ff5a52", "#2f81f7", "#7bc67e", "#f6c744", "#b36bff"];
@@ -1239,19 +1328,21 @@ async function draw(p, keep) {
   });
   p.rsiLine?.setData(p.rsi);
   const x = a[a.length - 1], prev = a[a.length - 2];
-  const chg = prev ? (x[4] / prev[4] - 1) * 100 : 0;
   const adr = rows.slice(-20).reduce((s, q) => s + q[2] / q[3], 0) / Math.min(20, rows.length);
   const [mc, rs] = meta[sym] || [];
   const parts = {
-    price: `O${x[1]} H${x[2]} L${x[3]} C${x[4]} (${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%)`,
+    price: ohlc(x, prev),
     adr: `ADR ${((adr - 1) * 100).toFixed(2)}%`,
     mc: `Mkt cap ${mc == null ? "-" : mc + "B"}`,
     rs: `RS ${rs ?? "-"}`,
     date: intra ? "" : rows[rows.length - 1][0]
   };
-  p.base = p.info.textContent = Object.keys(ITEMS).filter(k => !p.cfg.hide?.includes(k)).map(k => parts[k]).join(" · ");
+  p.parts = parts; p.live = "";
+  paint(p);
   toolbar();
   if (!keep) {
+    if (p.pad) { p.pad.remove(); p.pad = null; }
+    requestAnimationFrame(() => { if (panels.includes(p)) showCursor(p); });
     p.touched = false;
     p.range = { from: a.length - (intra ? 120 : opt.months ? opt.months * (w ? 13 / 3 : 21) : w ? 80 : 120), to: a.length + 3 };
     showRange(p);
@@ -1452,7 +1543,9 @@ function start() {
       }
       if (!owner) for (const k of ["fl2", "scr"]) localStorage[k] = JSON.stringify({ ...local[k], ...read(k, {}) });
       localStorage.prefSent = JSON.stringify(cloud);
+      delete opt.avwap2; // the saved list may be older than the new tool
       Object.assign(opt, read("appOpt", {}));
+      addNewTools(); if (ready) favBar();
       if (localStorage.theme) applyTheme(localStorage.theme);
     }
     localStorage.prefOwner = JSON.stringify(uid);
