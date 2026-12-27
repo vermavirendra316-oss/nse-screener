@@ -6,7 +6,7 @@
   box.textContent = "Loading…";
   const style = document.createElement("style");
   // Same look as the Sector RS chart on the Screener page.
-  style.textContent = "#v-breadth{max-width:720px;margin:0 auto;padding:8px;font-size:13px}" +
+  style.textContent = "#v-breadth{width:100%;box-sizing:border-box;padding:8px;font-size:13px}" +
     "#v-breadth .c{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:6px;margin-top:8px}" +
     "#v-breadth .g{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;text-align:center}" +
     "#v-breadth .ch{display:flex;justify-content:space-between;align-items:center;padding:0 3px;gap:6px}" +
