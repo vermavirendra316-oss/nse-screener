@@ -113,7 +113,7 @@ main{max-width:1400px;margin:0 auto;width:100%;box-sizing:border-box;padding:env
 #tbar #cnt{color:#fff}
 #res{padding:8px 0 calc(64px + env(safe-area-inset-bottom))}
 #btn{position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:20;box-shadow:0 3px 10px rgba(0,0,0,.35)}
-#bt{position:fixed;left:8px;right:8px;max-width:720px;bottom:calc(52px + env(safe-area-inset-bottom));max-height:70dvh;overflow:auto;z-index:19;background:var(--bg);border:1px solid var(--bd);border-top:4px solid #3730a3;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.4);padding:10px}
+#bt{margin:12px 0;scroll-margin-top:130px}
 h1{font-size:17px;margin:0 0 1px}.mut{color:var(--mut);font-size:11px}
 .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding-top:6px}
 input,select,button,textarea{font-size:14px;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:6px 8px;font-family:inherit}
@@ -237,7 +237,8 @@ th.srt{cursor:pointer;user-select:none}
  <div class="tw" id="twrap" style="display:none"><table id="tb"></table></div>
  <div id="gr" class="grid"></div>
  <div id="nores" class="mut" style="text-align:center;padding:24px 0" hidden>No stocks match. Change or reset your filters.</div>
- <div id="btw"><button id="btn" class="tg" onclick="togBt()">📊 Backtest history</button><div id="bt" hidden><div id="btb" class="mut"></div></div></div>
+ <div id="bt" hidden><div id="btb" class="mut"></div></div>
+<button id="btn" class="tg" onclick="togBt()">📊 Backtest history</button>
 <textarea id="tv" readonly hidden></textarea>
 </div>
 </main>
@@ -378,7 +379,7 @@ function paintCards(){const gr=$("gr");
  gr.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;
  LW=W;LT=T;cardN=Math.min(Math.max(CB,KEEP),R.length);KEEP=0;
  gr.innerHTML=R.slice(0,cardN).map((x,i)=>card(x,i,W,T)).join("")}
-function growCards(){if(view!=="c"||cardN>=R.length)return;const from=cardN;cardN=Math.min(R.length,cardN+CB);
+function growCards(){if(view!=="c"||cardN>=R.length||!$("bt").hidden)return;const from=cardN;cardN=Math.min(R.length,cardN+CB);
  $("gr").insertAdjacentHTML("beforeend",R.slice(from,cardN).map((x,k)=>card(x,from+k,LW,LT)).join(""))}
 const upOK=x=>{const s50=x.m[2][x.m[2].length-1],s200=x.m[4][x.m[4].length-1];return s50!=null&&s200!=null&&x.c>s50&&s50>s200};
 const NUMF=[["pc",x=>x.c],["mc",x=>x.mc],["vo",x=>x.av/1000],["to",x=>x.to],["ad",x=>x.adr],["hi",x=>x.fh==null?null:-x.fh],["vs",x=>x.vr],["rs",x=>x.rs],["p1",x=>x.p1],["p3",x=>x.p3],["p6",x=>x.p6],["p12",x=>x.p12]];
@@ -482,7 +483,7 @@ function btTog(i){const s=BTSECS[i];BTX[s]=!BTX[s];btRender()}
 function btCsv(){const n=D.dates.length,from=Math.max(0,n-BTP),rows=backtest().filter(q=>q.t>=from).map(q=>[D.dates[q.t],q.s,q.sec.replace(/,/g," ")].join(","));
  const blob=new Blob([["Date,Symbol,Sector",...rows].join("\n")],{type:"text/csv"}),a=document.createElement("a");
  a.href=URL.createObjectURL(blob);a.download="backtest.csv";document.body.appendChild(a);a.click();a.remove()}
-function togBt(){closeMenus();const b=$("bt");b.hidden=!b.hidden;if(!b.hidden){$("btb").textContent="Calculating…";setTimeout(btRender,30)}}
+function togBt(){closeMenus();const b=$("bt");b.hidden=!b.hidden;if(!b.hidden){$("btb").textContent="Calculating…";setTimeout(()=>{btRender();b.scrollIntoView({block:"start"})},30)}}
 function btRender(){
  const sigs=backtest(),n=D.dates.length,from=Math.max(0,n-BTP),tot={};
  sigs.forEach(q=>{if(q.t>=from)tot[q.sec]=(tot[q.sec]||0)+1});
@@ -635,7 +636,6 @@ $("fl").ontoggle=()=>render();
 $("mk").ontoggle=()=>{if($("mk").open)mkUI()};
 document.addEventListener("click",e=>{if(!$("gp").hidden&&!e.composedPath().includes($("gp").parentElement))$("gp").hidden=true;["smenu","lmenu","sortmenu","smamenu","wmenu"].forEach(i=>{const m=$(i);if(!m.hidden&&!e.composedPath().includes(m.parentElement))m.hidden=true});scbUI();
  if($("fpop").style.display==="block"&&!(e.target.closest&&e.target.closest("#fpop,.fbtn")))fclose()});
-document.addEventListener("click",e=>{if(e.target.tagName!=="A"&&!e.composedPath().includes($("btw")))$("bt").hidden=true});
 document.addEventListener("click",e=>{if($("fpx").style.display==="block"&&!(e.target.closest&&e.target.closest("#fpx")))closeFp()});
 let LWD=innerWidth;addEventListener("resize",()=>{if(innerWidth===LWD)return;LWD=innerWidth;clearTimeout(tm);tm=setTimeout(()=>keepRender(),200)});
 if(CS&&SC[CS])apply(SC[CS].v);

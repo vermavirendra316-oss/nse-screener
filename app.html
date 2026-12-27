@@ -173,6 +173,13 @@ body.dash:not([data-tab=chart]) #gohome{display:block}
 .lph button{background:#ffffff14;border:1px solid #ffffff30;color:#fff}
 .lpb p{margin:14px;overflow-wrap:anywhere}
 #in{margin:0 0 16px;padding:9px 18px;background:var(--grad);color:#fff;border:0;border-radius:99px;font-weight:700}
+#drbar{position:fixed;z-index:25;display:flex;gap:4px;align-items:center;padding:5px 7px;background:var(--bg);border:1px solid var(--bd);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#drbar[hidden]{display:none}
+#drbar button{min-width:28px;height:28px;padding:0 4px;font-size:13px}
+#drbar button.dot{min-width:20px;width:20px;height:20px;border-radius:50%;border:2px solid transparent;padding:0}#drbar button.dot.sel{border-color:var(--fg)}
+.drc{padding-bottom:12px}.drc .pop-h{display:flex;justify-content:space-between;align-items:center;padding:8px 14px}
+.drc-row{display:flex;gap:6px;align-items:center;padding:5px 12px}.drc-row input{flex:1;min-width:0;font-size:16px}.drc-row span{font-size:12px;color:var(--mut)}
+.drc-ok{margin:8px 12px 0}.drc p{margin:0;padding:10px 14px}
 </style>
 <script>try{if(localStorage.theme)document.documentElement.dataset.theme=localStorage.theme}catch(e){}</script>
 </head>
@@ -208,6 +215,7 @@ body.dash:not([data-tab=chart]) #gohome{display:block}
     <div id="dock"></div>
     <div id="rail"><button id="rw" title="Watchlist">☰</button><nav id="tabs" hidden><button data-tab="chart" title="Chart"><i>📈</i>Chart</button><button data-tab="swing" title="Swing Trade"><i>🔁</i>Swing</button><button data-tab="screener" title="Screener"><i>🔍</i>Screen</button><button data-tab="rotation" title="Sector Rotation"><i>🧭</i>Sector</button><button data-tab="breadth" title="Market Breadth"><i>📊</i>Breadth</button></nav></div>
     <div id="tbx"></div>
+    <div id="drbar" hidden></div>
   </section>
   <section id="v-screener" class="view" hidden><iframe id="scr" title="Screener"></iframe></section>
   <section id="v-swing" class="view soon" hidden>Swing Trade: coming in the next phase.</section>
@@ -287,7 +295,27 @@ function earnMarks(sym, bars, weeklyBars, lastDay) {
     const bar = weeklyBars ? [...bars].reverse().find(b => b[0] <= d) : bars.find(b => b[0] >= d);
     if (bar) at.add(bar[0]);
   }
-  return [...at].sort().map(time => ({ time, position: "belowBar", shape: "circle", color: "#7c3aed", text: "E" }));
+  return [...at].sort();
+}
+// Draws the E circles along the bottom edge of the price pane, over the volume bars.
+function bottomMarks(chart) {
+  let times = [], redraw = () => {};
+  const renderer = { draw: target => target.useMediaCoordinateSpace(({ context: c, mediaSize }) => {
+    for (const t of times) {
+      const x = chart.timeScale().timeToCoordinate(t);
+      if (x == null) continue;
+      const y = mediaSize.height - 8;
+      c.fillStyle = "#7c3aed"; c.beginPath(); c.arc(x, y, 7, 0, 2 * Math.PI); c.fill();
+      c.fillStyle = "#fff"; c.font = "bold 9px system-ui"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("E", x, y + 0.5);
+    }
+  }) };
+  const views = [{ renderer: () => renderer, zOrder: () => "top" }];
+  return {
+    attached: a => { redraw = a.requestUpdate; },
+    paneViews: () => views,
+    setMarkers: list => { times = list; redraw(); },
+    markers: () => times
+  };
 }
 
 // ---------- Fyers (read-only, through the Cloudflare Worker) ----------
@@ -511,7 +539,93 @@ function initDraw(p) {
   if (!D) { note("Drawing library did not load."); return; }
   p.dm = new D.DrawingManager(p.chart, p.candles, { magnet: opt.magnet ? "weak" : "off", dragToPlace: true, touchHitTolerance: 16 });
   p.dm.on("change", () => changed(p));
+  p.dm.on("add", d => {
+    if (syncing) return; // loaded or copied from another panel, not drawn here
+    if (opt.sync.dr === false) p.dm.update({ ...d, visibility: onlyOn(p.cfg.tf) });
+    queueMicrotask(() => { if (p.dm?.get(d.id)) { p.dm.select([d.id]); drawBar(p); } });
+  });
+  p.dm.on("selection", () => { if (!syncing) queueMicrotask(() => drawBar(p)); });
   p.dm.on("tool", () => { if (p === active) markTool(p.dm.tool()); });
+}
+
+const onlyOn = tf => ({
+  days: { on: tf === "D", from: 1, to: 366 }, weeks: { on: tf === "W", from: 1, to: 52 },
+  ticks: false, ranges: false, seconds: { on: false, from: 1, to: 59 }, minutes: { on: false, from: 1, to: 59 },
+  hours: { on: false, from: 1, to: 24 }, months: { on: false, from: 1, to: 12 }
+});
+
+const COLORS = ["#2962ff", "#ef5350", "#26a69a", "#ff9800", "#9c27b0", "#808080"];
+let barOf = null;
+const picked = () => barOf && panels.includes(barOf) && barOf.dm?.selection().length === 1 ? barOf.dm.get(barOf.dm.selection()[0]) : null;
+function restyle(change) {
+  const d = picked();
+  if (!d) return;
+  barOf.dm.update({ ...d, style: { ...d.style, ...change(d.style) } });
+  drawBar(barOf);
+}
+function recolor(color) {
+  restyle(st => ({
+    color,
+    ...(st.backgroundColor && { backgroundColor: color }),
+    ...(st.customTextColor && { customTextColor: color }),
+    ...(st.rectMiddleLine && { rectMiddleLine: { ...st.rectMiddleLine, color } }),
+    ...(st.levels && { levels: st.levels.map(l => ({ ...l, color })) })
+  }));
+}
+// Small bar over the chart for the selected drawing.
+function drawBar(p) {
+  const bar = $("drbar");
+  if (p.dm?.selection().length !== 1) { if (barOf === p) bar.hidden = true; return; }
+  barOf = p;
+  const d = picked();
+  if (!d) { bar.hidden = true; return; }
+  const dots = COLORS.map(c => {
+    const b = button("", () => recolor(c), "Colour " + c);
+    b.className = "dot" + (d.style.color === c ? " sel" : ""); b.style.background = c;
+    return b;
+  });
+  const width = button((d.style.width || 1) + "px", () => restyle(st => ({ width: (st.width || 1) % 4 + 1 })), "Line width");
+  const del = button("🗑", () => { p.dm.remove(d.id); bar.hidden = true; }, "Delete drawing");
+  const more = button("⚙", () => coords(p, d.id), "Coordinates");
+  bar.replaceChildren(...dots, width, del, more);
+  bar.hidden = false;
+  const r = p.chart.chartElement().getBoundingClientRect();
+  const min = $("side").hidden ? 4 : $("side").getBoundingClientRect().right + 2; // never over the drawing tools
+  bar.style.left = Math.max(min, Math.min(r.left + r.width / 2 - bar.offsetWidth / 2, innerWidth - bar.offsetWidth - 4)) + "px";
+  bar.style.top = Math.max(4, r.top + 4) + "px";
+}
+// Date and price of each point of a drawing.
+function coords(p, id) {
+  const d = p.dm.get(id);
+  if (!d) return;
+  const bg = el("div", "ui-bg"), box = el("div", "ui-box drc"), close = () => bg.remove();
+  bg.onclick = e => { if (e.target === bg) close(); };
+  const head = el("div", "pop-h"); head.append(el("b", "", "Coordinates"), button("✕", close, "Close"));
+  const day = t => typeof t === "string" ? t : typeof t === "number" ? new Date(t * 1000).toISOString().slice(0, 10) : `${t.year}-${String(t.month).padStart(2, "0")}-${String(t.day).padStart(2, "0")}`;
+  const noPrice = d.kind === "vertical-line", noDate = d.kind === "horizontal-line";
+  const rows = d.points.length > 6 ? [] : d.points.map((pt, i) => {
+    const line = el("div", "drc-row"), date = el("input"), price = el("input");
+    date.type = "date"; date.value = day(pt.time); date.hidden = noDate;
+    price.type = "number"; price.step = "0.05"; price.value = +pt.price.toFixed(2); price.hidden = noPrice;
+    date.ariaLabel = `Point ${i + 1} date`; price.ariaLabel = `Point ${i + 1} price`;
+    line.append(el("span", "", "Point " + (i + 1)), date, price);
+    return { line, date, price, pt };
+  });
+  const ok = button("Apply", () => {
+    const points = rows.map(({ date, price, pt }) => {
+      let time = pt.time;
+      if (!noDate && date.value && date.value !== day(pt.time)) // a holiday moves to the next trading day
+        time = p.data.find(q => q[0] >= date.value)?.[0] ?? date.value;
+      const n = parseFloat(price.value);
+      return { ...pt, time, price: !noPrice && n > 0 && price.value !== String(+pt.price.toFixed(2)) ? n : pt.price };
+    });
+    const now = p.dm.get(id);
+    if (now) p.dm.update({ ...now, points });
+    close();
+  });
+  ok.className = "drc-ok";
+  box.append(head, ...(rows.length ? [...rows.map(r => r.line), ok] : [el("p", "", "This drawing has too many points to edit by number.")]));
+  bg.append(box); document.body.append(bg);
 }
 
 function toolButton([kind, icon, label]) {
@@ -555,7 +669,7 @@ function initTools() {
   }, "Delete selected");
   const wipe = button("🧹", async () => {
     const p = chartNow();
-    if (p?.dm && p.drOk === p.sym && await uiConfirm(`Remove ALL drawings on ${p.sym}?`)) p.dm.clear();
+    if (p?.dm && p.drOk === p.sym && await uiConfirm(`Remove ALL drawings on ${p.sym}?`)) { p.dm.clear(); $("drbar").hidden = true; }
   }, "Remove all drawings");
   const fav = button("★", () => {
     opt.nofav = !opt.nofav; save(); $("tbx").hidden = opt.nofav; fav.classList.toggle("on", !opt.nofav);
@@ -568,11 +682,12 @@ function initTools() {
 }
 
 // ---------- Grid menu and sync ----------
-const SYNC = { sym: "Symbol", int: "Interval", cross: "Crosshair", range: "Date range" };
+const SYNC = { sym: "Symbol", int: "Interval", cross: "Crosshair", range: "Date range", dr: "Drawings" };
 // No browser menu on long press / right click (text boxes and links keep it).
 document.addEventListener("contextmenu", e => { if (!e.target.closest("input,textarea,a")) e.preventDefault(); });
 function initGrid() {
   opt.sync ||= { sym: true, cross: true };
+  opt.sync.dr ??= true;
   const icons = el("div");
   icons.className = "gl";
   for (const [k, t] of [["1", "▢ Single"], ["2v", "◫ 2 side by side"], ["2h", "⊟ 2 stacked"], ["3v", "||| 3 side by side"], ["3h", "☰ 3 stacked"], ["4", "⊞ 2 × 2"], ["6", "⊞ 3 × 2"], ["8", "⊞ 4 × 2"]]) icons.append(button(t, () => { $("grid").hidden = true; build(preset(k)); saveLayout(); }, "Grid " + k));
@@ -581,6 +696,7 @@ function initGrid() {
     box.type = "checkbox"; box.checked = !!opt.sync[k];
     box.onchange = () => {
       opt.sync[k] = box.checked; save();
+      if (k === "dr") note(box.checked ? "New drawings show on 1D and 1W." : "New drawings show only on the timeframe you draw them on.");
       if (k === "sym") { panels.forEach(p => delete p.cfg.sym); panels.forEach(draw); saveLayout(); }
     };
     lab.append(box); return lab;
@@ -598,7 +714,7 @@ function resetDash() {
 }
 
 const showRange = p => { if (p.range) p.chart.timeScale().setVisibleLogicalRange(p.range); };
-function dropChart(p) { p.dm?.destroy(); p.dm = null; p.chart?.remove(); }
+function dropChart(p) { if (barOf === p) { $("drbar").hidden = true; barOf = null; } p.dm?.destroy(); p.dm = null; p.chart?.remove(); }
 
 function build(list) {
   panels.forEach(p => dropChart(p));
@@ -681,7 +797,7 @@ function makeChart(p, head) {
   const L = window.LightweightCharts;
   if (!L) { p.info.textContent = "Chart library did not load. Reload the page."; return; }
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  p.chart = L.createChart(body, { autoSize: true,
+  p.chart = L.createChart(body, { autoSize: true, crosshair: { mode: L.CrosshairMode.Normal },
     layout: { background: { color: css("--bg") }, textColor: css("--mut") },
     grid: { vertLines: { color: css("--card") }, horzLines: { color: css("--card") } },
     rightPriceScale: { borderColor: css("--bd") }, timeScale: { borderColor: css("--bd") } });
@@ -692,8 +808,11 @@ function makeChart(p, head) {
   p.lines = {};
   for (const n in SMA) p.lines[n] = p.chart.addSeries(L.LineSeries, { color: SMA[n], lineWidth: n === "50" ? 2 : 1, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
   p.ema = p.chart.addSeries(L.LineSeries, { color: "#b36bff", lineWidth: 1, lastValueVisible: false, priceLineVisible: false });
-  p.marks = L.createSeriesMarkers(p.candles, []);
+  p.marks = bottomMarks(p.chart);
+  p.candles.attachPrimitive(p.marks);
   for (const ev of ["pointerdown", "wheel"]) body.addEventListener(ev, () => { p.touched = true; }, { capture: true, passive: true });
+  // Touching another chart closes the settings bar of the previous one.
+  body.addEventListener("pointerdown", () => { if (barOf && barOf !== p) barOf.dm?.select([]); }, { capture: true, passive: true });
   p.chart.timeScale().subscribeSizeChange(() => requestAnimationFrame(() => { if (panels.includes(p) && !p.touched) showRange(p); }));
   initDraw(p);
   p.box.addEventListener("pointerdown", () => { active = p; markTf(); }, true);
@@ -702,7 +821,8 @@ function makeChart(p, head) {
     for (const q of panels) {
       if (q === p || !q.data || intraday(q.cfg.tf) !== intraday(p.cfg.tf)) continue;
       const bar = m.time && [...q.data].reverse().find(r => r[0] <= m.time);
-      if (bar) q.chart.setCrosshairPosition(bar[4], bar[0], q.candles); else q.chart.clearCrosshairPosition();
+      const price = q.sym === p.sym && m.point && !m.paneIndex ? p.candles.coordinateToPrice(m.point.y) : null;
+      if (bar) q.chart.setCrosshairPosition(price ?? bar[4], bar[0], q.candles); else q.chart.clearCrosshairPosition();
     }
   });
   p.chart.timeScale().subscribeVisibleTimeRangeChange(r => {
@@ -816,6 +936,8 @@ function rowMenu(p, name, s, row, expand, again) {
   });
   const redo = x => rowMenu(p, name, s, row, x, true);
   const lists = !expand ? [] : [...Object.entries(wl.lists).map(([n, l]) => item((l.includes(s) ? "✓ " : "\u2003 ") + n, () => {
+    const l = wl.lists[n];
+    if (!l) return;
     const i = l.indexOf(s);
     if (i < 0) l.push(s); else l.splice(i, 1);
     saveWatch(); redo(true);
@@ -894,7 +1016,8 @@ function menu(p, kind) {
   const recent = (p.cfg.recent || []).filter(n => Object.hasOwn(wl.lists, n) && n !== name);
   p.menu.replaceChildren(top,
     item((list.includes(opt.sym) ? "Remove " : "Add ") + opt.sym, () => {
-      if (!symbols.includes(opt.sym)) return;
+      const list = wl.lists[name];
+      if (!list || !symbols.includes(opt.sym)) return;
       const i = list.indexOf(opt.sym);
       if (i < 0) list.push(opt.sym); else list.splice(i, 1);
       saveWatch();
@@ -1086,6 +1209,7 @@ async function draw(p, keep) {
   p.chart.applyOptions({ timeScale: { timeVisible: intra } });
   p.candles.setData(a.map(([time, open, high, low, close]) => ({ time, open, high, low, close })));
   p.data = a; p.sym = sym;
+  if (!keep && barOf === p) $("drbar").hidden = true;
   p.marks.setMarkers(intra ? [] : earnMarks(sym, a, w, rows[rows.length - 1][0]));
   if (intra) { syncing = true; p.dm?.clear(); syncing = false; }
   else { p.dm?.setInterval(w ? "1W" : "1D"); showDr(p, sym); }
@@ -1142,6 +1266,7 @@ function showTab(t) {
   // Flags may have changed in the screener tab.
   if (t === "chart") renderWatch();
   ["ind", "grid", "fy", "prof"].forEach(i => $(i).hidden = true);
+  $("drbar").hidden = true;
 }
 
 function initResize() {
