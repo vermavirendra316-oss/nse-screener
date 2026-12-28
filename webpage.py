@@ -245,6 +245,7 @@ th.srt{cursor:pointer;user-select:none}
 <div id="fpx" class="fpx" style="display:none"><div class="fpx-h">Flag / Unflag <b id="fpxs"></b></div><div class="dots" id="fpxd"></div><div class="fpx-i" onclick="fpUnflagAll()">Unflag all symbols</div><div class="fpx-sep"></div><div class="fpx-i" onclick="fpWatch()">Add <b id="fpxw1"></b> to watchlist ›</div><div id="fpxl"></div><div class="fpx-i" id="fpxo">See overview ↗</div></div>
 <div class="pop" id="fpop" style="display:none"><div class="pop-h"><b id="fph"></b><button onclick="fclose()">Done</button></div><div id="fpb"></div></div>
 
+<div id="boot" style="position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;background:#0e1013;color:#c9ccd1;font:16px sans-serif">Loading screener…</div>
 <script src="ui.js"></script>
 <script>
 const D=__DATA__,$=id=>document.getElementById(id),RT=document.documentElement,COL=["#f6c744","#ff8a3d","#4aa3ff","#b36bff","#8a8a8a"],PER={"1W":5,"1M":21,"3M":63,"6M":126,"YTD":0,"1Y":252,"2Y":999},PRE="NSE indices (all)";
@@ -258,6 +259,7 @@ try{if(localStorage.theme)RT.dataset.theme=localStorage.theme;WL=JSON.parse(loca
 if(Object.keys(FLG).length){for(const n in FLG)for(const s2 in FLG[n])if(FL[s2]==null)FL[s2]=FLG[n][s2];FLG={};try{localStorage.fl2=JSON.stringify(FL);localStorage.removeItem("fl")}catch(e){}}
 for(const s2 in FL)if(FL[s2]>4)delete FL[s2];
 for(const k in SC)if(!SC[k].v)SC[k]={v:SC[k],fav:false,last:0};
+D.rows.concat(D.ipoRows||[]).forEach(x=>{if(x.m)return;const c=(x.h0||[]).concat(x.d.map(q=>q[3])),o=c.length-x.d.length;x.m=[10,20,50,150,200].map(n=>{let s=0,k=0;const a=[];for(let i=0;i<c.length;i++){if(c[i]!=null){s+=c[i];k++}if(i>=n&&c[i-n]!=null){s-=c[i-n];k--}if(i>=o)a.push(k===n?Math.round(s/n*100)/100:null)}return a});delete x.h0});
 D.irows=D.irows||[];const IPO="IPO (1Y)";D.ipo=D.ipo||[];D.ipoRows=D.ipoRows||[];const ALL=D.rows.concat(D.irows,D.ipoRows),TVS=Object.fromEntries(D.irows.map(x=>[x.s,x.tv]));WL[PRE]=D.irows.length?D.irows.map(x=>x.s):(D.idxAll||[]);WL[IPO]=D.ipo;
 const f=(v,d=2)=>v==null?"-":v.toFixed(d),cl=v=>v!=null&&v<0?"dn":"up",sg=v=>(v>=0?"+":"")+f(v),kv=v=>v>=1e6?f(v/1e6)+"M":f(v/1e3,0)+"K";
 const avgV=(x,n)=>{const a=x.d.slice(-n);return a.reduce((s,q)=>s+q[4],0)/a.length},adrN=(x,n)=>{const a=x.d.slice(-n);return(a.reduce((s,q)=>s+q[1]/q[2],0)/a.length-1)*100};
@@ -648,6 +650,7 @@ let cq=0;addEventListener("scroll",()=>{if(innerHeight+scrollY>document.document
 addEventListener("pagehide",sv);
 render();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+document.getElementById("boot").remove();
 </script></body></html>"""
 
 
@@ -1010,8 +1013,9 @@ def build_page(path="screener.html", log=print):
             cp = None
             errs.append(f"{x['Symbol']} candle: {e}")
         mc = caps.get(x["Symbol"])
+        h0 = [r(v) for v in g["Close"].iloc[:len(g) - len(t)].tail(199)]
         rows.append(dict(
-            s=x["Symbol"], c=r(x["Close"]), ch=r(x["Chg%"]), adr=r(x["ADR%"]),
+            h0=h0, s=x["Symbol"], c=r(x["Close"]), ch=r(x["Chg%"]), adr=r(x["ADR%"]),
             mc=None if not mc else r(mc / 1e9, 1), p1=r(x["Perf1M%"], 1), p3=r(x["Perf3M%"], 1),
             p6=r(x["Perf6M%"], 1), p12=r(x["Perf12M%"], 1), fh=r(x["FromHigh%"], 1),
             vr=r(x["VolRatio"]), rs=r(x["RS"], 0),
@@ -1027,9 +1031,11 @@ def build_page(path="screener.html", log=print):
     idx_all = sorted({s for lst in idx_out.values() for s in lst})  # preloaded "NSE indices (all)" list
     irows = get_index_rows(dates, log, idx, by) if dates else []
     (scanner.DATA_DIR / "market.json").write_text(json.dumps(market_light(rows, irows)))
+    # The page rebuilds the SMA lines from "h0" + candles, which roughly halves the download.
+    slim = lambda lst: [{k: v for k, v in x.items() if k != "m"} for x in lst]
     html = TEMPLATE.replace("__DATE__", prices["Date"].max().strftime("%d %b %Y")).replace(
-        "__DATA__", json.dumps({"dates": dates, "rows": rows, "idx": idx_out, "idxAll": idx_all, "irows": irows,
-                                "ipo": ipo_out, "ipoRows": ipo_rows},
+        "__DATA__", json.dumps({"dates": dates, "rows": slim(rows), "idx": idx_out, "idxAll": idx_all, "irows": irows,
+                                "ipo": ipo_out, "ipoRows": slim(ipo_rows)},
                                separators=(",", ":")).replace("</", "<\\/"))
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     html = html.replace("</head>", "<style>button.on{background:linear-gradient(135deg,#2563eb,#6d28d9)!important;color:#fff!important}button{font-weight:600}</style></head>", 1)
