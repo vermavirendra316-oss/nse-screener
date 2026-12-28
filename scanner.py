@@ -49,6 +49,24 @@ DEFAULT_FILTERS = dict(
 # --------------------------------------------------------------------------
 # Symbols
 # --------------------------------------------------------------------------
+IPO_DAYS = 365  # a "new listing" is one listed within this many days
+
+
+def _ipo_cutoff() -> str:
+    return (pd.Timestamp.today() - pd.Timedelta(days=IPO_DAYS)).strftime("%Y-%m-%d")
+
+
+def recent_ipos() -> list[str]:
+    """Symbols listed in the last IPO_DAYS days, newest first."""
+    if not SYMBOLS_FILE.exists():
+        return []
+    df = pd.read_csv(SYMBOLS_FILE)
+    if "LISTED" not in df.columns:
+        return []
+    df = df[df["LISTED"].fillna("").astype(str) >= _ipo_cutoff()]
+    return df.sort_values(["LISTED", "SYMBOL"], ascending=[False, True])["SYMBOL"].astype(str).tolist()
+
+
 def get_symbols(refresh: bool = False) -> list[str]:
     """NSE equity symbols (series EQ). Cached in data/symbols.csv.
 
@@ -70,6 +88,8 @@ def get_symbols(refresh: bool = False) -> list[str]:
         except Exception as e:
             r, err = None, e
     if r is None:
+        if SYMBOLS_FILE.exists():   # keep yesterday's list
+            return pd.read_csv(SYMBOLS_FILE)["SYMBOL"].astype(str).tolist()
         fb = Path(__file__).parent / "symbols_fallback.csv"   # optional backup list
         if fb.exists():
             df = pd.read_csv(fb)
@@ -82,8 +102,12 @@ def get_symbols(refresh: bool = False) -> list[str]:
 
     df = pd.read_csv(io.StringIO(r.text))
     df.columns = [c.strip() for c in df.columns]
-    df = df[df["SERIES"].str.strip() == "EQ"]
-    df[["SYMBOL"]].to_csv(SYMBOLS_FILE, index=False)
+    series = df["SERIES"].str.strip()
+    listed = pd.to_datetime(df["DATE OF LISTING"].str.strip(), format="%d-%b-%Y", errors="coerce")
+    df["LISTED"] = listed.dt.strftime("%Y-%m-%d")
+    # New listings often start in the BE (trade-to-trade) series.
+    df = df[(series == "EQ") | ((series == "BE") & (df["LISTED"] >= _ipo_cutoff()))]
+    df[["SYMBOL", "LISTED"]].to_csv(SYMBOLS_FILE, index=False)
     return df["SYMBOL"].tolist()
 
 
@@ -134,7 +158,7 @@ def _download(tickers: list[str], start: str, log=print) -> pd.DataFrame:
 def update_prices(full: bool = False, log=print) -> None:
     """Fetch history once, then only the latest few days on later runs."""
     DATA_DIR.mkdir(exist_ok=True)
-    tickers = [s + ".NS" for s in get_symbols()]
+    tickers = [s + ".NS" for s in get_symbols(refresh=True)]
     full_start = (pd.Timestamp.today() - pd.Timedelta(days=HISTORY_DAYS)).strftime("%Y-%m-%d")
 
     need_full = full or not PRICES_FILE.exists()
@@ -149,6 +173,13 @@ def update_prices(full: bool = False, log=print) -> None:
     else:
         start = (old["Date"].max() - pd.Timedelta(days=7)).strftime("%Y-%m-%d")
         recent = _download(tickers, start, log)
+
+        # A newly listed symbol has no saved history yet: fetch all of it.
+        have = set(old["Ticker"])
+        new = [t for t in tickers if t not in have]
+        if new:
+            recent = pd.concat([recent[~recent["Ticker"].isin(new)],
+                                _download(new, full_start, log)], ignore_index=True)
 
         # A split/bonus changes old prices. If the overlapping days no longer
         # match what we stored, re-download that ticker's full history.

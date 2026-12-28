@@ -258,7 +258,7 @@ try{if(localStorage.theme)RT.dataset.theme=localStorage.theme;WL=JSON.parse(loca
 if(Object.keys(FLG).length){for(const n in FLG)for(const s2 in FLG[n])if(FL[s2]==null)FL[s2]=FLG[n][s2];FLG={};try{localStorage.fl2=JSON.stringify(FL);localStorage.removeItem("fl")}catch(e){}}
 for(const s2 in FL)if(FL[s2]>4)delete FL[s2];
 for(const k in SC)if(!SC[k].v)SC[k]={v:SC[k],fav:false,last:0};
-D.irows=D.irows||[];const ALL=D.rows.concat(D.irows),TVS=Object.fromEntries(D.irows.map(x=>[x.s,x.tv]));WL[PRE]=D.irows.length?D.irows.map(x=>x.s):(D.idxAll||[]);
+D.irows=D.irows||[];const IPO="IPO (1Y)";D.ipo=D.ipo||[];D.ipoRows=D.ipoRows||[];const ALL=D.rows.concat(D.irows,D.ipoRows),TVS=Object.fromEntries(D.irows.map(x=>[x.s,x.tv]));WL[PRE]=D.irows.length?D.irows.map(x=>x.s):(D.idxAll||[]);WL[IPO]=D.ipo;
 const f=(v,d=2)=>v==null?"-":v.toFixed(d),cl=v=>v!=null&&v<0?"dn":"up",sg=v=>(v>=0?"+":"")+f(v),kv=v=>v>=1e6?f(v/1e6)+"M":f(v/1e3,0)+"K";
 const avgV=(x,n)=>{const a=x.d.slice(-n);return a.reduce((s,q)=>s+q[4],0)/a.length},adrN=(x,n)=>{const a=x.d.slice(-n);return(a.reduce((s,q)=>s+q[1]/q[2],0)/a.length-1)*100};
 let cto=null;
@@ -268,8 +268,8 @@ const setC=(id,v)=>{const el=$(id);if(v===undefined)return;if(el.type==="checkbo
 const clean=s=>(s||"").replace(/["'<>\\]/g,"").trim();
 const sv=()=>{try{saveWL();localStorage.scr=JSON.stringify(SC);localStorage.fl2=JSON.stringify(FL);localStorage.as=AS?"1":"0";localStorage.cs=CS;localStorage.grid=JSON.stringify({c:cols,r:rows});localStorage.opt=JSON.stringify({w:TFW?1:0,l:LOGS?1:0,s:SMS})}catch(e){}};
 // Watchlists and flags are shared with the Chart tab through localStorage.
-function saveWL(){const o={...WL};delete o[PRE];const s=JSON.stringify(o),old=localStorage.wl;if(old!==s){localStorage.wl=s;if(old!=null||s!=="{}")localStorage.wlDirty="1"}}
-addEventListener("storage",e=>{if(e.key!=="wl"&&e.key!=="fl2")return;try{const o=JSON.parse(localStorage.wl||"{}");o[PRE]=WL[PRE];WL=o;FL=JSON.parse(localStorage.fl2||"{}")}catch(x){return}if(cur&&!cur.startsWith("@f")&&!WL[cur])cur="";wlUI();keepRender()});
+function saveWL(){const o={...WL};delete o[PRE];delete o[IPO];const s=JSON.stringify(o),old=localStorage.wl;if(old!==s){localStorage.wl=s;if(old!=null||s!=="{}")localStorage.wlDirty="1"}}
+addEventListener("storage",e=>{if(e.key!=="wl"&&e.key!=="fl2")return;try{const o=JSON.parse(localStorage.wl||"{}");o[PRE]=WL[PRE];o[IPO]=WL[IPO];WL=o;FL=JSON.parse(localStorage.fl2||"{}")}catch(x){return}if(cur&&!cur.startsWith("@f")&&!WL[cur])cur="";wlUI();keepRender()});
 function tgDet(id){const d=$(id);d.open=!d.open;$(id==="mk"?"mkbtn":"flbtn").classList.toggle("on",d.open)}
 function toggleGp(){closeMenus();const g=$("gp");g.hidden=!g.hidden;if(!g.hidden)fit(g)}
 function theme(){const d=RT.dataset.theme?RT.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches,n=d?"light":"dark";RT.dataset.theme=n;try{localStorage.theme=n}catch(e){}}
@@ -308,12 +308,12 @@ function toggleView(){view=view==="c"?"l":"c";render()}
 function wlName(){return !cur?"All stocks":cur.startsWith("@f")?FE[+cur.slice(2)]+" "+FN[+cur.slice(2)]:cur}
 function wlUI(){$("wlb").textContent=wlName()+" ▾";
  const fc=FN.map((_,i)=>Object.values(FL).filter(v=>v===i).length),it=(v,t)=>`<div class="si ${v===cur?"on":""}" data-v="${esc(v)}" onclick="pickWl(this.dataset.v)"><span>${t}</span></div>`;
- $("wmenu").innerHTML=it("","All stocks")+Object.keys(WL).map(n=>it(n,(n===PRE?"★ ":"")+esc(n)+" ("+WL[n].filter(s=>!s.startsWith("###")).length+")")).join("")+FN.map((n,i)=>it("@f"+i,FE[i]+" "+n+" ("+fc[i]+")")).join("")}
+ $("wmenu").innerHTML=it("","All stocks")+Object.keys(WL).map(n=>it(n,(n===PRE||n===IPO?"★ ":"")+esc(n)+" ("+WL[n].filter(s=>!s.startsWith("###")).length+")")).join("")+FN.map((n,i)=>it("@f"+i,FE[i]+" "+n+" ("+fc[i]+")")).join("")}
 function pickWl(v){cur=v;closeMenus();wlUI();render()}
 function toggleWlMenu(e){e.stopPropagation();const m=$("wmenu"),open=m.hidden;closeMenus();$("gp").hidden=true;m.hidden=!open;if(open)fit(m)}
 function ok(){if(localStorage.signed)return true;if(parent===window)location.href="./";else parent.postMessage("login",location.origin);return false}
-async function newWL(){if(!ok())return;const n=clean(await uiAsk("Watchlist name"));if(!n||n===PRE||n in WL)return;WL[n]=[];cur=n;sv();wlUI();render()}
-async function delWL(){if(!ok())return;if(!cur||cur===PRE||cur.startsWith("@f"))return;if(await uiConfirm("Delete "+cur+"?")){delete WL[cur];cur="";sv();wlUI();render()}}
+async function newWL(){if(!ok())return;const n=clean(await uiAsk("Watchlist name"));if(!n||n===PRE||n===IPO||n in WL)return;WL[n]=[];cur=n;sv();wlUI();render()}
+async function delWL(){if(!ok())return;if(!cur||cur===PRE||cur===IPO||cur.startsWith("@f"))return;if(await uiConfirm("Delete "+cur+"?")){delete WL[cur];cur="";sv();wlUI();render()}}
 let FPS="",FG=null;
 function fpOpen(ev,s){ev.stopPropagation();FPS=s;const r=ev.currentTarget.getBoundingClientRect(),p=$("fpx"),H=300;
  p.style.display="block";p.style.left=Math.max(8,Math.min(r.left,innerWidth-262))+"px";
@@ -325,7 +325,7 @@ function updFlags(s){document.querySelectorAll('[data-fs="'+s+'"]').forEach(e=>e
 function keepRender(){const y=scrollY;KEEP=cardN;render();try{scrollTo(0,y)}catch(e){}}
 function fpSet(i){if(!ok())return;const s=FPS;if(FL[s]===i)delete FL[s];else FL[s]=i;sv();closeFp();wlUI();if($("ff").value||cur.startsWith("@f"))keepRender();else updFlags(s)}
 async function fpUnflagAll(){if(!ok())return;closeFp();if(await uiConfirm("Remove flags from all stocks?")){FL={};sv();closeFp();wlUI();keepRender()}}
-function fpBuildList(){$("fpxl").innerHTML=Object.keys(WL).map(n=>`<div class="fpx-l" data-n="${esc(n)}" onclick="fpMem(this.dataset.n)">${WL[n].includes(FPS)?"✓ ":"&nbsp;&nbsp;&nbsp;"}${esc(n)}${n===PRE?" ★":""}</div>`).join("")+`<div class="fpx-l" onclick="fpNew()">+ New list…</div>`}
+function fpBuildList(){$("fpxl").innerHTML=Object.keys(WL).filter(n=>n!==IPO).map(n=>`<div class="fpx-l" data-n="${esc(n)}" onclick="fpMem(this.dataset.n)">${WL[n].includes(FPS)?"✓ ":"&nbsp;&nbsp;&nbsp;"}${esc(n)}${n===PRE?" ★":""}</div>`).join("")+`<div class="fpx-l" onclick="fpNew()">+ New list…</div>`}
 function fpWatch(){if($("fpxl").innerHTML)$("fpxl").innerHTML="";else fpBuildList()}
 function fpMem(n){if(!ok()){fpBuildList();return}const l=WL[n]||(WL[n]=[]),i=l.indexOf(FPS);if(i<0)l.push(FPS);else l.splice(i,1);sv();fpBuildList();wlUI();if(n===cur)keepRender()}
 async function fpNew(){if(!ok())return;const s=FPS,n=clean(await uiAsk("New list name"));if(!n||n in WL)return;WL[n]=[s];sv();wlUI();if(FPS)fpBuildList()}
@@ -341,7 +341,7 @@ function closeMenu(){$("smenu").hidden=true;scbUI()}
 function closeMenus(){["smenu","lmenu","sortmenu","smamenu","wmenu"].forEach(i=>$(i).hidden=true);scbUI()}
 function fit(m){m.style.left="0px";const r=m.getBoundingClientRect();const W=document.documentElement.clientWidth;if(r.right>W-8)m.style.left=(W-8-r.right)+"px"}
 function toggleListMenu(e){e.stopPropagation();const m=$("lmenu"),open=m.hidden;closeMenus();$("gp").hidden=true;m.hidden=!open;
- if(open){m.innerHTML=`<div class="mi" onclick="closeMenus();newWL()"><span class="ic">+</span>New watchlist…</div><div class="mi" onclick="closeMenus();delWL()"><span class="ic">🗑</span>Delete watchlist${cur&&cur!==PRE?" · "+esc(cur):""}</div>`;fit(m)}}
+ if(open){m.innerHTML=`<div class="mi" onclick="closeMenus();newWL()"><span class="ic">+</span>New watchlist…</div><div class="mi" onclick="closeMenus();delWL()"><span class="ic">🗑</span>Delete watchlist${cur&&cur!==PRE&&cur!==IPO?" · "+esc(cur):""}</div>`;fit(m)}}
 function sortUI(){$("sob").textContent="⇅ "+selT("so")+($("sd").value==="asc"?" ↑":" ↓")}
 function sortMenuUI(){const k=$("so").value,d=$("sd").value;
  $("sortmenu").innerHTML=Array.from($("so").options).map(o=>`<div class="mi" onclick="setSort('${o.value}')"><span class="ic">${o.value===k?"✓":""}</span>${o.text}</div>`).join("")+`<div class="sec">ORDER</div><div class="mi" onclick="setSortDir('desc')"><span class="ic">${d==="desc"?"✓":""}</span>High → Low</div><div class="mi" onclick="setSortDir('asc')"><span class="ic">${d==="asc"?"✓":""}</span>Low → High</div>`}
@@ -618,8 +618,8 @@ function render(){
  if(cto!==td){ALL.forEach(x=>x.to=toN(x,td));cto=td}
  fbtnUI();
  const curSet=new Set(curList()),ixSet=new Set(ix&&D.idx[ix]?D.idx[ix]:[]);
- const ixMode=cur===PRE&&D.irows.length>0,dir=$("sd").value==="asc"?-1:1;
- R=(ixMode?D.irows.slice():D.rows.filter(x=>numOK(x)&&stackOK(x)&&(!cur||curSet.has(x.s))&&(!ix||ixSet.has(x.s))&&(!ff||ffOK(x))&&secOK(x)&&(!tlAct||tlOK(x))&&(!tlu||upOK(x))&&(!cpAct||cpOK(x))&&nhOK(x)&&r2OK(x))).sort((a,b)=>{const p=a[k],q=b[k];if(p==null)return q==null?0:1;if(q==null)return -1;return(q-p)*dir});
+ const ixMode=cur===PRE&&D.irows.length>0,ipoMode=cur===IPO,dir=$("sd").value==="asc"?-1:1;
+ R=ipoMode?D.ipo.map(s=>ALL.find(x=>x.s===s)).filter(x=>x&&(!ff||ffOK(x))):(ixMode?D.irows.slice():D.rows.filter(x=>numOK(x)&&stackOK(x)&&(!cur||curSet.has(x.s))&&(!ix||ixSet.has(x.s))&&(!ff||ffOK(x))&&secOK(x)&&(!tlAct||tlOK(x))&&(!tlu||upOK(x))&&(!cpAct||cpOK(x))&&nhOK(x)&&r2OK(x))).sort((a,b)=>{const p=a[k],q=b[k];if(p==null)return q==null?0:1;if(q==null)return -1;return(q-p)*dir});
  
  $("vt").textContent=view==="c"?"▦ Charts":"☰ List";
  $("twrap").style.display=view==="l"?"":"none";$("gr").style.display=view==="c"?"grid":"none";
@@ -952,6 +952,18 @@ def market_light(rows, irows):
     return dict(light=min(states, key="RYG".index), p20=round(p20), p50=round(p50))
 
 
+def ipo_metrics(g):
+    """Latest-day numbers for a new listing, which is too short for scanner.compute_all()."""
+    c, h, l, v = g["Close"], g["High"], g["Low"], g["Volume"]
+    last = c.iloc[-1]
+    perf = lambda n: 100 * (last / c.iloc[-n - 1] - 1) if len(c) > n else float("nan")
+    avg = v.iloc[:-1].tail(30).mean()
+    return {"Close": last, "Chg%": perf(1), "ADR%": 100 * ((h.tail(20) / l.tail(20)).mean() - 1),
+            "AvgVol30": v.tail(30).mean(), "Perf1M%": perf(21), "Perf3M%": perf(63),
+            "Perf6M%": perf(126), "Perf12M%": float("nan"), "FromHigh%": 100 * (1 - last / h.max()),
+            "VolRatio": v.iloc[-1] / avg if avg > 0 else float("nan"), "RS": float("nan")}
+
+
 def build_page(path="screener.html", log=print):
     prices = scanner.load_prices()
     m = scanner.compute_all(prices)
@@ -962,9 +974,17 @@ def build_page(path="screener.html", log=print):
     # SMA, ADR, volume, RS and performance filters all run inside the page itself.
     keep = ((m["Close"] > 10) & (m["AvgVol30"] > 50_000) & (m["ADR%"] > 2.0)) | m["Symbol"].isin(idx_syms)
     loose = m[keep]
+    by = {t: g.sort_values("Date") for t, g in prices.groupby("Ticker")}
+    latest = prices["Date"].max()
+    ipo = [s for s in scanner.recent_ipos() if s + ".NS" in by and len(by[s + ".NS"]) >= 2
+           and by[s + ".NS"]["Date"].iloc[-1] >= latest - pd.Timedelta(days=5)]
+    # IPO-list stocks that the screener itself does not show; kept apart from its counts and filters.
+    extra = [s for s in ipo if s not in set(loose["Symbol"])]
+    if extra:
+        loose = pd.concat([loose, pd.DataFrame([{"Symbol": s, **ipo_metrics(by[s + ".NS"])} for s in extra])],
+                          ignore_index=True)
     log(f"{len(loose)} stocks go into the page; fetching market caps (first run takes a while) ...")
     caps = scanner.get_market_caps(loose["Symbol"].tolist())
-    by = {t: g.sort_values("Date") for t, g in prices.groupby("Ticker")}
     cal = trading_calendar([by[s + ".NS"] for s in loose["Symbol"]])
     dates = [d.strftime("%Y-%m-%d") for d in cal[-VIEW:]]
     rows, errs = [], []
@@ -998,6 +1018,9 @@ def build_page(path="screener.html", log=print):
             d=t[["Open", "High", "Low", "Close", "Volume"]].round(2).values.tolist(), m=sm, tl=tl, cp=cp, sc=SECTORS.get(x["Symbol"]), er=result_dates.get(x["Symbol"])))
     if errs:
         log(f"{len(errs)} detector errors, those stocks have no trendline/candle data. First: {errs[:3]}")
+    ipo_rows = [x for x in rows if x["s"] in set(extra)]
+    rows = [x for x in rows if x["s"] not in set(extra)]
+    ipo_out = [s for s in ipo if s in {x["s"] for x in rows + ipo_rows}]
     present = {x["s"] for x in rows}
     idx_out = {n: [s for s in lst if s in present] for n, lst in idx.items()}
     idx_out = {n: lst for n, lst in idx_out.items() if lst}
@@ -1005,7 +1028,8 @@ def build_page(path="screener.html", log=print):
     irows = get_index_rows(dates, log, idx, by) if dates else []
     (scanner.DATA_DIR / "market.json").write_text(json.dumps(market_light(rows, irows)))
     html = TEMPLATE.replace("__DATE__", prices["Date"].max().strftime("%d %b %Y")).replace(
-        "__DATA__", json.dumps({"dates": dates, "rows": rows, "idx": idx_out, "idxAll": idx_all, "irows": irows},
+        "__DATA__", json.dumps({"dates": dates, "rows": rows, "idx": idx_out, "idxAll": idx_all, "irows": irows,
+                                "ipo": ipo_out, "ipoRows": ipo_rows},
                                separators=(",", ":")).replace("</", "<\\/"))
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     html = html.replace("</head>", "<style>button.on{background:linear-gradient(135deg,#2563eb,#6d28d9)!important;color:#fff!important}button{font-weight:600}</style></head>", 1)
