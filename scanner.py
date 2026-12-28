@@ -105,8 +105,7 @@ def get_symbols(refresh: bool = False) -> list[str]:
     series = df["SERIES"].str.strip()
     listed = pd.to_datetime(df["DATE OF LISTING"].str.strip(), format="%d-%b-%Y", errors="coerce")
     df["LISTED"] = listed.dt.strftime("%Y-%m-%d")
-    # New listings often start in the BE (trade-to-trade) series.
-    df = df[(series == "EQ") | ((series == "BE") & (df["LISTED"] >= _ipo_cutoff()))]
+    df = df[series == "EQ"]  # BE (trade-to-trade) is left out
     df[["SYMBOL", "LISTED"]].to_csv(SYMBOLS_FILE, index=False)
     return df["SYMBOL"].tolist()
 

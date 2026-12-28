@@ -955,6 +955,33 @@ def market_light(rows, irows):
     return dict(light=min(states, key="RYG".index), p20=round(p20), p50=round(p50))
 
 
+IPO_MIN_TURNOVER = 5e7  # INR 5 Cr average daily turnover (20 days) to enter the IPO list
+
+
+def narrow_band_symbols(log=print):
+    """Symbols with a 5% (or 2%) daily price band, from NSE's security list."""
+    names = [f"sec_list_{pd.Timestamp.today() - pd.Timedelta(days=i):%d%m%Y}.csv" for i in range(7)]
+    for name in ["sec_list.csv", *names]:
+        try:
+            r = requests.get("https://nsearchives.nseindia.com/content/equities/" + name,
+                             headers={"User-Agent": "Mozilla/5.0"}, timeout=12)
+            r.raise_for_status()
+            df = pd.read_csv(io.StringIO(r.text))
+            df.columns = [c.strip() for c in df.columns]
+            band = pd.to_numeric(df["Band"], errors="coerce")  # "No Band" (F&O) stays in
+            out = set(df.loc[band <= 5, "Symbol"].astype(str).str.strip())
+            log(f"Price bands from {name}: {len(out)} symbols at 5% or less")
+            return out
+        except Exception:
+            continue
+    log("WARNING: price band list not available, 5% circuit stocks are NOT removed from the IPO list")
+    return set()
+
+
+def liquid(g):
+    return (g["Close"] * g["Volume"]).tail(20).mean() >= IPO_MIN_TURNOVER
+
+
 def ipo_metrics(g):
     """Latest-day numbers for a new listing, which is too short for scanner.compute_all()."""
     c, h, l, v = g["Close"], g["High"], g["Low"], g["Volume"]
@@ -979,8 +1006,9 @@ def build_page(path="screener.html", log=print):
     loose = m[keep]
     by = {t: g.sort_values("Date") for t, g in prices.groupby("Ticker")}
     latest = prices["Date"].max()
-    ipo = [s for s in scanner.recent_ipos() if s + ".NS" in by and len(by[s + ".NS"]) >= 2
-           and by[s + ".NS"]["Date"].iloc[-1] >= latest - pd.Timedelta(days=5)]
+    narrow = narrow_band_symbols(log)
+    ipo = [s for s in scanner.recent_ipos() if s not in narrow and s + ".NS" in by and len(by[s + ".NS"]) >= 2
+           and by[s + ".NS"]["Date"].iloc[-1] >= latest - pd.Timedelta(days=5) and liquid(by[s + ".NS"])]
     # IPO-list stocks that the screener itself does not show; kept apart from its counts and filters.
     extra = [s for s in ipo if s not in set(loose["Symbol"])]
     if extra:
