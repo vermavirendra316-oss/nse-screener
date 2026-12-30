@@ -441,11 +441,20 @@ function fyInit() {
 const ITEMS = { price: "Price", adr: "ADR", mc: "Mkt cap", rs: "RS", date: "Date" };
 
 function data(sym) {
-  if (!cache.has(sym)) cache.set(sym, fetch(`d/${encodeURIComponent(sym)}.json`)
+  if (!cache.has(sym)) cache.set(sym, fetch(`d/${encodeURIComponent(sym)}.json`, { cache: "no-cache" })
     .then(r => { if (!r.ok) throw 0; return r.json(); })
     .catch(e => { cache.delete(sym); throw e; }));
   return cache.get(sym);
 }
+
+// A home-screen app can stay open for days: reload candles when it comes back after 5 minutes.
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (!hiddenAt || Date.now() - hiddenAt < 3e5) return;
+  cache.clear();
+  panels.forEach(p => draw(p, true));
+});
 
 const GRIDS = { "1": [1], "2v": [2], "2h": [1, 1], "3h": [1, 1, 1], "3v": [3], "4": [2, 2], "6": [3, 3], "8": [4, 4] };
 // Each entry lists the number of charts per row.
