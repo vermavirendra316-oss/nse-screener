@@ -165,6 +165,8 @@ body.dash:not([data-tab=chart]) #gohome{display:block}
 @media(max-width:600px){body header{gap:3px;padding-left:4px;padding-right:4px}body header .tool #q{width:64px;min-width:0;flex:1 1 40px}body header button{padding:4px 6px}body header #me{padding:0}
 #rail{width:42px}#rail #tabs{padding:4px 2px}#rail #tabs button{font-size:8px}}
 .wr .up,.wr .dn{font-weight:700}
+.wr.del{position:relative;padding-right:28px}.wr .wx{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:22px;height:22px;min-width:0;padding:0;border:0;border-radius:4px;background:#ef5350;color:#fff;font:700 12px system-ui}
+.plbar{display:flex;gap:4px 14px;flex-wrap:wrap;padding:4px 0}#fyacc .up{color:#26a69a}#fyacc .dn{color:#ef5350}
 .wh{font-weight:800;color:var(--fg)}
 .wh .l{overflow:visible}
 #lp{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -402,20 +404,37 @@ async function fyStatus() {
 }
 async function fyAccount(kind) {
   const box = $("fyacc"); box.textContent = "Loading…";
+  document.querySelectorAll("[data-acc]").forEach(b => b.classList.toggle("on", b.dataset.acc === kind));
   try {
-    const d = await fyCall(kind), sym = x => (x.symbol || "").replace("NSE:", "").replace("-EQ", "");
+    // The Positions tab also shows holdings, so both P&L figures are in one place.
+    const [d, h] = await Promise.all([fyCall(kind), kind === "positions" ? fyCall("holdings") : null]);
+    const sym = x => (x.symbol || "").replace("NSE:", "").replace("-EQ", "");
     const state = { 1: "cancelled", 2: "filled", 4: "transit", 5: "rejected", 6: "pending" };
-    const rows = kind === "holdings" ? (d.holdings || []).map(x => [sym(x), x.quantity, "@" + x.costPrice, x.ltp, "P&L " + (+x.pl).toFixed(0)])
-      : kind === "positions" ? (d.netPositions || []).map(x => [sym(x), x.netQty, "@" + x.avgPrice, x.ltp, "P&L " + (+x.pl).toFixed(0)])
-      : kind === "orders" ? (d.orderBook || []).map(x => [sym(x), x.side === 1 ? "BUY" : "SELL", x.qty, "@" + (x.tradedPrice || x.limitPrice), state[x.status] || x.status])
-      : (d.fund_limit || []).map(x => [x.title, x.equityAmount]);
-    const cols = { holdings: ["Symbol", "Qty", "Avg", "LTP", "P&L"], positions: ["Symbol", "Qty", "Avg", "LTP", "P&L"], orders: ["Symbol", "Side", "Qty", "Price", "Status"], funds: ["Item", "Amount"] }[kind];
-    const table = el("table"), line = (cells, tag) => { const tr = el("tr"); tr.append(...cells.map(c => el(tag, "", String(c ?? "-").replace(/^(@|P&L )/, "")))); return tr; };
-    table.append(line(cols, "th"), ...rows.map(r => line(r, "td")));
-    box.replaceChildren(table);
-    document.querySelectorAll("[data-acc]").forEach(b => b.classList.toggle("on", b.dataset.acc === kind));
-    if (!rows.length) box.textContent = "Nothing to show.";
-    if (d.overall?.total_pl != null) box.append(el("b", "", "Total P&L " + (+d.overall.total_pl).toFixed(0)));
+    const cls = n => +n >= 0 ? "up" : "dn", num = n => (+n || 0).toFixed(0);
+    const table = (cols, rows) => {
+      if (!rows.length) return el("div", "mut", "Nothing to show.");
+      const t = el("table"), line = (cells, tag) => {
+        const tr = el("tr");
+        tr.append(...cells.map((c, i) => el(tag, tag === "td" && cols[i] === "P&L" ? cls(c) : "", String(c ?? "-"))));
+        return tr;
+      };
+      t.append(line(cols, "th"), ...rows.map(r => line(r, "td")));
+      return t;
+    };
+    const PL = ["Symbol", "Qty", "Avg", "LTP", "P&L"];
+    const held = a => table(PL, (a.holdings || []).map(x => [sym(x), x.quantity, x.costPrice, x.ltp, num(x.pl)]));
+    const open = a => table(PL, (a.netPositions || []).map(x => [sym(x), x.netQty, x.netAvg ?? x.avgPrice, x.ltp, num(x.pl)]));
+    const sum = (a, key) => (a || []).reduce((t, x) => t + (+x[key] || 0), 0);
+    const total = (title, v) => { const e = el("b", "", title + " "); e.append(el("span", cls(v), num(v))); return e; };
+    const bar = (...items) => { const e = el("div", "plbar"); e.append(...items); return e; };
+    const hpl = a => a.overall?.total_pl ?? sum(a.holdings, "pl");
+    if (kind === "positions") box.replaceChildren(
+      bar(total("Positions P&L", d.overall?.pl_total ?? sum(d.netPositions, "pl")), total("Holdings P&L", hpl(h))),
+      el("b", "", "Positions"), open(d), el("b", "", "Holdings"), held(h));
+    else if (kind === "holdings") box.replaceChildren(bar(total("Holdings P&L", hpl(d))), held(d));
+    else if (kind === "orders") box.replaceChildren(table(["Symbol", "Side", "Qty", "Price", "Status"],
+      (d.orderBook || []).map(x => [sym(x), x.side === 1 ? "BUY" : "SELL", x.qty, x.tradedPrice || x.limitPrice, state[x.status] || x.status])));
+    else box.replaceChildren(table(["Item", "Amount"], (d.fund_limit || []).map(x => [x.title, x.equityAmount])));
   } catch (e) { box.textContent = e.message === "login_required" ? "Connect Fyers first." : e.message; }
 }
 function fyInit() {
@@ -1229,6 +1248,21 @@ async function fillList(p) {
       const v = vals.get(s), row = el("div", "wr" + (s === opt.sym ? " on" : ""));
       row.style.setProperty("--g", grid);
       row.onclick = () => load(s);
+      // The selected row gets a small remove button (not on the built-in index list).
+      const own = Object.hasOwn(wl.lists, name), flag = flagNo(name) >= 0;
+      let del = null;
+      if (s === opt.sym && (own || flag)) {
+        del = el("button", "wx", "✕");
+        del.title = "Remove from list";
+        del.onclick = e => {
+          e.stopPropagation();
+          if (!need() || !wlReady) return;
+          if (own) { const i = wl.lists[name].indexOf(s); if (i >= 0) wl.lists[name].splice(i, 1); saveWatch(); return; }
+          const all = flags(); delete all[s];
+          try { localStorage.fl2 = JSON.stringify(all); } catch {}
+          renderWatch();
+        };
+      }
       row.oncontextmenu = e => { e.preventDefault(); if (wlReady) rowMenu(p, name, s, row); };
       for (const k of cols) {
         const c = el("span", left(k));
@@ -1252,6 +1286,7 @@ async function fillList(p) {
         }
         row.append(c);
       }
+      if (del) { row.classList.add("del"); row.append(del); }
       out.push(row);
     }
   }
