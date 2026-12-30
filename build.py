@@ -92,7 +92,7 @@ rotation.write("site")
 breadth.write("site")
 # Security: allowed sources (CSP) and no framing. Add a new outside service here before app.html uses it.
 SECURITY = """<!-- Only these sources may run or receive data. Add a new outside service here before using it. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self' data:; connect-src 'self' https://*.googleapis.com https://nse-fyers.scanchart.workers.dev; frame-src 'self' https://nse-dashboard-8426c.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://img.logo.dev https://*.googleusercontent.com; font-src 'self' data:; connect-src 'self' https://*.googleapis.com https://nse-fyers.scanchart.workers.dev; frame-src 'self' https://nse-dashboard-8426c.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'none'; form-action 'self'">
 <!-- Clickjacking: show nothing if another page puts this one in a frame. -->
 <script>if(window.top!==window.self)document.documentElement.style.display="none"</script>
 """

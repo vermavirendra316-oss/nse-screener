@@ -4,13 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NSE Dashboard</title>
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#e8eaed">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--bg:#fff;--card:#f2f2f2;--fg:#000;--mut:#666;--bd:#d9d9d9;color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--card:#111;--fg:#fff;--mut:#9a9a9a;--bd:#2a2a2a;color-scheme:dark}}
+:root{--bg:#e8eaed;--card:#dce0e5;--fg:#111;--mut:#535a63;--bd:#c3c8cf;color-scheme:light}
 :root[data-theme=dark]{--bg:#000;--card:#111;--fg:#fff;--mut:#9a9a9a;--bd:#2a2a2a;color-scheme:dark}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,sans-serif}
 header{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--bd)}
@@ -139,7 +138,12 @@ header{padding:4px}header button{padding:0 7px}header input{width:92px}@media(ma
 header{background:var(--card);color:var(--fg);border-bottom:1px solid var(--bd)}
 header button,header input{border:1px solid var(--bd);background:var(--bg);color:var(--fg)}
 header input::placeholder{color:var(--mut)}header button.on{background:var(--grad)!important;color:#fff!important}
-body:not([data-tab=chart]) header{display:none}
+#pnav{display:none;gap:4px;margin-left:auto}#railb{position:sticky;right:0;margin-left:auto;background:var(--card)}
+body.norail #rail{display:none}
+body.dash:not([data-tab=chart]) header{justify-content:flex-start;overflow:hidden}body.dash:not([data-tab=chart]) header .tool,body.dash:not([data-tab=chart]) #railb{display:none}
+body.dash:not([data-tab=chart]) header #brand{display:block;font-size:12px;white-space:nowrap}body.dash:not([data-tab=chart]) #pnav{display:flex}
+body header #pnav button{font:700 11px system-ui;padding:0 6px;height:28px}
+body[data-tab=swing] [data-p=swing],body[data-tab=screener] [data-p=screener],body[data-tab=rotation] [data-p=rotation],body[data-tab=breadth] [data-p=breadth]{display:none}
 body.dash main #scr{height:calc(100vh - 60px);height:calc(100dvh - 60px)}
 #tabs #me{width:30px;height:30px;padding:0;border-radius:50%;border:0;background:var(--grad);color:#fff;text-transform:uppercase}
 #side[hidden],#tbx[hidden]{display:none}
@@ -159,13 +163,12 @@ body.dash{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow
 body.dash header,body.dash #disc{flex:none}
 body.dash main{flex:1;min-height:0;width:100%;overflow:auto}
 body.dash main #home,body.dash main #scr,body.dash main #v-screener{height:100%}
-#gohome{display:none;position:fixed;right:12px;bottom:calc(48px + env(safe-area-inset-bottom));z-index:20;font-weight:700;background:var(--grad);color:#fff;border:0;border-radius:99px;padding:7px 14px;box-shadow:0 3px 10px rgba(0,0,0,.35)}
-body.dash:not([data-tab=chart]) #gohome{display:block}
 .gl{display:grid!important;grid-template-columns:1fr 1fr;gap:4px}
 @media(max-width:600px){body header{gap:3px;padding-left:4px;padding-right:4px}body header .tool #q{width:64px;min-width:0;flex:1 1 40px}body header button{padding:4px 6px}body header #me{padding:0}
 #rail{width:42px}#rail #tabs{padding:4px 2px}#rail #tabs button{font-size:8px}}
 .wr .up,.wr .dn{font-weight:700}
-.bdg{display:inline-block;width:14px;height:14px;margin-right:4px;border-radius:50%;color:#fff;font:700 9px/14px system-ui;font-style:normal;text-align:center;vertical-align:middle}
+.bdg img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:contain;background:#fff}
+.bdg{position:relative;display:inline-block;width:14px;height:14px;margin-right:4px;border-radius:50%;color:#fff;font:700 9px/14px system-ui;font-style:normal;text-align:center;vertical-align:middle}
 .pi{font-weight:700}.pb{position:relative}
 .lg{position:absolute;left:4px;top:2px;z-index:4;display:flex;flex-wrap:wrap;gap:3px;max-width:75%}.lg button{border:1px solid var(--bd);border-radius:5px;background:var(--bg);padding:0 5px;font:700 10px/16px system-ui;opacity:.9}
 #icfg{position:fixed;z-index:60;left:50%;top:50%;transform:translate(-50%,-50%);width:220px;padding:10px;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:10px;box-shadow:0 8px 30px #0008;font:600 12px system-ui}
@@ -201,7 +204,7 @@ body.dash:not([data-tab=chart]) #gohome{display:block}
 <header><button id="sin" hidden>Sign in</button><button id="me" aria-label="Profile" hidden>U</button><span class="tool">
 <input id="q" list="syms" placeholder="Search symbol" autocomplete="off" aria-label="Search symbol"><datalist id="syms"></datalist>
 <button data-tf="3">3m</button><button data-tf="60">1h</button><button data-tf="D">1D</button><button data-tf="W">1W</button>
-<button id="indb" title="Indicators">ƒx</button><button id="gridb" title="Grid">⊞</button><button id="fyb">Fyers</button></span><b id="brand">NSE Dashboard</b></header>
+<button id="indb" title="Indicators">ƒx</button><button id="gridb" title="Grid">⊞</button><button id="fyb">Fyers</button></span><b id="brand">NSE Dashboard</b><nav id="pnav"><button data-p="chart">Chart</button><button data-p="swing">Swing</button><button data-p="screener">Screen</button><button data-p="rotation">Sector</button><button data-p="breadth">Breadth</button></nav><button id="railb" title="Right strip: hide / show" aria-label="Hide or show right strip">⇥</button></header>
 <main>
   <section id="msg"><h1 id="title">Loading…</h1><p id="text" class="mut"></p></section>
   <div id="lp" hidden><div class="lpb"><div class="lph">NSE Dashboard<button id="lpx">✕</button></div><p id="lpm"></p><button id="in">G&nbsp; Sign in with Google</button></div></div>
@@ -233,7 +236,6 @@ body.dash:not([data-tab=chart]) #gohome{display:block}
   <section id="v-rotation" class="view soon" hidden>Sector Rotation: coming in the next phase. For now use Screener, then Market.</section>
   <section id="v-breadth" class="view soon" hidden>Market Breadth: coming in the next phase. For now use Screener, then Market.</section>
 </main>
-<button id="gohome">⌂ Home</button>
 <p id="disc">For education only. Not investment advice or a buy/sell recommendation. Data may be delayed or wrong. We are not SEBI registered advisers.</p>
 <script src="ui.js"></script>
 <script src="vendor/lightweight-charts.js"></script>
@@ -286,7 +288,7 @@ function anchor(pop, btn) {
   pop.style.left = Math.max(4, Math.min(x, innerWidth - w - 4)) + "px";
   pop.style.top = (down ? r.bottom + 4 : r.top - 4 - pop.offsetHeight) + "px";
 }
-function isDark() { const t = document.documentElement.dataset.theme; return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; }
+function isDark() { const t = document.documentElement.dataset.theme; return t === "dark"; }
 const SMA = { 10: "#808080", 20: "#2962ff", 50: isDark() ? "#fff" : "#000", 200: "#ff8a3d" };
 const read = (k, d) => { try { return JSON.parse(localStorage[k]) ?? d; } catch { return d; } };
 const opt = read("appOpt", { sym: "RELIANCE", log: false, sma: [10, 20, 50, 200] });
@@ -301,10 +303,20 @@ const ic = k => {
 const volColor = up => (up ? ic("vol").c : ic("vol").d) + "66";
 const icName = k => k === "vol" ? "Volume" : `${k === "ema" ? "EMA" : k === "rsi" ? "RSI" : "SMA"} ${ic(k).n}`;
 const icOn = k => k === "vol" ? !opt.novol : k[0] === "s" ? opt.sma.includes(+k.slice(1)) : !!opt[k];
+// Company logos (Logo.dev). Publishable key, safe in the browser; letter badge shows if a logo is missing.
+const LOGO_KEY = "pk_II0zcrZzT8qTDk9vDKt9bw";
+const noLogo = new Set();
 const badge = sym => {
   const e = document.createElement("i");
   e.className = "bdg"; e.textContent = sym[0];
   e.style.background = `hsl(${[...sym].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7)} 40% 42%)`;
+  if (LOGO_KEY && !noLogo.has(sym)) {
+    const img = new Image();
+    img.alt = "";
+    img.onerror = () => { noLogo.add(sym); img.remove(); };
+    img.src = `https://img.logo.dev/ticker/${encodeURIComponent(sym)}.NS?token=${LOGO_KEY}&size=48&format=png&fallback=404`;
+    e.append(img);
+  }
   return e;
 };
 // Active indicators listed on the chart; tap one to change it.
@@ -1512,7 +1524,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catc
 async function enter() {
   $("msg").hidden = true; $("tabs").hidden = false;
   document.querySelectorAll("#tabs [data-tab]").forEach(b => b.onclick = () => showTab(b.dataset.tab));
-  $("gohome").onclick = () => showTab("chart");
+  document.querySelectorAll("#pnav [data-p]").forEach(b => b.onclick = () => showTab(b.dataset.p));
+  const rail = off => { opt.norail = off; document.body.classList.toggle("norail", off); $("railb").textContent = off ? "⇤" : "⇥"; };
+  rail(!!opt.norail); $("railb").onclick = () => { rail(!opt.norail); save(); };
   showTab(entered ? opt.tab : "chart"); entered = true;
   document.body.classList.add("dash");
   if (ready) return;

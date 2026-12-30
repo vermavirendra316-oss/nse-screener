@@ -95,15 +95,14 @@ SECTOR_FILES = ["ind_niftytotalmarket_list.csv", "ind_nifty500list.csv", "ind_ni
 
 TEMPLATE = r"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#e8eaed">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Screener</title>
 <style>
-:root{--bg:#fff;--card:#f2f2f2;--fg:#000;--mut:#666;--bd:#d9d9d9;--up:#0a9d74;--dn:#e5322d;color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--card:#111;--fg:#fff;--mut:#9a9a9a;--bd:#2a2a2a;--up:#26c99a;--dn:#ff5a52;color-scheme:dark}}
+:root{--bg:#e8eaed;--card:#dce0e5;--fg:#111;--mut:#535a63;--bd:#c3c8cf;--up:#0a9d74;--dn:#e5322d;color-scheme:light}
 :root[data-theme=dark]{--bg:#000;--card:#111;--fg:#fff;--mut:#9a9a9a;--bd:#2a2a2a;--up:#26c99a;--dn:#ff5a52;color-scheme:dark}
 body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:1400px;margin:0 auto;width:100%;box-sizing:border-box;padding:env(safe-area-inset-top) 6px 0}
@@ -274,7 +273,7 @@ function saveWL(){const o={...WL};delete o[PRE];delete o[IPO];const s=JSON.strin
 addEventListener("storage",e=>{if(e.key!=="wl"&&e.key!=="fl2")return;try{const o=JSON.parse(localStorage.wl||"{}");o[PRE]=WL[PRE];o[IPO]=WL[IPO];WL=o;FL=JSON.parse(localStorage.fl2||"{}")}catch(x){return}if(cur&&!cur.startsWith("@f")&&!WL[cur])cur="";wlUI();keepRender()});
 function tgDet(id){const d=$(id);d.open=!d.open;$(id==="mk"?"mkbtn":"flbtn").classList.toggle("on",d.open)}
 function toggleGp(){closeMenus();const g=$("gp");g.hidden=!g.hidden;if(!g.hidden)fit(g)}
-function theme(){const d=RT.dataset.theme?RT.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches,n=d?"light":"dark";RT.dataset.theme=n;try{localStorage.theme=n}catch(e){}}
+function theme(){const d=RT.dataset.theme==="dark",n=d?"light":"dark";RT.dataset.theme=n;try{localStorage.theme=n}catch(e){}}
 function nDays(){if(per==="YTD"){const y=D.dates[D.dates.length-1].slice(0,4);return D.dates.filter(d=>d.slice(0,4)===y).length}return Math.min(PER[per],D.dates.length)}
 function chart(x,i,W,T){const V=TFW?wv(x):x,DS=TFW?WD:D.dates,Rr=W<200?28:44,PW=W-Rr,N=Math.min(V.d.length,Math.max(TFW?8:2,TFW?Math.ceil(nDays()/5):nDays())),a=V.d.length-N,sl=V.d.slice(a),dt=DS.slice(DS.length-N),bw=PW/N,RH=SMS.rsi?Math.round(T*.2):0,vh0=T*.17,PH=T-vh0-20-RH,vb=T-14-RH;
  const tlPts=x.tl?[x.tl.ya,x.tl.e]:[],allS=V.m.filter((m,j)=>SMS[SL[j]]).flatMap(m=>m.slice(a)).filter(v=>v!=null),lo=Math.min(...sl.map(q=>q[2]),...allS,...tlPts),hi=Math.max(...sl.map(q=>q[1]),...tlPts),vm=Math.max(...sl.map(q=>q[4]))||1,Y=v=>6+(LV(hi)-LV(v))/((LV(hi)-LV(lo))||1)*(PH-8);let g="";
