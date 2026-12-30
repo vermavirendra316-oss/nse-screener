@@ -1,6 +1,6 @@
 // Themed popups shared by the dashboard and the Screener: dropdowns, text prompts, confirmations.
 (() => {
-  const BAR = "linear-gradient(100deg,#0f172a,#1e3a8a 70%,#4c1d95)", ACC = "linear-gradient(135deg,#2563eb,#6d28d9)";
+  const BAR = "linear-gradient(100deg,#111827,#1f2937 70%,#374151)", ACC = "linear-gradient(135deg,#4b5563,#1f2937)";
   const style = document.createElement("style");
   style.textContent = `
 .ui-bg{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}

@@ -108,7 +108,7 @@ TEMPLATE = r"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:1400px;margin:0 auto;width:100%;box-sizing:border-box;padding:env(safe-area-inset-top) 6px 0}
 #top{display:contents}
-#tbar{position:sticky;top:0;z-index:6;background:linear-gradient(100deg,#0f172a,#1e3a8a 70%,#4c1d95);margin:6px 0 0;padding:6px;border-radius:10px}
+#tbar{position:sticky;top:0;z-index:6;background:linear-gradient(100deg,#111827,#1f2937 70%,#374151);margin:6px 0 0;padding:6px;border-radius:10px}
 #tbar>button,#tbar>.gwrap>button,#tbar>.scrwrap>button{background:#ffffff1f;border-color:#ffffff40;color:#fff}
 #tbar #cnt{color:#fff}
 #res{padding:8px 0 calc(64px + env(safe-area-inset-bottom))}
@@ -157,9 +157,9 @@ th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--bd)}th:firs
 .fbtn.on span{color:var(--bg);opacity:.7}
 .pbar{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
 #pb{flex-wrap:nowrap;overflow-x:auto;gap:2px;padding:0}
-#tbar #pb button.on{background:#fff!important;color:#1e3a8a!important;box-shadow:none}
+#tbar #pb button.on{background:#fff!important;color:#1f2937!important;box-shadow:none}
 #pb button{background:transparent;border:0;color:#fff;padding:6px 8px;font-weight:500;border-radius:8px;white-space:nowrap}
-#pb button.on{background:linear-gradient(135deg,#2563eb,#6d28d9);box-shadow:inset 0 0 0 1px #ffffff80;color:#fff}
+#pb button.on{background:linear-gradient(135deg,#4b5563,#1f2937);box-shadow:inset 0 0 0 1px #ffffff80;color:#fff}
 #cnt{margin-left:auto;white-space:nowrap;color:var(--mut);font-size:13px}
 .fg{display:flex;flex-direction:column;gap:8px}
 .fg select,.fg input{width:100%;padding:10px;font-size:16px;box-sizing:border-box}
@@ -1066,7 +1066,7 @@ def build_page(path="screener.html", log=print):
                                 "ipo": ipo_out, "ipoRows": slim(ipo_rows)},
                                separators=(",", ":")).replace("</", "<\\/"))
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    html = html.replace("</head>", "<style>button.on{background:linear-gradient(135deg,#2563eb,#6d28d9)!important;color:#fff!important}button{font-weight:600}</style></head>", 1)
+    html = html.replace("</head>", "<style>button.on{background:linear-gradient(135deg,#4b5563,#1f2937)!important;color:#fff!important}button{font-weight:600}</style></head>", 1)
     write_index_files(Path(path).parent, dates, irows)
     Path(path).write_text(html, encoding="utf-8")
     log(f"Saved {path} ({len(html) / 1e6:.1f} MB, {len(rows)} stocks, {len(irows)} index charts)")
@@ -1097,7 +1097,7 @@ self.addEventListener("fetch", e => {
 '''
 
 BG = (14, 16, 19)
-GREEN, GREY = (38, 201, 154), (201, 204, 209)
+GREEN, GREY = (209, 213, 219), (107, 114, 128)  # logo: two greys
 LENS = (0.45, 0.45, 0.27, 0.065)  # cx, cy, radius, ring width
 HANDLE = (0.64, 0.64, 0.84, 0.84, 0.04)  # x1, y1, x2, y2, half-thickness
 CANDLES = [  # (cx, wick_top, wick_bot, body_top, body_bot, colour), y from top
