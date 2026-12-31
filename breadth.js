@@ -12,6 +12,10 @@
     "#v-breadth .ch{display:flex;justify-content:space-between;align-items:center;padding:0 3px;gap:6px}" +
     "#v-breadth .tg{min-height:34px;padding:6px 11px;font-family:inherit;font-size:14px;font-weight:500;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px}" +
     "#v-breadth .tg.on{background:var(--fg);color:var(--bg)}" +
+    "#v-breadth .hd{display:grid;grid-template-columns:1fr auto;grid-template-areas:'t p' 'c c';align-items:center;gap:6px;margin:2px 0 6px;padding:0 3px}" +
+    "#v-breadth .hd b{grid-area:t;text-align:left}#v-breadth .hd .cp{grid-area:c;justify-self:center}#v-breadth .hd .pr{grid-area:p;justify-self:end}" +
+    "#v-breadth .hd span span{display:flex;gap:2px}#v-breadth .hd .tg{min-height:30px;padding:4px 8px;font-size:12px}" +
+    "#v-breadth.wide .hd{grid-template-columns:1fr auto 1fr;grid-template-areas:'t c p'}" +
     "#v-breadth .br{display:flex;justify-content:space-between;gap:6px;margin:2px 0 6px}#v-breadth .br span{display:flex;gap:2px}#v-breadth .br .tg{min-height:30px;padding:4px 6px;font-size:12px}#v-breadth .nm{text-align:center;font-weight:700;margin-top:4px}#v-breadth .tg:disabled{opacity:.4}" +
     "#v-breadth svg{display:block;max-width:100%}#v-breadth .ax{fill:var(--mut);font-size:9px}" +
     "#v-breadth .ixl{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:6px}" +
@@ -25,6 +29,8 @@
   const CAPS = [["large", "Large"], ["mid", "Mid"], ["small", "Small"], ["all", "All"]];
   const group = (d, c) => c === "all" ? d : { ...d, ...d.caps?.[c] };
   const buttons = (list, cur, attr) => `<span>${list.map(([v, t]) => `<button class="tg${v === cur ? " on" : ""}" data-${attr}="${v}"${v !== "all" && !data.caps?.[v] ? " disabled" : ""}>${t}</button>`).join("")}</span>`;
+
+  const head = (title, caps, periods) => `<div class="hd"><b>${title}</b><span class="cp">${caps}</span><span class="pr">${periods}</span></div>`;
 
   function mAxis(dt,X,y,end){const M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],N=dt.length,st=[];dt.forEach((d,j)=>{if(j&&d.slice(5,7)!==dt[j-1].slice(5,7))st.push(j)});
    const t=(x,s,a)=>`<text x="${x}" y="${y}" text-anchor="${a}" class="ax">${s}</text>`,m=j=>M[+dt[j].slice(5,7)-1];
@@ -99,7 +105,7 @@
       const legend = lines.map(([k, c, t]) => `<span data-k="${k}" style="opacity:${off[k] ? .35 : 1}"><i style="background:${c}"></i>${t} <b>${src[k][i] ?? "-"}</b></span>`).join("");
       const plot = chart(src, n, lines, guides, bars);
       return `<div class="c">` + (caps
-        ? `<div class="br">${caps}${periodBtns(periods, n, "n")}</div>${plot}<div class="nm">${title} (${name})</div>`
+        ? head(`${title} (${name})`, caps, periodBtns(periods, n, "n")) + plot
         : `<div class="ch"><b>${title} (${name})</b>${periodBtns(periods, n, "n")}</div>${plot}`) + `<div class="ixl">${legend}</div></div>`;
     };
     let ad = null;
@@ -107,13 +113,14 @@
       // Cap groups use only their own counts, never the All-stocks ones.
       const src = adCap === "all" ? d : d.caps?.[adCap] || {}, adName = adN === 63 ? "3M" : adN === 126 ? "6M" : "1Y";
       ad = src.adr ? adChart(src, d.dates, adN) : null;
-      return `<div class="c"><div class="br">${buttons(CAPS, adCap, "ac")}${periodBtns([[63, "3M"], [126, "6M"], [252, "1Y"]], adN, "n2")}</div>` +
+      return `<div class="c">` + head(`Advance / Decline ratio (${adName})`, buttons(CAPS, adCap, "ac"), periodBtns([[63, "3M"], [126, "6M"], [252, "1Y"]], adN, "n2")) +
         (ad ? `<div class="mut">Thin: daily · Thick: 10-day average</div>${ad.svg}<div class="mut adtip" style="text-align:center">Touch the chart for details</div>` : `<div class="mut">Run the Daily screener workflow.</div>`) +
-        `<div class="nm">Advance / Decline ratio (${adName})${ad ? `<br>Latest: <span>${src.adr[src.adr.length - 1] ?? "-"}</span> (${d.dates[i]})` : ""}</div></div>`;
+        (ad ? `<div class="nm">Latest: <span>${src.adr[src.adr.length - 1] ?? "-"}</span> (${d.dates[i]})</div>` : "") + `</div>`;
     };
     let table = "<tr><th>Date</th><th>Adv</th><th>Dec</th><th>+4%</th><th>-4%</th><th>NH</th><th>NL</th><th>&gt;20</th></tr>";
     for (let j = i; j > Math.max(-1, i - 10); j--)
       table += `<tr><td>${d.dates[j].slice(5)}</td>` + ["adv", "dec", "up4", "dn4", "nh", "nl", "p20"].map(k => `<td>${d[k][j] ?? "-"}</td>`).join("") + "</tr>";
+    box.classList.toggle("wide", box.clientWidth >= 700);
     box.innerHTML = `<div class="c g">${cell("&gt;SMA20 %", d.p20[i])}${cell("&gt;SMA50 %", d.p50[i])}${cell("&gt;SMA200 %", d.p200[i])}` +
       `${cell("Adv / Dec", d.adv[i] + " / " + d.dec[i])}${cell("52W High", d.nh[i], "up")}${cell("52W Low", d.nl[i], "dn")}</div>` +
       `<div class="mut">${d.stocks} liquid stocks</div>` +
