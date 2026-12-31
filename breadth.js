@@ -12,7 +12,7 @@
     "#v-breadth .ch{display:flex;justify-content:space-between;align-items:center;padding:0 3px;gap:6px}" +
     "#v-breadth .tg{min-height:34px;padding:6px 11px;font-family:inherit;font-size:14px;font-weight:500;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px}" +
     "#v-breadth .tg.on{background:var(--fg);color:var(--bg)}" +
-    "#v-breadth .br{display:flex;gap:4px;margin:6px 0}#v-breadth .br .tg{flex:1}#v-breadth .tg:disabled{opacity:.4}" +
+    "#v-breadth .br{display:flex;justify-content:space-between;gap:6px;margin:2px 0 6px}#v-breadth .br span{display:flex;gap:2px}#v-breadth .br .tg{min-height:30px;padding:4px 6px;font-size:12px}#v-breadth .nm{text-align:center;font-weight:700;margin-top:4px}#v-breadth .tg:disabled{opacity:.4}" +
     "#v-breadth svg{display:block;max-width:100%}#v-breadth .ax{fill:var(--mut);font-size:9px}" +
     "#v-breadth .ixl{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:6px}" +
     "#v-breadth .ixl span{cursor:pointer;font-size:11px;border:1px solid var(--bd);border-radius:99px;padding:2px 8px;display:inline-flex;gap:5px;align-items:center}" +
@@ -24,7 +24,7 @@
   let data, period = 126, width = 0, smaCap = "all", adCap = "all", adN = 126;
   const CAPS = [["large", "Large"], ["mid", "Mid"], ["small", "Small"], ["all", "All"]];
   const group = (d, c) => c === "all" ? d : { ...d, ...d.caps?.[c] };
-  const buttons = (list, cur, attr) => `<div class="br">${list.map(([v, t]) => `<button class="tg${v === cur ? " on" : ""}" data-${attr}="${v}"${attr !== "n2" && v !== "all" && !data.caps?.[v] ? " disabled" : ""}>${t}</button>`).join("")}</div>`;
+  const buttons = (list, cur, attr) => `<span>${list.map(([v, t]) => `<button class="tg${v === cur ? " on" : ""}" data-${attr}="${v}"${v !== "all" && !data.caps?.[v] ? " disabled" : ""}>${t}</button>`).join("")}</span>`;
 
   function mAxis(dt,X,y,end){const M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],N=dt.length,st=[];dt.forEach((d,j)=>{if(j&&d.slice(5,7)!==dt[j-1].slice(5,7))st.push(j)});
    const t=(x,s,a)=>`<text x="${x}" y="${y}" text-anchor="${a}" class="ax">${s}</text>`,m=j=>M[+dt[j].slice(5,7)-1];
@@ -62,8 +62,20 @@
     const cell = (label, v, cls = "") => `<div>${label}<br><b class="${cls}">${v ?? "-"}</b></div>`;
     data = d; period = n;
     const periods = [[63, "3M"], [126, "6M"], [252, "1Y"]], name = periods.find(p => p[0] === n)[1];
-    const card = (title, lines, guides, bars, extra = "", src = d) => `<div class="c"><div class="ch"><b>${title} (${name})</b><span>${periods.map(([v, t]) => `<button class="tg${v === n ? " on" : ""}" data-n="${v}">${t}</button>`).join(" ")}</span></div>${extra}${chart(src, n, lines, guides, bars)}` +
-      `<div class="ixl">${lines.map(([k, c, t]) => `<span data-k="${k}" style="opacity:${off[k] ? .35 : 1}"><i style="background:${c}"></i>${t} <b>${src[k][i] ?? "-"}</b></span>`).join("")}</div></div>`;
+    const periodBtns = (list, cur, attr) => `<span>${list.map(([v, t]) => `<button class="tg${v === cur ? " on" : ""}" data-${attr}="${v}">${t}</button>`).join("")}</span>`;
+    const card = (title, lines, guides, bars, caps, src = d) => {
+      const legend = lines.map(([k, c, t]) => `<span data-k="${k}" style="opacity:${off[k] ? .35 : 1}"><i style="background:${c}"></i>${t} <b>${src[k][i] ?? "-"}</b></span>`).join("");
+      const plot = chart(src, n, lines, guides, bars);
+      return `<div class="c">` + (caps
+        ? `<div class="br">${caps}${periodBtns(periods, n, "n")}</div>${plot}<div class="nm">${title} (${name})</div>`
+        : `<div class="ch"><b>${title} (${name})</b>${periodBtns(periods, n, "n")}</div>${plot}`) + `<div class="ixl">${legend}</div></div>`;
+    };
+    const adCard = () => {
+      const src = group(d, adCap), adName = adN === 63 ? "3M" : adN === 126 ? "6M" : "1Y";
+      return `<div class="c"><div class="br">${buttons(CAPS, adCap, "ac")}${periodBtns([[63, "3M"], [126, "6M"], [252, "1Y"]], adN, "n2")}</div>` +
+        (src.adr ? chart(src, adN, [["adr", "#7e57c2", "A/D"]], [1], false, 2) : `<div class="mut">Run the Daily screener workflow.</div>`) +
+        `<div class="nm">Advance / Decline ratio (${adName})${src.adr ? `: <span>${src.adr[i] ?? "-"}</span>` : ""}</div></div>`;
+    };
     let table = "<tr><th>Date</th><th>Adv</th><th>Dec</th><th>+4%</th><th>-4%</th><th>NH</th><th>NL</th><th>&gt;20</th></tr>";
     for (let j = i; j > Math.max(-1, i - 10); j--)
       table += `<tr><td>${d.dates[j].slice(5)}</td>` + ["adv", "dec", "up4", "dn4", "nh", "nl", "p20"].map(k => `<td>${d[k][j] ?? "-"}</td>`).join("") + "</tr>";
@@ -71,8 +83,7 @@
       `${cell("Adv / Dec", d.adv[i] + " / " + d.dec[i])}${cell("52W High", d.nh[i], "up")}${cell("52W Low", d.nl[i], "dn")}</div>` +
       `<div class="mut">${d.stocks} liquid stocks</div>` +
       card("% above SMA", [["p20", "#26a69a", "SMA20"], ["p50", "#2962ff", "SMA50"], ["p200", "#f0a020", "SMA200"]], [20, 50, 80], false, buttons(CAPS, smaCap, "sc"), group(d, smaCap)) +
-      `<div class="c"><b>Advance / Decline ratio</b>${buttons(CAPS, adCap, "ac")}${buttons([[21, "1M"], [63, "3M"], [126, "6M"], [252, "1Y"]], adN, "n2")}` +
-      (group(d, adCap).adr ? chart(group(d, adCap), adN, [["adr", "#7e57c2", "A/D"]], [1], false, 2) + `<div class="mut">Latest: ${group(d, adCap).adr[i] ?? "-"} (above 1 = more advances)</div>` : "Run the Daily screener workflow.") + `</div>` +
+      adCard() +
       card("52W Highs vs Lows", [["nh", "#26a69a", "High"], ["nl", "#ef5350", "Low"]], [], true) +
       card("4% movers", [["up4", "#26a69a", "Up"], ["dn4", "#ef5350", "Down"]], [], true) +
       `<div class="c"><table>${table}</table></div>`;

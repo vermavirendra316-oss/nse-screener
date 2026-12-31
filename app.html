@@ -138,7 +138,7 @@ header{padding:4px}header button{padding:0 7px}header input{width:92px}@media(ma
 header{background:var(--card);color:var(--fg);border-bottom:1px solid var(--bd)}
 header button,header input{border:1px solid var(--bd);background:var(--bg);color:var(--fg)}
 header input::placeholder{color:var(--mut)}header button.on{background:var(--grad)!important;color:#fff!important}
-#pnav{display:none;gap:4px;margin-left:auto}#railb{position:sticky;right:0;margin-left:auto;background:var(--card)}
+#pnav{display:none;gap:4px;margin-left:auto}#railb{position:sticky;right:0;margin-left:auto}
 body.norail #rail{display:none}
 body.dash:not([data-tab=chart]) header{justify-content:flex-start;overflow:hidden}body.dash:not([data-tab=chart]) header .tool,body.dash:not([data-tab=chart]) #railb{display:none}
 body.dash:not([data-tab=chart]) header #brand{display:block;font-size:12px;white-space:nowrap}body.dash:not([data-tab=chart]) #pnav{display:flex}
@@ -195,16 +195,13 @@ body.dash main #home,body.dash main #scr,body.dash main #v-screener{height:100%}
 .dpad.idle>*{display:none}
 .dpad u{position:absolute;top:0;bottom:0;border-left:1px dashed var(--mut);pointer-events:none}
 #ptitle{display:none}
-body.dash:not([data-tab=chart]) header{flex-wrap:wrap;height:auto;min-height:0;max-height:none;position:relative;background:var(--grad);color:#fff;border:0;padding:6px;gap:6px;align-items:center}
-body.dash:not([data-tab=chart]) header #brand{color:#fff;-webkit-text-fill-color:#fff;background:none;line-height:32px}
-body.dash:not([data-tab=chart]) #ptitle{display:block;position:absolute;left:50%;top:6px;line-height:32px;transform:translateX(-50%);font:800 14px/32px system-ui;white-space:nowrap}
-body.dash:not([data-tab=chart]) header #pnav{flex:0 0 100%;order:9;margin:0;gap:5px}
-body.dash:not([data-tab=chart]) header #me{width:32px;height:32px;background:#fff;color:#1f2937}
+body.dash:not([data-tab=chart]) header{flex-wrap:nowrap;height:auto;min-height:0;max-height:none;background:var(--grad);color:#fff;border:0;padding:6px 4px;gap:4px;align-items:center}
+body.dash:not([data-tab=chart]) header #brand{display:none}
+body.dash:not([data-tab=chart]) #ptitle{display:block;flex:1;min-width:0;text-align:center;font:800 13px/1.15 system-ui}
+body.dash:not([data-tab=chart]) header #pnav{flex:none;margin:0;gap:3px}
+body.dash:not([data-tab=chart]) header #me{width:32px;height:32px;flex:none;background:#fff;color:#1f2937}
 body.dash:not([data-tab=chart]) header #sin{background:#fff;color:#1f2937}
-body header #pnav button{flex:1;height:38px;font:800 13px system-ui;background:#fff;color:#1f2937;border:0;border-radius:9px}
-body.dash header #railb{width:52px;flex:0 0 52px;align-self:stretch;min-height:40px;padding:0;margin-right:0;border:0;border-radius:0;background:var(--grad);color:#fff;font-size:24px;font-weight:800}
-body.dash[data-tab=chart] header{padding-right:0;padding-top:0;padding-bottom:0}
-@media(max-width:600px){body.dash header #railb{width:42px;flex-basis:42px}}
+body header #pnav button{height:34px;padding:0 6px;font:800 12px system-ui;background:#fff;color:#1f2937;border:0;border-radius:8px}
 #lay{min-width:220px}#lay .lr{display:flex;gap:6px;margin-top:6px}#lay .lr>:first-child{flex:1;min-width:0;text-align:left}
 </style>
 <script>try{if(localStorage.theme)document.documentElement.dataset.theme=localStorage.theme}catch(e){}</script>
