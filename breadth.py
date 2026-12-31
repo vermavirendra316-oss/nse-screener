@@ -39,7 +39,9 @@ def cap_series(close, names):
         valid = sma.notna().sum(axis=1)
         out[f"p{n}"] = (100 * (close > sma).sum(axis=1) / valid.where(valid > 0)).round(1)
     chg = close.pct_change(fill_method=None)
-    out["adr"] = ((chg > 0).sum(axis=1) / (chg < 0).sum(axis=1).clip(lower=1)).round(2)
+    out["adv"] = (chg > 0).sum(axis=1)
+    out["dec"] = (chg < 0).sum(axis=1)
+    out["adr"] = (out["adv"] / out["dec"].clip(lower=1)).round(2)
     return {k: [None if v != v else v for v in s.tail(DAYS).tolist()] for k, s in out.items()}
 
 

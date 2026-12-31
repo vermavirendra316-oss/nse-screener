@@ -57,6 +57,38 @@
     return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`;
   }
 
+  // A/D ratio: log scale, 10-day average, green above 1 and red below.
+  function adChart(src, dates, n) {
+    const W = Math.max(270, (width || 356) - 30), H = 300, R = 30, PW = W - R, PH = H - 24;
+    const all = src.adr, start = Math.max(0, all.length - n), raw = all.slice(start), dt = dates.slice(-raw.length), N = raw.length;
+    const avg = raw.map((_, j) => {
+      const w = all.slice(Math.max(0, start + j - 9), start + j + 1).filter(v => v != null);
+      return w.length === 10 ? w.reduce((a, b) => a + b, 0) / 10 : null;
+    });
+    const T = [0.01, 0.05, 0.1, 0.25, 0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024];
+    const vals = raw.filter(v => v != null).map(v => Math.max(v, 0.01));
+    const lo = [...T].reverse().find(t => t <= Math.min(0.5, ...vals)) ?? T[0];
+    const hi = T.find(t => t >= Math.max(2, ...vals)) ?? Math.max(...vals);
+    const X = j => j / Math.max(1, N - 1) * PW;
+    const Y = v => 6 + Math.log(hi / Math.min(hi, Math.max(v, lo))) / Math.log(hi / lo) * PH;
+    const pts = a => a.map((v, j) => v == null ? "" : X(j).toFixed(1) + "," + Y(v).toFixed(1)).filter(Boolean);
+    const line = pts(raw), one = Y(1).toFixed(1);
+    let g = "";
+    T.filter(t => t >= lo && t <= hi).forEach(t => g += `<line x1="0" x2="${PW}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--bd)" stroke-width=".5"/><text x="${PW + 3}" y="${Y(t) + 3}" class="ax">${t}</text>`);
+    if (line.length) {
+      const area = `${line[0].split(",")[0]},${one} ${line.join(" ")} ${line[line.length - 1].split(",")[0]},${one}`;
+      g += `<clipPath id="adUp"><rect x="0" y="0" width="${PW}" height="${one}"/></clipPath><clipPath id="adDn"><rect x="0" y="${one}" width="${PW}" height="${H - one}"/></clipPath>` +
+        `<polygon points="${area}" fill="#26a69a" fill-opacity=".3" clip-path="url(#adUp)"/><polygon points="${area}" fill="#ef5350" fill-opacity=".3" clip-path="url(#adDn)"/>`;
+    }
+    g += `<line x1="0" x2="${PW}" y1="${one}" y2="${one}" stroke="var(--mut)" stroke-dasharray="3 3"/>` +
+      `<polyline fill="none" stroke="#7e57c2" stroke-opacity=".55" stroke-width="1" points="${line.join(" ")}"/>` +
+      `<polyline fill="none" stroke="var(--fg)" stroke-width="2" points="${pts(avg).join(" ")}"/>` +
+      `<line class="cur" y1="6" y2="${PH + 6}" stroke="var(--mut)" visibility="hidden"/>` + mAxis(dt, X, H - 4, PW);
+    const info = j => `${dt[j]} · A/D ${raw[j] ?? "-"} · 10D ${avg[j] == null ? "-" : avg[j].toFixed(2)}` +
+      (src.adv ? ` · Adv ${src.adv[start + j]} · Dec ${src.dec[start + j]}` : "");
+    return { info, PW, N, X, svg: `<svg class="adsvg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="touch-action:pan-y">${g}</svg>` };
+  }
+
   function show(d, n) {
     const i = d.dates.length - 1;
     const cell = (label, v, cls = "") => `<div>${label}<br><b class="${cls}">${v ?? "-"}</b></div>`;
@@ -70,11 +102,14 @@
         ? `<div class="br">${caps}${periodBtns(periods, n, "n")}</div>${plot}<div class="nm">${title} (${name})</div>`
         : `<div class="ch"><b>${title} (${name})</b>${periodBtns(periods, n, "n")}</div>${plot}`) + `<div class="ixl">${legend}</div></div>`;
     };
+    let ad = null;
     const adCard = () => {
-      const src = group(d, adCap), adName = adN === 63 ? "3M" : adN === 126 ? "6M" : "1Y";
+      // Cap groups use only their own counts, never the All-stocks ones.
+      const src = adCap === "all" ? d : d.caps?.[adCap] || {}, adName = adN === 63 ? "3M" : adN === 126 ? "6M" : "1Y";
+      ad = src.adr ? adChart(src, d.dates, adN) : null;
       return `<div class="c"><div class="br">${buttons(CAPS, adCap, "ac")}${periodBtns([[63, "3M"], [126, "6M"], [252, "1Y"]], adN, "n2")}</div>` +
-        (src.adr ? chart(src, adN, [["adr", "#7e57c2", "A/D"]], [1], false, 2) : `<div class="mut">Run the Daily screener workflow.</div>`) +
-        `<div class="nm">Advance / Decline ratio (${adName})${src.adr ? `: <span>${src.adr[i] ?? "-"}</span>` : ""}</div></div>`;
+        (ad ? `<div class="mut">Thin: daily · Thick: 10-day average</div>${ad.svg}<div class="mut adtip" style="text-align:center">Touch the chart for details</div>` : `<div class="mut">Run the Daily screener workflow.</div>`) +
+        `<div class="nm">Advance / Decline ratio (${adName})${ad ? `<br>Latest: <span>${src.adr[src.adr.length - 1] ?? "-"}</span> (${d.dates[i]})` : ""}</div></div>`;
     };
     let table = "<tr><th>Date</th><th>Adv</th><th>Dec</th><th>+4%</th><th>-4%</th><th>NH</th><th>NL</th><th>&gt;20</th></tr>";
     for (let j = i; j > Math.max(-1, i - 10); j--)
@@ -87,6 +122,13 @@
       card("52W Highs vs Lows", [["nh", "#26a69a", "High"], ["nl", "#ef5350", "Low"]], [], true) +
       card("4% movers", [["up4", "#26a69a", "Up"], ["dn4", "#ef5350", "Down"]], [], true) +
       `<div class="c"><table>${table}</table></div>`;
+    const svg = box.querySelector(".adsvg");
+    if (svg) svg.onpointerdown = svg.onpointermove = e => {
+      const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) * svg.viewBox.baseVal.width / r.width;
+      const j = Math.max(0, Math.min(ad.N - 1, Math.round(x / ad.PW * (ad.N - 1)))), cur = svg.querySelector(".cur");
+      cur.setAttribute("x1", ad.X(j)); cur.setAttribute("x2", ad.X(j)); cur.setAttribute("visibility", "visible");
+      box.querySelector(".adtip").textContent = ad.info(j);
+    };
     box.querySelectorAll("[data-sc]").forEach(b => b.onclick = () => { smaCap = b.dataset.sc; show(d, n); });
     box.querySelectorAll("[data-ac]").forEach(b => b.onclick = () => { adCap = b.dataset.ac; show(d, n); });
     box.querySelectorAll("[data-n2]").forEach(b => b.onclick = () => { adN = +b.dataset.n2; show(d, n); });
