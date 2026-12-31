@@ -12,10 +12,10 @@
     "#v-breadth .ch{display:flex;justify-content:space-between;align-items:center;padding:0 3px;gap:6px}" +
     "#v-breadth .tg{min-height:34px;padding:6px 11px;font-family:inherit;font-size:14px;font-weight:500;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px}" +
     "#v-breadth .tg.on{background:var(--fg);color:var(--bg)}" +
-    "#v-breadth .hd{display:grid;grid-template-columns:1fr auto;grid-template-areas:'t p' 'c c';align-items:center;gap:6px;margin:2px 0 6px;padding:0 3px}" +
-    "#v-breadth .hd b{grid-area:t;text-align:left}#v-breadth .hd .cp{grid-area:c;justify-self:center}#v-breadth .hd .pr{grid-area:p;justify-self:end}" +
-    "#v-breadth .hd span span{display:flex;gap:2px}#v-breadth .hd .tg{min-height:30px;padding:4px 8px;font-size:12px}" +
-    "#v-breadth.wide .hd{grid-template-columns:1fr auto 1fr;grid-template-areas:'t c p'}" +
+    "#v-breadth .hd{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:3px;margin:2px 0 6px;white-space:nowrap}" +
+    "#v-breadth .hd b{font-size:12px;text-align:left}#v-breadth .hd .pr{justify-self:end}" +
+    "#v-breadth .hd span span{display:flex;gap:1px}#v-breadth .hd .tg{min-height:30px;padding:3px 5px;font-size:11px}" +
+    "#v-breadth.wide .hd b{font-size:13px}#v-breadth.wide .hd span span{gap:2px}#v-breadth.wide .hd .tg{padding:4px 8px;font-size:12px}" +
     "#v-breadth .br{display:flex;justify-content:space-between;gap:6px;margin:2px 0 6px}#v-breadth .br span{display:flex;gap:2px}#v-breadth .br .tg{min-height:30px;padding:4px 6px;font-size:12px}#v-breadth .nm{text-align:center;font-weight:700;margin-top:4px}#v-breadth .tg:disabled{opacity:.4}" +
     "#v-breadth svg{display:block;max-width:100%}#v-breadth .ax{fill:var(--mut);font-size:9px}" +
     "#v-breadth .ixl{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:6px}" +
@@ -105,16 +105,16 @@
       const legend = lines.map(([k, c, t]) => `<span data-k="${k}" style="opacity:${off[k] ? .35 : 1}"><i style="background:${c}"></i>${t} <b>${src[k][i] ?? "-"}</b></span>`).join("");
       const plot = chart(src, n, lines, guides, bars);
       return `<div class="c">` + (caps
-        ? head(`${title} (${name})`, caps, periodBtns(periods, n, "n")) + plot
+        ? head(title, caps, periodBtns(periods, n, "n")) + plot
         : `<div class="ch"><b>${title} (${name})</b>${periodBtns(periods, n, "n")}</div>${plot}`) + `<div class="ixl">${legend}</div></div>`;
     };
     let ad = null;
     const adCard = () => {
       // Cap groups use only their own counts, never the All-stocks ones.
-      const src = adCap === "all" ? d : d.caps?.[adCap] || {}, adName = adN === 63 ? "3M" : adN === 126 ? "6M" : "1Y";
+      const src = adCap === "all" ? d : d.caps?.[adCap] || {};
       ad = src.adr ? adChart(src, d.dates, adN) : null;
-      return `<div class="c">` + head(`Advance / Decline ratio (${adName})`, buttons(CAPS, adCap, "ac"), periodBtns([[63, "3M"], [126, "6M"], [252, "1Y"]], adN, "n2")) +
-        (ad ? `<div class="mut">Thin: daily · Thick: 10-day average</div>${ad.svg}<div class="mut adtip" style="text-align:center">Touch the chart for details</div>` : `<div class="mut">Run the Daily screener workflow.</div>`) +
+      return `<div class="c">` + head("A/D", buttons(CAPS, adCap, "ac"), periodBtns([[63, "3M"], [126, "6M"], [252, "1Y"]], adN, "n2")) +
+        (ad ? `<div class="mut">Thin: daily · Thick: 10-day average</div>${ad.svg}<div class="mut adtip" style="text-align:center"></div>` : `<div class="mut">Run the Daily screener workflow.</div>`) +
         (ad ? `<div class="nm">Latest: <span>${src.adr[src.adr.length - 1] ?? "-"}</span> (${d.dates[i]})</div>` : "") + `</div>`;
     };
     let table = "<tr><th>Date</th><th>Adv</th><th>Dec</th><th>+4%</th><th>-4%</th><th>NH</th><th>NL</th><th>&gt;20</th></tr>";
