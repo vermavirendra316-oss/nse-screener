@@ -150,7 +150,8 @@ def _download(tickers: list[str], start: str, log=print) -> pd.DataFrame:
             df["Ticker"] = t
             frames.append(df.reset_index())
     if not frames:
-        return pd.DataFrame(columns=["Date", *cols, "Ticker"])
+        # Typed Date column: a plain empty frame would turn merged dates into text.
+        return pd.DataFrame(columns=["Date", *cols, "Ticker"]).astype({"Date": "datetime64[ns]"})
     return pd.concat(frames, ignore_index=True)
 
 
