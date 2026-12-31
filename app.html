@@ -194,6 +194,18 @@ body.dash main #home,body.dash main #scr,body.dash main #v-screener{height:100%}
 .dpad i{position:absolute;width:11px;height:11px;margin:-6px 0 0 -6px;border:2px solid #2962ff;border-radius:50%;background:var(--bg);pointer-events:none}
 .dpad.idle>*{display:none}
 .dpad u{position:absolute;top:0;bottom:0;border-left:1px dashed var(--mut);pointer-events:none}
+#ptitle{display:none}
+body.dash:not([data-tab=chart]) header{flex-wrap:wrap;height:auto;min-height:0;max-height:none;position:relative;background:var(--grad);color:#fff;border:0;padding:6px;gap:6px;align-items:center}
+body.dash:not([data-tab=chart]) header #brand{color:#fff;-webkit-text-fill-color:#fff;background:none;line-height:32px}
+body.dash:not([data-tab=chart]) #ptitle{display:block;position:absolute;left:50%;top:6px;line-height:32px;transform:translateX(-50%);font:800 14px/32px system-ui;white-space:nowrap}
+body.dash:not([data-tab=chart]) header #pnav{flex:0 0 100%;order:9;margin:0;gap:5px}
+body.dash:not([data-tab=chart]) header #me{width:32px;height:32px;background:#fff;color:#1f2937}
+body.dash:not([data-tab=chart]) header #sin{background:#fff;color:#1f2937}
+body header #pnav button{flex:1;height:38px;font:800 13px system-ui;background:#fff;color:#1f2937;border:0;border-radius:9px}
+body.dash header #railb{width:52px;flex:0 0 52px;align-self:stretch;min-height:40px;padding:0;margin-right:0;border:0;border-radius:0;background:var(--grad);color:#fff;font-size:24px;font-weight:800}
+body.dash[data-tab=chart] header{padding-right:0;padding-top:0;padding-bottom:0}
+@media(max-width:600px){body.dash header #railb{width:42px;flex-basis:42px}}
+#lay{min-width:220px}#lay .lr{display:flex;gap:6px;margin-top:6px}#lay .lr>:first-child{flex:1;min-width:0;text-align:left}
 </style>
 <script>try{if(localStorage.theme)document.documentElement.dataset.theme=localStorage.theme}catch(e){}</script>
 </head>
@@ -204,7 +216,7 @@ body.dash main #home,body.dash main #scr,body.dash main #v-screener{height:100%}
 <header><button id="sin" hidden>Sign in</button><button id="me" aria-label="Profile" hidden>U</button><span class="tool">
 <input id="q" list="syms" placeholder="Search symbol" autocomplete="off" aria-label="Search symbol"><datalist id="syms"></datalist>
 <button data-tf="3">3m</button><button data-tf="60">1h</button><button data-tf="D">1D</button><button data-tf="W">1W</button>
-<button id="indb" title="Indicators">ƒx</button><button id="gridb" title="Grid">⊞</button><button id="fyb">Fyers</button></span><b id="brand">NSE Dashboard</b><nav id="pnav"><button data-p="chart">Chart</button><button data-p="swing">Swing</button><button data-p="screener">Screen</button><button data-p="rotation">Sector</button><button data-p="breadth">Breadth</button></nav><button id="railb" title="Right strip: hide / show" aria-label="Hide or show right strip">⇥</button></header>
+<button id="indb" title="Indicators">ƒx</button><button id="gridb" title="Grid">⊞</button><button id="layb" title="Save layout">💾</button><button id="fyb">Fyers</button></span><b id="brand">NSE Dashboard</b><b id="ptitle"></b><nav id="pnav"><button data-p="chart">Chart</button><button data-p="swing">Swing</button><button data-p="screener">Screen</button><button data-p="rotation">Sector</button><button data-p="breadth">Breadth</button></nav><button id="railb" title="Right strip: hide / show" aria-label="Hide or show right strip">⇥</button></header>
 <main>
   <section id="msg"><h1 id="title">Loading…</h1><p id="text" class="mut"></p></section>
   <div id="lp" hidden><div class="lpb"><div class="lph">NSE Dashboard<button id="lpx">✕</button></div><p id="lpm"></p><button id="in">G&nbsp; Sign in with Google</button></div></div>
@@ -212,6 +224,7 @@ body.dash main #home,body.dash main #scr,body.dash main #v-screener{height:100%}
     
     <div id="ind" class="pop" hidden><div class="pop-h"><b>Indicators</b><button data-x>✕</button></div><div><button data-sma="10">SMA 10</button><button data-sma="20">SMA 20</button><button data-sma="50">SMA 50</button><button data-sma="200">SMA 200</button></div><div><button id="ema">EMA 21</button><button id="vol">Volume</button><button id="rsi">RSI 14</button></div></div>
     <div id="grid" class="pop" hidden></div>
+    <div id="lay" class="pop" hidden></div>
     <div id="fy" class="pop" hidden style="width:min(340px,calc(100vw - 30px))">
       <div class="pop-h"><b id="fyst">Fyers</b><button data-x>✕</button></div>
       <div><a class="btn" href="https://trade.fyers.in" target="_blank" rel="noopener">Trade on Fyers ↗</a></div>
@@ -271,11 +284,11 @@ function show(title, text = "") {
   $("scr").removeAttribute("src"); document.body.dataset.tab = "chart";
   stopWatch();
 }
-$("me").onclick = () => { const open = $("prof").hidden; ["ind", "grid", "fy"].forEach(i => $(i).hidden = true); $("prof").hidden = !open; if (open) anchor($("prof"), $("me")); };
+$("me").onclick = () => { const open = $("prof").hidden; ["ind", "grid", "fy", "lay"].forEach(i => $(i).hidden = true); $("prof").hidden = !open; if (open) anchor($("prof"), $("me")); };
 // Any tap outside an open popup closes it.
 document.addEventListener("pointerdown", e => {
   if (e.target.closest?.(".ui-bg")) return;
-  for (const [pop, btn] of [["ind", "indb"], ["grid", "gridb"], ["fy", "fyb"], ["prof", "me"]])
+  for (const [pop, btn] of [["ind", "indb"], ["grid", "gridb"], ["lay", "layb"], ["fy", "fyb"], ["prof", "me"]])
     if (!$(pop).contains(e.target) && !$(btn).contains(e.target)) $(pop).hidden = true;
   if (!e.composedPath().some(n => n.matches?.(".wm,.pm,[data-menu]"))) document.querySelectorAll(".wm,.pm").forEach(m => m.hidden = true);
 }, true);
@@ -508,7 +521,7 @@ async function fyAccount(kind) {
 }
 function fyInit() {
   const run = fn => () => fn().catch(e => { $("fyst").textContent = e.message; });
-  $("fyb").onclick = () => { $("ind").hidden = $("grid").hidden = true; $("prof").hidden = true; $("fy").hidden = !$("fy").hidden; if (!$("fy").hidden) { anchor($("fy"), $("fyb")); fyStatus(); } };
+  $("fyb").onclick = () => { $("ind").hidden = $("grid").hidden = $("lay").hidden = true; $("prof").hidden = true; $("fy").hidden = !$("fy").hidden; if (!$("fy").hidden) { anchor($("fy"), $("fyb")); fyStatus(); } };
   $("fysave").onclick = run(async () => {
     await fyCall("keys", "POST", { appId: $("fyid").value, secret: $("fysec").value });
     $("fyid").value = $("fysec").value = ""; fyStop(); await fyStatus();
@@ -551,6 +564,30 @@ function preset(key) {
   gridKey = key;
   const n = GRIDS[key].reduce((a, b) => a + b, 0), list = panels.find(p => p.cfg.t === "w");
   return [...Array.from({ length: n }, (_, i) => ({ t: "c", tf: i % 2 ? "W" : "D" })), list ? { ...list.cfg } : { t: "w", cols: ["flag", "sym", "pct"] }];
+}
+// Named layouts: grid, panels (timeframes, symbols, columns) and the right strip.
+function layMenu() {
+  const box = $("lay"), all = read("lays", {});
+  const put = () => { try { localStorage.lays = JSON.stringify(all); } catch {} layMenu(); };
+  const name = el("input"); name.placeholder = "Layout name"; name.maxLength = 30;
+  const add = el("button", "", "Save");
+  add.onclick = () => {
+    const n = name.value.trim() || "Layout " + (Object.keys(all).length + 1);
+    all[n] = { grid: gridKey, panels: panels.map(({ cfg }) => ({ ...cfg })), norail: !!opt.norail };
+    put(); note("Layout saved: " + n);
+  };
+  const row = (...c) => { const r = el("div", "lr"); r.append(...c); return r; };
+  box.replaceChildren(popHead("Layouts", box), row(name, add), ...Object.entries(all).map(([n, d]) => {
+    const open = el("button", "", n), del = el("button", "", "✕");
+    open.onclick = () => {
+      if (GRIDS[d.grid]) gridKey = d.grid;
+      build(d.panels.map(c => ({ ...c }))); saveLayout();
+      if (!!opt.norail !== d.norail) $("railb").click();
+      box.hidden = true;
+    };
+    del.onclick = e => { e.stopPropagation(); delete all[n]; put(); };
+    return row(open, del);
+  }));
 }
 function saveLayout() {
   if (!layOk) return;
@@ -1180,7 +1217,11 @@ function menu(p, kind) {
   const item = (text, fn) => { const d = el("div", "", text); d.onclick = () => { p.menu.hidden = true; fn(); }; return d; };
   if (kind === "cols") {
     const cur = p.cfg.cols || DEFCOLS;
-    p.menu.replaceChildren(popHead("Columns", p.menu), ...Object.keys(COLS).filter(k => k !== "sym").map(k => {
+    const logo = el("label", "", " Logo"), lbox = el("input");
+    lbox.type = "checkbox"; lbox.checked = !opt.nologo;
+    lbox.onchange = () => { opt.nologo = !lbox.checked; save(); panels.forEach(q => { if (!q.chart) fillList(q); }); };
+    logo.prepend(lbox);
+    p.menu.replaceChildren(popHead("Columns", p.menu), logo, ...Object.keys(COLS).filter(k => k !== "sym").map(k => {
       const lab = el("label", "", " " + (COLS[k][0] || "Flag")), box = el("input");
       box.type = "checkbox"; box.checked = cur.includes(k);
       box.onchange = () => {
@@ -1350,7 +1391,7 @@ async function fillList(p) {
             renderWatch();
           };
         } else if (k === "sym") {
-          c.append(badge(s), el("b", "", s));
+          c.append(...(opt.nologo ? [] : [badge(s)]), el("b", "", s));
                   } else if (!v) c.textContent = "-";
         else {
           c.textContent = k === "price" ? v.price : k === "vol" ? vol(v.vol) : (v[k] >= 0 ? "+" : "") + v[k].toFixed(2) + (k === "pct" ? "%" : "");
@@ -1489,7 +1530,7 @@ function showTab(t) {
   if (t === "screener" && !$("scr").hasAttribute("src")) $("scr").src = "screener.html";
   // Flags may have changed in the screener tab.
   if (t === "chart") renderWatch();
-  ["ind", "grid", "fy", "prof"].forEach(i => $(i).hidden = true);
+  ["ind", "grid", "fy", "prof", "lay"].forEach(i => $(i).hidden = true);
   $("drbar").hidden = true;
 }
 
@@ -1524,6 +1565,9 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catc
 async function enter() {
   $("msg").hidden = true; $("tabs").hidden = false;
   document.querySelectorAll("#tabs [data-tab]").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  const titles = { swing: "Swing Trade", screener: "Screener", rotation: "Sector Rotation", breadth: "Market Breadth" };
+  const title = () => $("ptitle").textContent = titles[document.body.dataset.tab] || "";
+  new MutationObserver(title).observe(document.body, { attributes: true, attributeFilter: ["data-tab"] }); title();
   document.querySelectorAll("#pnav [data-p]").forEach(b => b.onclick = () => showTab(b.dataset.p));
   const rail = off => { opt.norail = off; document.body.classList.toggle("norail", off); $("railb").textContent = off ? "⇤" : "⇥"; };
   rail(!!opt.norail); $("railb").onclick = () => { rail(!opt.norail); save(); };
@@ -1545,7 +1589,7 @@ async function enter() {
     opt.sma = opt.sma.includes(n) ? opt.sma.filter(x => x !== n) : [...opt.sma, n];
     save(); toolbar();
   });
-  for (const [b, pop] of [["indb", "ind"], ["gridb", "grid"]]) $(b).onclick = () => { if (opt.tab !== "chart") showTab("chart"); const open = $(pop).hidden; $("fy").hidden = $("prof").hidden = true; $("ind").hidden = $("grid").hidden = true; $(pop).hidden = !open; if (open) anchor($(pop), $(b)); };
+  for (const [b, pop] of [["indb", "ind"], ["gridb", "grid"], ["layb", "lay"]]) $(b).onclick = () => { if (opt.tab !== "chart") showTab("chart"); const open = $(pop).hidden; $("fy").hidden = $("prof").hidden = true; $("ind").hidden = $("grid").hidden = $("lay").hidden = true; $(pop).hidden = !open; if (open) { if (pop === "lay") layMenu(); anchor($(pop), $(b)); } };
   $("ema").onclick = () => { opt.ema = !opt.ema; save(); toolbar(); };
   $("rsi").onclick = () => { opt.rsi = !opt.rsi; save(); toolbar(); };
   $("vol").onclick = () => { opt.novol = !opt.novol; save(); toolbar(); };
@@ -1597,7 +1641,7 @@ function startWatch(ref, listen) {
 }
 
 // Flags, saved scans and settings: users/{uid}/data/prefs = { k: { localStorage key: string } }
-const PREFS = ["fl2", "scr", "cs", "as", "grid", "opt", "appOpt", "theme"];
+const PREFS = ["fl2", "scr", "cs", "as", "grid", "opt", "appOpt", "theme", "lays"];
 const snapPrefs = () => JSON.stringify(Object.fromEntries(PREFS.filter(k => localStorage[k] != null).map(k => [k, localStorage[k]])));
 
 if (firebaseConfig.apiKey.startsWith("PASTE")) {
@@ -1699,7 +1743,7 @@ function start() {
   $("out").onclick = async () => {
     if (signed) {
       await pushPrefs(); prefRef = null;
-      for (const k of ["wl", "wlOwner", "wlDirty", "fl2", "scr", "cs", "prefOwner", "prefSent", "signed"]) localStorage.removeItem(k);
+      for (const k of ["wl", "wlOwner", "wlDirty", "fl2", "scr", "cs", "prefOwner", "prefSent", "signed", "lays"]) localStorage.removeItem(k);
     }
     await signOut(auth); location.reload();
   };
