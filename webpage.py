@@ -4,6 +4,7 @@ import io
 import json
 import math
 import struct
+import time
 import zlib
 from pathlib import Path
 
@@ -258,7 +259,20 @@ try{if(localStorage.theme)RT.dataset.theme=localStorage.theme;WL=JSON.parse(loca
 if(Object.keys(FLG).length){for(const n in FLG)for(const s2 in FLG[n])if(FL[s2]==null)FL[s2]=FLG[n][s2];FLG={};try{localStorage.fl2=JSON.stringify(FL);localStorage.removeItem("fl")}catch(e){}}
 for(const s2 in FL)if(FL[s2]>4)delete FL[s2];
 for(const k in SC)if(!SC[k].v)SC[k]={v:SC[k],fav:false,last:0};
-D.rows.concat(D.ipoRows||[]).forEach(x=>{if(x.m)return;const c=(x.h0||[]).concat(x.d.map(q=>q[3])),o=c.length-x.d.length;x.m=[10,20,50,150,200].map(n=>{let s=0,k=0;const a=[];for(let i=0;i<c.length;i++){if(c[i]!=null){s+=c[i];k++}if(i>=n&&c[i-n]!=null){s-=c[i-n];k--}if(i>=o)a.push(k===n?Math.round(s/n*100)/100:null)}return a});delete x.h0});
+function fillM(x){const c=(x.h0||[]).concat(x.d.map(q=>q[3])),o=c.length-x.d.length;x.m=[10,20,50,150,200].map(n=>{let s=0,k=0;const a=[];for(let i=0;i<c.length;i++){if(c[i]!=null){s+=c[i];k++}if(i>=n&&c[i-n]!=null){s-=c[i-n];k--}if(i>=o)a.push(k===n?Math.round(s/n*100)/100:null)}return a});delete x.h0}
+D.rows.concat(D.ipoRows||[]).forEach(x=>{if(!x.m)fillM(x)});
+// A stock arrives with its latest TAIL candles only ("lite"). Full history: s/<symbol>.json for one chart,
+// full.json for Backtest and the sector chart, which need every stock.
+const FULL=new Map(),IO=window.IntersectionObserver?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){IO.unobserve(e.target);lazyChart(e.target)}}),{rootMargin:"400px"}):null;
+let allFull=null,haveAll=false;
+function hydrate(x,q){if(!x.lite)return;x.d=q.d;x.h0=q.h0;delete x.m;fillM(x);delete x.r2;delete x.bt;delete x.w;delete x.lite}
+async function getJSON(u){const r=await fetch(u,{cache:"no-cache"});if(!r.ok)throw new Error("HTTP "+r.status);const q=await r.json();if(q.v!==D.v)throw new Error("New data is ready. Please reload.");return q}
+const why=e=>e.message.startsWith("New data")?e.message:"Could not load. Check your internet and try again.";
+function one(x){let p=FULL.get(x.s);if(!p){p=getJSON("s/"+encodeURIComponent(x.s)+".json").then(q=>hydrate(x,q));FULL.set(x.s,p);p.catch(()=>FULL.delete(x.s))}return p}
+function loadAll(){if(!allFull){allFull=getJSON("full.json").then(q=>{D.rows.concat(D.ipoRows).forEach(x=>{if(q.rows[x.s])hydrate(x,q.rows[x.s])});haveAll=true});allFull.catch(()=>{allFull=null})}return allFull}
+const wait=(i,W,T)=>`<div class="lz" data-i="${i}" data-w="${W}" data-t="${T}" style="height:${T}px;display:flex;align-items:center;justify-content:center" onclick="lazyChart(this)"><span class="mut">Loading…</span></div>`;
+function lazyChart(el){const i=+el.dataset.i,x=R[i];if(!x||!el.isConnected)return;el.firstChild.textContent="Loading…";one(x).then(()=>{if(el.isConnected&&R[i]===x)el.outerHTML=chart(x,i,+el.dataset.w,+el.dataset.t)},e=>{if(el.isConnected)el.firstChild.textContent=why(e)+" (tap to retry)"})}
+function watchCharts(){document.querySelectorAll("#gr .lz:not([data-o])").forEach(el=>{el.dataset.o=1;if(IO)IO.observe(el);else lazyChart(el)})}
 D.irows=D.irows||[];const IPO="IPO (1Y)";D.ipo=D.ipo||[];D.ipoRows=D.ipoRows||[];const ALL=D.rows.concat(D.irows,D.ipoRows),TVS=Object.fromEntries(D.irows.map(x=>[x.s,x.tv]));WL[PRE]=D.irows.length?D.irows.map(x=>x.s):(D.idxAll||[]);WL[IPO]=D.ipo;
 const f=(v,d=2)=>v==null?"-":v.toFixed(d),cl=v=>v!=null&&v<0?"dn":"up",sg=v=>(v>=0?"+":"")+f(v),kv=v=>v>=1e6?f(v/1e6)+"M":f(v/1e3,0)+"K";
 const avgV=(x,n)=>{const a=x.d.slice(-n);return a.reduce((s,q)=>s+q[4],0)/a.length},adrN=(x,n)=>{const a=x.d.slice(-n);return(a.reduce((s,q)=>s+q[1]/q[2],0)/a.length-1)*100};
@@ -275,7 +289,7 @@ function tgDet(id){const d=$(id);d.open=!d.open;$(id==="mk"?"mkbtn":"flbtn").cla
 function toggleGp(){closeMenus();const g=$("gp");g.hidden=!g.hidden;if(!g.hidden)fit(g)}
 function theme(){const d=RT.dataset.theme==="dark",n=d?"light":"dark";RT.dataset.theme=n;try{localStorage.theme=n}catch(e){}}
 function nDays(){if(per==="YTD"){const y=D.dates[D.dates.length-1].slice(0,4);return D.dates.filter(d=>d.slice(0,4)===y).length}return Math.min(PER[per],D.dates.length)}
-function chart(x,i,W,T){const V=TFW?wv(x):x,DS=TFW?WD:D.dates,Rr=W<200?28:44,PW=W-Rr,N=Math.min(V.d.length,Math.max(TFW?8:2,TFW?Math.ceil(nDays()/5):nDays())),a=V.d.length-N,sl=V.d.slice(a),dt=DS.slice(DS.length-N),bw=PW/N,RH=SMS.rsi?Math.round(T*.2):0,vh0=T*.17,PH=T-vh0-20-RH,vb=T-14-RH;
+function chart(x,i,W,T){if(x.lite)return wait(i,W,T);const V=TFW?wv(x):x,DS=TFW?WD:D.dates,Rr=W<200?28:44,PW=W-Rr,N=Math.min(V.d.length,Math.max(TFW?8:2,TFW?Math.ceil(nDays()/5):nDays())),a=V.d.length-N,sl=V.d.slice(a),dt=DS.slice(DS.length-N),bw=PW/N,RH=SMS.rsi?Math.round(T*.2):0,vh0=T*.17,PH=T-vh0-20-RH,vb=T-14-RH;
  const tlPts=x.tl?[x.tl.ya,x.tl.e]:[],allS=V.m.filter((m,j)=>SMS[SL[j]]).flatMap(m=>m.slice(a)).filter(v=>v!=null),lo=Math.min(...sl.map(q=>q[2]),...allS,...tlPts),hi=Math.max(...sl.map(q=>q[1]),...tlPts),vm=Math.max(...sl.map(q=>q[4]))||1,Y=v=>6+(LV(hi)-LV(v))/((LV(hi)-LV(lo))||1)*(PH-8);let g="";
  sl.forEach((q,j)=>{const cx=(j+.5)*bw,c=q[3]>=q[0]?"var(--up)":"var(--dn)",vh=q[4]/vm*vh0;
   g+=`<line x1="${cx}" x2="${cx}" y1="${Y(q[1])}" y2="${Y(q[2])}" stroke="${c}"/><rect x="${cx-bw*.35}" y="${Y(Math.max(q[0],q[3]))}" width="${bw*.7}" height="${Math.max(1,Math.abs(Y(q[0])-Y(q[3])))}" fill="${c}"/><rect x="${cx-bw*.35}" y="${vb-vh}" width="${bw*.7}" height="${vh}" fill="${c}" opacity=".5"/>`});
@@ -380,9 +394,9 @@ function paintCards(){const gr=$("gr");
  const W=Math.max(120,Math.floor(((gr.clientWidth||340)-10*(cols-1))/cols)-14),avail=innerHeight-($("tbar").offsetHeight||50)-16,T=rows?Math.max(80,Math.floor((avail-10*(rows-1))/rows)-(cols>1?40:46)):240;
  gr.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;
  LW=W;LT=T;cardN=Math.min(Math.max(CB,KEEP),R.length);KEEP=0;
- gr.innerHTML=R.slice(0,cardN).map((x,i)=>card(x,i,W,T)).join("")}
+ gr.innerHTML=R.slice(0,cardN).map((x,i)=>card(x,i,W,T)).join("");watchCharts()}
 function growCards(){if(view!=="c"||cardN>=R.length||!$("bt").hidden)return;const from=cardN;cardN=Math.min(R.length,cardN+CB);
- $("gr").insertAdjacentHTML("beforeend",R.slice(from,cardN).map((x,k)=>card(x,from+k,LW,LT)).join(""))}
+ $("gr").insertAdjacentHTML("beforeend",R.slice(from,cardN).map((x,k)=>card(x,from+k,LW,LT)).join(""));watchCharts()}
 const upOK=x=>{const s50=x.m[2][x.m[2].length-1],s200=x.m[4][x.m[4].length-1];return s50!=null&&s200!=null&&x.c>s50&&s50>s200};
 const NUMF=[["pc",x=>x.c],["mc",x=>x.mc],["vo",x=>x.av/1000],["to",x=>x.to],["ad",x=>x.adr],["hi",x=>x.fh==null?null:-x.fh],["vs",x=>x.vr],["rs",x=>x.rs],["p1",x=>x.p1],["p3",x=>x.p3],["p6",x=>x.p6],["p12",x=>x.p12]];
 const cmpF=(v,c,a,b)=>{if(v==null)return false;const lo=Math.min(a,b),hi=Math.max(a,b);switch(c){case"above":return v>=a;case"below":return v<=a;case"between":return v>=lo&&v<=hi;case"outside":return v<lo||v>hi;case"equal":return Math.abs(v-a)<=Math.max(Math.abs(a)*0.005,1e-9)}return true};
@@ -491,6 +505,7 @@ function mAxis(dt,X,y,end){const M=["Jan","Feb","Mar","Apr","May","Jun","Jul","A
  if(st.length<2)return[0,Math.floor(N/2),N-1].map((j,k)=>t(k===2?end:X(j),+dt[j].slice(8)+" "+m(j),["start","middle","end"][k])).join("");
  let g="",lx=-99;if(X(st[0])-X(0)>=26)st.unshift(0);st.forEach(j=>{const x=X(j);if(x-lx>=21&&x<=end-18){lx=x;g+=t(x,m(j),"start")}});return g}
 function btRender(){
+ if(!haveAll){$("btb").textContent="Loading history…";loadAll().then(()=>{if(!$("bt").hidden)btRender()},e=>{$("btb").textContent=why(e)+" Close and open Backtest to retry."});return}
  const sigs=backtest(),n=D.dates.length,from=Math.max(0,n-BTP),tot={};
  sigs.forEach(q=>{if(q.t>=from)tot[q.sec]=(tot[q.sec]||0)+1});
  const cnt={},seen=new Set();sigs.forEach(q=>{const k=q.sec+"|"+q.s;if(q.t>=from&&!seen.has(k)){seen.add(k);cnt[q.sec]=(cnt[q.sec]||0)+1}});
@@ -561,7 +576,9 @@ function rsTog(i){RSH[RSL[i].s]=!RSH[RSL[i].s];rsChart()}
 function rsSet(n){for(const k in RSH)delete RSH[k];if(n)RSL.slice(n).forEach(o=>RSH[o.s]=1);rsChart()}
 let CMP=null,RSI=0;
 function colMap(){if(CMP)return CMP;const nms=[...new Set([...MK.macR.sec.map(o=>o.k),...MK.thmR.sec.map(o=>o.k),...D.irows.map(x=>x.s)])].sort();CMP={};nms.forEach((k,i)=>CMP[k]=`hsl(${Math.round(i*137.5)%360} 70% 50%)`);return CMP}
-function rsChart(){const el=$("rsc");if(!el)return;const Q=BAS==="rs",A=AM(),n=D.dates.length,P=Q?rsPct():null,bs={},CM=colMap();D.rows.forEach((x,i)=>bs[x.s]=i);
+function rsChart(){const el=$("rsc");if(!el)return;
+ if(!haveAll){el.innerHTML='<div class="mut" style="margin-top:8px">Loading sector history…</div>';loadAll().then(rsChart,e=>{const m=$("rsc");if(m)m.textContent=why(e)});return}
+ const Q=BAS==="rs",A=AM(),n=D.dates.length,P=Q?rsPct():null,bs={},CM=colMap();D.rows.forEach((x,i)=>bs[x.s]=i);
  const N=Math.max(2,Math.min(nDays(),n-126)),a=n-N,W=Math.max(270,(el.clientWidth||340)-14),H=300,Rr=30,PW=W-Rr,PH=H-24,
   val=(i,t)=>{if(Q)return P[i][t];const x=D.rows[i],u=t-(n-x.d.length),s=u<0?null:x.m[1][u];return s==null?null:x.d[u][3]>s?100:0};
  const S=A.sec.map(o=>{const ids=MODE==="t"?(D.idx[o.k]||[]).map(s=>bs[s]).filter(i=>i!=null):D.rows.map((x,i)=>secOf(x)===o.k?i:-1).filter(i=>i>=0),rw=[];
@@ -605,7 +622,7 @@ function render(){
   cpt=$("cpt").value,cpd=+$("cpd").value,cpw=g("cpw"),cpn=$("cpn").checked,cpu=$("cpu").checked,cpAct=cpt!=="any"||cpn||cpu,tlAct=tlo||tlv>0||tlp<100||tld<99||tlt>3||tlst!=="any"||tldist<20||tldry<3,
   vd=+$("d_vo").value,ad=+$("d_ad").value;
  const nhk=$("nhk").value,nhd=+$("nhd").value,r2c=$("c_r2").value,r2a=+$("a_r2").value,r2b=+$("b_r2").value,r2d=+$("d_r2").value,td=+$("d_to").value;
- const nhOK=x=>{if(nhk==="any")return true;const d=x.d,n=d.length;for(let a=0;a<=nhd;a++){const i=n-1-a;if(i<251)break;let hi=-1e18,lo=1e18;for(let j=i-251;j<=i;j++){if(d[j][1]>hi)hi=d[j][1];if(d[j][2]<lo)lo=d[j][2]}if((nhk!=="low"&&d[i][1]>=hi)||(nhk!=="high"&&d[i][2]<=lo))return true}return false};
+ const nhOK=x=>{if(nhk==="any")return true;if("nh" in x)return (nhk!=="low"&&x.nh!=null&&x.nh<=nhd)||(nhk!=="high"&&x.nl!=null&&x.nl<=nhd);return nhAt(x,x.d.length-1,nhk,nhd)};
  const r2OK=x=>{if(r2c==="off")return true;const o=rsi2(x),n=o.length;for(let q=0;q<r2d&&q<n;q++)if(cmpF(o[n-1-q],r2c,r2a,r2b))return true;return false};
  const tlOK=x=>{const t=x.tl;if(!t)return false;if(tlst!=="any"&&t.st!==tlst)return false;if(t.st==="brk"&&(t.bd>tld||t.bv<tlv))return false;if(t.st==="pre"&&(t.dist>tldist||t.dry>tldry))return false;return t.dp<=tlp&&t.t>=tlt};
  const cpOK=x=>{const p=x.cp;if(cpt!=="any"&&(!p||p.t!==cpt||p.age>cpd||p.wk<cpw))return false;if(cpn&&(!p||!p.ns))return false;return !cpu||upOK(x)};
@@ -651,6 +668,48 @@ render();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 document.getElementById("boot").remove();
 </script></body></html>"""
+
+
+TAIL = 64  # candles kept in the page itself: the longest average on screen is 60 days
+
+
+def last_sma(closes, n):
+    """Latest value of one SMA line, summed exactly as fillM() in the page does it."""
+    total, count = 0, 0
+    for i, c in enumerate(closes):
+        if c is not None:
+            total += c
+            count += 1
+        if i >= n and closes[i - n] is not None:
+            total -= closes[i - n]
+            count -= 1
+    return math.floor(total / n * 100 + 0.5) / 100 if count == n else None
+
+
+def new_extreme_age(d, col, best):
+    """Days since the last candle that made a 52-week high (col 1, max) or low (col 2, min), else None."""
+    for i in range(len(d) - 1, 250, -1):
+        if d[i][col] == best(q[col] for q in d[i - 251:i + 1]):
+            return len(d) - 1 - i
+    return None
+
+
+def split_history(rows, folder, version):
+    """Write every stock's candles to s/<symbol>.json and full.json. Returns the light rows for the page."""
+    (folder / "s").mkdir(parents=True, exist_ok=True)
+    light, full = [], {}
+    for x in rows:
+        h0, d = x["h0"], x["d"]
+        full[x["s"]] = dict(h0=h0, d=d)
+        (folder / "s" / f"{x['s']}.json").write_text(
+            json.dumps(dict(v=version, h0=h0, d=d), separators=(",", ":")), encoding="utf-8")
+        closes = h0 + [q[3] for q in d]
+        y = {k: v for k, v in x.items() if k not in ("h0", "d", "m")}
+        y.update(d=d[-TAIL:], m=[[last_sma(closes, n)] for n in (10, 20, 50, 150, 200)],
+                 nh=new_extreme_age(d, 1, max), nl=new_extreme_age(d, 2, min), lite=1)
+        light.append(y)
+    (folder / "full.json").write_text(json.dumps(dict(v=version, rows=full), separators=(",", ":")), encoding="utf-8")
+    return light
 
 
 def r(v, d=2):
@@ -1049,6 +1108,8 @@ def build_page(path="screener.html", log=print):
             d=t[["Open", "High", "Low", "Close", "Volume"]].round(2).values.tolist(), m=sm, tl=tl, cp=cp, sc=SECTORS.get(x["Symbol"]), er=result_dates.get(x["Symbol"])))
     if errs:
         log(f"{len(errs)} detector errors, those stocks have no trendline/candle data. First: {errs[:3]}")
+    version = f"{dates[-1] if dates else ''} {time.time_ns()}"
+    rows = split_history(rows, Path(path).parent, version)
     ipo_rows = [x for x in rows if x["s"] in set(extra)]
     rows = [x for x in rows if x["s"] not in set(extra)]
     ipo_out = [s for s in ipo if s in {x["s"] for x in rows + ipo_rows}]
@@ -1058,11 +1119,9 @@ def build_page(path="screener.html", log=print):
     idx_all = sorted({s for lst in idx_out.values() for s in lst})  # preloaded "NSE indices (all)" list
     irows = get_index_rows(dates, log, idx, by) if dates else []
     (scanner.DATA_DIR / "market.json").write_text(json.dumps(market_light(rows, irows)))
-    # The page rebuilds the SMA lines from "h0" + candles, which roughly halves the download.
-    slim = lambda lst: [{k: v for k, v in x.items() if k != "m"} for x in lst]
     html = TEMPLATE.replace("__DATE__", prices["Date"].max().strftime("%d %b %Y")).replace(
-        "__DATA__", json.dumps({"dates": dates, "rows": slim(rows), "idx": idx_out, "idxAll": idx_all, "irows": irows,
-                                "ipo": ipo_out, "ipoRows": slim(ipo_rows)},
+        "__DATA__", json.dumps({"v": version, "dates": dates, "rows": rows, "idx": idx_out, "idxAll": idx_all, "irows": irows,
+                                "ipo": ipo_out, "ipoRows": ipo_rows},
                                separators=(",", ":")).replace("</", "<\\/"))
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     html = html.replace("</head>", "<style>button.on{background:linear-gradient(135deg,#4b5563,#1f2937)!important;color:#fff!important}button{font-weight:600}</style></head>", 1)
