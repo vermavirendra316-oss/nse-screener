@@ -163,6 +163,8 @@ body.dash{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow
 body.dash header,body.dash #disc{flex:none}
 body.dash main{flex:1;min-height:0;width:100%;overflow:auto}
 body.dash main #home,body.dash main #scr,body.dash main #v-screener{height:100%}
+body.dash main #v-screener{position:relative}
+#scrload{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--mut);font:600 14px system-ui}#scrload[hidden]{display:none}
 .gl{display:grid!important;grid-template-columns:1fr 1fr;gap:4px}
 @media(max-width:600px){body header{gap:3px;padding-left:4px;padding-right:4px}body header .tool #q{width:64px;min-width:0;flex:1 1 40px}body header button{padding:4px 6px}body header #me{padding:0}
 #rail{width:42px}#rail #tabs{padding:4px 2px}#rail #tabs button{font-size:8px}}
@@ -241,7 +243,7 @@ body header #pnav button{height:34px;padding:0 6px;font:800 12px system-ui;backg
     <div id="tbx"></div>
     <div id="drbar" hidden></div>
   </section>
-  <section id="v-screener" class="view" hidden><iframe id="scr" title="Screener"></iframe></section>
+  <section id="v-screener" class="view" hidden><div id="scrload" role="status">Loading…</div><iframe id="scr" title="Screener" onload="if (this.hasAttribute('src')) this.previousElementSibling.hidden = true"></iframe></section>
   <section id="v-swing" class="view soon" hidden>Swing Trade: coming in the next phase.</section>
   <section id="v-rotation" class="view soon" hidden>Sector Rotation: coming in the next phase. For now use Screener, then Market.</section>
   <section id="v-breadth" class="view soon" hidden>Market Breadth: coming in the next phase. For now use Screener, then Market.</section>
@@ -278,7 +280,7 @@ function show(title, text = "") {
   $("title").textContent = title; $("text").textContent = text;
   $("msg").hidden = false; $("home").hidden = true;
   $("tabs").hidden = true; document.querySelectorAll(".view").forEach(v => v.hidden = true);
-  $("scr").removeAttribute("src"); document.body.dataset.tab = "chart";
+  $("scr").removeAttribute("src"); $("scrload").hidden = false; curTab = document.body.dataset.tab = "chart";
   stopWatch();
 }
 $("me").onclick = () => { const open = $("prof").hidden; ["ind", "grid", "fy", "lay"].forEach(i => $(i).hidden = true); $("prof").hidden = !open; if (open) anchor($("prof"), $("me")); };
@@ -1520,7 +1522,7 @@ function load(value) {
 
 function showTab(t) {
   if (!$("v-" + t)) t = "chart";
-  opt.tab = t; save(); document.body.dataset.tab = t;
+  curTab = opt.tab = t; save(); document.body.dataset.tab = t;
   $("home").hidden = t !== "chart";
   document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== "v-" + t);
   document.querySelectorAll("#tabs [data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
@@ -1548,7 +1550,8 @@ function initResize() {
   drag("hs", "acc", "--ah", "ah", (m, r) => clamp(r.bottom - m.clientY, 30, $("mid").clientHeight - 230));
 }
 
-let entered = false, signed = false, pending = "";
+// The tab on screen. Not opt.tab: saved settings bring back the last visit's tab, and the app must open on Chart.
+let curTab = "chart", signed = false, pending = "";
 function askLogin() {
   $("lpm").textContent = pending || "Sign in to save your watchlists, flags, screener scans and settings.";
   $("in").hidden = !!pending; $("lp").hidden = false;
@@ -1568,7 +1571,7 @@ async function enter() {
   document.querySelectorAll("#pnav [data-p]").forEach(b => b.onclick = () => showTab(b.dataset.p));
   const rail = off => { opt.norail = off; document.body.classList.toggle("norail", off); $("railb").textContent = off ? "⇤" : "⇥"; };
   rail(!!opt.norail); $("railb").onclick = () => { rail(!opt.norail); save(); };
-  showTab(entered ? opt.tab : "chart"); entered = true;
+  showTab(curTab);
   document.body.classList.add("dash");
   if (ready) return;
   ready = true;
