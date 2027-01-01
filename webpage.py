@@ -13,6 +13,7 @@ import pandas as pd
 import requests
 
 import earnings
+import nse_index
 import scanner
 
 VIEW = 500  # candles stored per stock (about one year)
@@ -312,9 +313,11 @@ const flag=(col,fill,dim)=>`<svg width="14" height="16" viewBox="0 0 14 16" styl
 const star=s=>{const c=FL[s];return `<span data-fs="${s}" onclick="fpOpen(event,'${s}')" title="Flag" style="cursor:pointer;display:inline-flex;vertical-align:middle">${flag(c!=null?FC[c]:"#888",c!=null,false)}</span>`};
 const tlTag=x=>!x.tl?"":x.tl.st==="pre"?`<span class="adr">▼ TL · <b>${f(x.tl.dist,1)}% below</b> · dry-up <b>${f(x.tl.dry,1)}x</b></span>`:`<span class="adr">▲ TL · <b>${x.tl.bd?x.tl.bd+"d ago":"today"}</b> · vol <b>${f(x.tl.bv,1)}x</b></span>`;
 const cpTag=x=>x.cp?`<span class="adr">${x.cp.t==="bull"?"🔨 Hammer":"☄ Shooting star"} · ${x.cp.age?x.cp.age+"d ago":"today"}</span>`:"";
+// An index built from its stocks because no official data was available.
+const estTag=x=>x.est?' <span class="adr" title="Estimated: equal-weight average of its stocks, not the official index">(est.)</span>':"";
 const card=(x,i,W,T)=>rows
- ?`<div class="card"><div class="ch"><span>${star(x.s)} <b>${x.s}</b><span class="adr">ADR <b>${f(x.a20)}%</b> · RS <b>${x.rs??"-"}</b></span>${tlTag(x)}${cpTag(x)}</span><span class="${cl(x.ch)}">${f(x.c)} (${sg(x.ch)}%)</span></div>${chart(x,i,W,T)}</div>`
- :`<div class="card"><div class="ch"><span>${star(x.s)} <b>${x.s}</b></span><span class="${cl(x.ch)}">${f(x.c)} (${sg(x.ch)}%)</span></div><div class="sub">ADR(20D) <b>${f(x.a20)}%</b> · RS <b>${x.rs??"-"}</b></div>${x.tl?`<div class="sub">${tlTag(x)}</div>`:""}${x.cp?`<div class="sub">${cpTag(x)}</div>`:""}<div class="sub">${f(x.fh,1)}% from 52W high · vol ${f(x.vr,1)}x</div>${chart(x,i,W,T)}</div>`;
+ ?`<div class="card"><div class="ch"><span>${star(x.s)} <b>${x.s}</b>${estTag(x)}<span class="adr">ADR <b>${f(x.a20)}%</b> · RS <b>${x.rs??"-"}</b></span>${tlTag(x)}${cpTag(x)}</span><span class="${cl(x.ch)}">${f(x.c)} (${sg(x.ch)}%)</span></div>${chart(x,i,W,T)}</div>`
+ :`<div class="card"><div class="ch"><span>${star(x.s)} <b>${x.s}</b>${estTag(x)}</span><span class="${cl(x.ch)}">${f(x.c)} (${sg(x.ch)}%)</span></div><div class="sub">ADR(20D) <b>${f(x.a20)}%</b> · RS <b>${x.rs??"-"}</b></div>${x.tl?`<div class="sub">${tlTag(x)}</div>`:""}${x.cp?`<div class="sub">${cpTag(x)}</div>`:""}<div class="sub">${f(x.fh,1)}% from 52W high · vol ${f(x.vr,1)}x</div>${chart(x,i,W,T)}</div>`;
 function seg(){const h=Object.keys(PER).map(k=>`<button class="${k===per?"on":""}" onclick="setP('${k}')">${k}</button>`).join("");$("pb").innerHTML=h}
 function setP(p){per=p;seg();render()}
 function gridUI(){let h="";for(let r=0;r<4;r++)for(let c=0;c<4;c++)h+=`<button class="gc ${rows&&c<cols&&r<rows?"on":""}" onclick="setGrid(${c+1},${r+1})"></button>`;$("gc").innerHTML=h;$("gt").textContent=rows?`${cols} × ${rows} charts per screen`:"Auto: full size";$("gb").innerHTML=GI}
@@ -597,13 +600,13 @@ function ixTog(s){IXH[s]=!IXH[s];ixChart()}
 function ixSet(n){for(const k in IXH)delete IXH[k];if(n)IXL.slice(n).forEach(o=>IXH[o.s]=1);ixChart()}
 function ixChart(){const el=$("ixc");if(!(cur===PRE&&D.irows.length)){el.innerHTML="";return}
  const N=Math.max(2,nDays()),a=D.dates.length-N,W=Math.max(270,(el.clientWidth||340)-14),H=300,Rr=40,PW=W-Rr,PH=H-24,
-  S=D.irows.map(x=>{const b=x.d[a][3],v=x.d.slice(a).map(q=>(q[3]/b-1)*100);return{s:x.s,v,e:v[v.length-1]}}).sort((p,q)=>q.e-p.e);IXL=S;
+  S=D.irows.map(x=>{const b=x.d[a][3],v=x.d.slice(a).map(q=>(q[3]/b-1)*100);return{s:x.s,est:x.est,v,e:v[v.length-1]}}).sort((p,q)=>q.e-p.e);IXL=S;
  const vis=S.filter(o=>!IXH[o.s]),all=vis.flatMap(o=>o.v),lo=Math.min(0,...all),hi=Math.max(0,...all),Y=v=>6+(hi-v)/((hi-lo)||1)*PH,X=j=>j/(N-1)*PW;let g="";
  for(let t=0;t<=4;t++){const v=lo+(hi-lo)*t/4;g+=`<line x1="0" x2="${PW}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--bd)" stroke-width=".5"/><text x="${PW+3}" y="${Y(v)+3}" class="ax">${f(v,0)}%</text>`}
  g+=`<line x1="0" x2="${PW}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mut)" stroke-dasharray="3 3"/>`;
  vis.forEach(o=>{g+=`<polyline points="${o.v.map((v,j)=>X(j).toFixed(1)+","+Y(v).toFixed(1)).join(" ")}" fill="none" stroke="${colMap()[o.s]}" stroke-width="1.5"/>`});
  g+=mAxis(D.dates.slice(a),X,H-4,PW);
- el.innerHTML=`<div class="card" style="cursor:default"><div class="ch"><b>Sector strength · ${per} % return</b><span><button class="tg" onclick="ixSet(5)">Top 5</button> <button class="tg" onclick="ixSet(0)">All</button></span></div><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg><div class="ixl">${S.map(o=>`<span style="opacity:${IXH[o.s]?.35:1}" onclick="ixTog('${o.s}')"><i style="background:${colMap()[o.s]}"></i>${nm(o.s)} <b class="${cl(o.e)}">${sg(o.e)}%</b></span>`).join("")}</div></div>`}
+ el.innerHTML=`<div class="card" style="cursor:default"><div class="ch"><b>Sector strength · ${per} % return</b><span><button class="tg" onclick="ixSet(5)">Top 5</button> <button class="tg" onclick="ixSet(0)">All</button></span></div><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg><div class="ixl">${S.map(o=>`<span style="opacity:${IXH[o.s]?.35:1}" onclick="ixTog('${o.s}')"><i style="background:${colMap()[o.s]}"></i>${nm(o.s)}${estTag(o)} <b class="${cl(o.e)}">${sg(o.e)}%</b></span>`).join("")}</div></div>`}
 const LV=v=>LOGS?Math.log(v):v;
 function wkInit(){if(WD)return;WD=[];D2W=[];let lk="";D.dates.forEach(d=>{const t=Date.parse(d+"T00:00:00Z"),k=t-((new Date(t).getUTCDay()+6)%7)*864e5;if(k!==lk){WD.push(d);lk=k}else WD[WD.length-1]=d;D2W.push(WD.length-1)})}
 function wv(x){if(x.w)return x.w;wkInit();const d=[],m=x.m.map(()=>[]),off=D.dates.length-x.d.length;let lw=-1;x.d.forEach((q,i)=>{const w=D2W[i+off];if(w!==lw){d.push([q[0],q[1],q[2],q[3],q[4]]);lw=w}else{const e=d[d.length-1];e[1]=Math.max(e[1],q[1]);e[2]=Math.min(e[2],q[2]);e[3]=q[3];e[4]+=q[4]}x.m.forEach((s,j)=>{m[j][d.length-1]=s[i]})});return x.w={d,m}}
@@ -893,7 +896,7 @@ def _synthetic(name, idx, by, when):
     return h
 
 
-def get_index_rows(dates, log=print, idx=None, by=None):
+def get_index_rows(dates, log=print, idx=None, by=None, nse=None):
     """Candle rows for the index charts of the "NSE indices (all)" list (same shape as stock rows).
     An index that fails to download is skipped, so one bad ticker never breaks the build."""
     try:
@@ -905,8 +908,8 @@ def get_index_rows(dates, log=print, idx=None, by=None):
     when = pd.to_datetime(dates)
     rows = []
     for name, (tv, tickers) in INDEX_TICKERS.items():
-        h = None
-        for tk in tickers:
+        h = (nse or {}).get(name)  # official NSE candles first, then Yahoo
+        for tk in tickers if h is None else []:
             try:
                 h = yf.Ticker(tk).history(period="3y", auto_adjust=False)
             except Exception:
@@ -921,7 +924,7 @@ def get_index_rows(dates, log=print, idx=None, by=None):
             log(f"  {name}: no index data, skipped")
             continue
         if syn:
-            log(f"  {name}: Yahoo failed, using synthetic equal-weight index")
+            log(f"  {name}: no NSE or Yahoo data, using synthetic equal-weight index")
         try:
             h.index = pd.to_datetime(h.index).tz_localize(None).normalize()
             h = h[~h.index.duplicated(keep="last")][cols].dropna(subset=["Close"])
@@ -949,7 +952,7 @@ def get_index_rows(dates, log=print, idx=None, by=None):
                 vr=r(v[-1] / v30) if v30 > 0 else None, rs=None,
                 d=t[cols].round(2).values.tolist(), m=[[r(x) for x in smas[n]] for n in scanner.SMA_LENGTHS],
                 tl=_finite(trendline_setup(H, Lw, Cw, Vw)),
-                cp=_finite(candle_pattern(Ow, H, Lw, Cw, s10, s20, s50)), sc=None))
+                cp=_finite(candle_pattern(Ow, H, Lw, Cw, s10, s20, s50)), sc=None, est=int(syn)))
         except Exception as e:
             log(f"  {name}: failed ({e}), skipped")
     log(f"Index charts ready: {len(rows)} of {len(INDEX_TICKERS)}")
@@ -1117,7 +1120,8 @@ def build_page(path="screener.html", log=print):
     idx_out = {n: [s for s in lst if s in present] for n, lst in idx.items()}
     idx_out = {n: lst for n, lst in idx_out.items() if lst}
     idx_all = sorted({s for lst in idx_out.values() for s in lst})  # preloaded "NSE indices (all)" list
-    irows = get_index_rows(dates, log, idx, by) if dates else []
+    nse = nse_index.load(dates, list(INDEX_TICKERS), log) if dates else {}
+    irows = get_index_rows(dates, log, idx, by, nse) if dates else []
     (scanner.DATA_DIR / "market.json").write_text(json.dumps(market_light(rows, irows)))
     html = TEMPLATE.replace("__DATE__", prices["Date"].max().strftime("%d %b %Y")).replace(
         "__DATA__", json.dumps({"v": version, "dates": dates, "rows": rows, "idx": idx_out, "idxAll": idx_all, "irows": irows,
