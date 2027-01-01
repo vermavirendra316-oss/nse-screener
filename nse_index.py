@@ -101,12 +101,12 @@ def _load(when, names, log, get, today):
     out, missing = {}, []
     for name in names:
         g = next((groups[key(n)] for n in [name, *ALIASES.get(name, [])] if key(n) in groups), None)
-        # Only a series that covers the whole chart and reaches the latest day replaces the other sources.
-        if g is None or g.index[0] > when[0] or g.index[-1] < when[-1]:
+        # A series must reach the latest day. One that starts late is kept: the build fills the older days.
+        if g is None or g.index[-1] < when[-1]:
             missing.append(name)
         else:
             out[name] = g
     log(f"NSE index data: {len(out)} of {len(names)} indices")
     if missing:
-        log("  Not from NSE (name not found or history incomplete): " + ", ".join(missing))
+        log("  Not from NSE (name not found or latest day absent): " + ", ".join(missing))
     return out

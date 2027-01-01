@@ -53,3 +53,16 @@ def test_index_rows_prefer_nse_and_mark_estimates(monkeypatch):
     rows = w.get_index_rows([f"{d:%Y-%m-%d}" for d in days[-100:]], lambda *a: None,
                             {"Nifty PSE": ["A", "B", "C"]}, stocks, {"Nifty Media": candles})
     assert [(x["s"], x["c"], x["est"]) for x in rows] == [("Nifty Media", 100, 0), ("Nifty PSE", 100, 1)]
+
+
+def test_short_official_history_is_joined_to_a_scaled_estimate(monkeypatch):
+    monkeypatch.setitem(sys.modules, "yfinance", types.ModuleType("yfinance"))
+    days = pd.bdate_range("2025-01-01", periods=300)
+    stock = pd.DataFrame(dict(Open=50.0, High=55.0, Low=45.0, Close=50.0, Volume=5.0), index=days)
+    stocks = {s + ".NS": stock.rename_axis("Date").reset_index() for s in "ABC"}
+    official = pd.DataFrame(dict(Open=2000.0, High=2200.0, Low=1800.0, Close=2000.0, Volume=7.0), index=days[-40:])
+    monkeypatch.setattr(w, "INDEX_TICKERS", {"Nifty Chemicals": ("X", [])})
+    row = w.get_index_rows([f"{d:%Y-%m-%d}" for d in days[-100:]], lambda *a: None,
+                           {"Nifty Chemicals": ["A", "B", "C"]}, stocks, {"Nifty Chemicals": official})[0]
+    assert row["est"] == 2 and row["c"] == 2000
+    assert row["d"][0][:4] == [2000, 2200, 1800, 2000] and row["d"][-1][4] == 7

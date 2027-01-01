@@ -314,7 +314,7 @@ const star=s=>{const c=FL[s];return `<span data-fs="${s}" onclick="fpOpen(event,
 const tlTag=x=>!x.tl?"":x.tl.st==="pre"?`<span class="adr">▼ TL · <b>${f(x.tl.dist,1)}% below</b> · dry-up <b>${f(x.tl.dry,1)}x</b></span>`:`<span class="adr">▲ TL · <b>${x.tl.bd?x.tl.bd+"d ago":"today"}</b> · vol <b>${f(x.tl.bv,1)}x</b></span>`;
 const cpTag=x=>x.cp?`<span class="adr">${x.cp.t==="bull"?"🔨 Hammer":"☄ Shooting star"} · ${x.cp.age?x.cp.age+"d ago":"today"}</span>`:"";
 // An index built from its stocks because no official data was available.
-const estTag=x=>x.est?' <span class="adr" title="Estimated: equal-weight average of its stocks, not the official index">(est.)</span>':"";
+const estTag=x=>!x.est?"":x.est===2?' <span class="adr" title="Estimated: older days are an equal-weight average of its stocks, recent days are the official index">(part est.)</span>':' <span class="adr" title="Estimated: equal-weight average of its stocks, not the official index">(est.)</span>';
 const card=(x,i,W,T)=>rows
  ?`<div class="card"><div class="ch"><span>${star(x.s)} <b>${x.s}</b>${estTag(x)}<span class="adr">ADR <b>${f(x.a20)}%</b> · RS <b>${x.rs??"-"}</b></span>${tlTag(x)}${cpTag(x)}</span><span class="${cl(x.ch)}">${f(x.c)} (${sg(x.ch)}%)</span></div>${chart(x,i,W,T)}</div>`
  :`<div class="card"><div class="ch"><span>${star(x.s)} <b>${x.s}</b>${estTag(x)}</span><span class="${cl(x.ch)}">${f(x.c)} (${sg(x.ch)}%)</span></div><div class="sub">ADR(20D) <b>${f(x.a20)}%</b> · RS <b>${x.rs??"-"}</b></div>${x.tl?`<div class="sub">${tlTag(x)}</div>`:""}${x.cp?`<div class="sub">${cpTag(x)}</div>`:""}<div class="sub">${f(x.fh,1)}% from 52W high · vol ${f(x.vr,1)}x</div>${chart(x,i,W,T)}</div>`;
@@ -896,6 +896,19 @@ def _synthetic(name, idx, by, when):
     return h
 
 
+def splice(official, older):
+    """Official candles, with the days before them filled from an estimate scaled to meet them."""
+    older = older.copy()
+    older.index = pd.to_datetime(older.index).tz_localize(None).normalize()
+    first = official.index[0]
+    if first not in older.index:
+        return None
+    factor = official["Close"].iloc[0] / older.at[first, "Close"]
+    older = older[older.index < first][["Open", "High", "Low", "Close", "Volume"]]
+    older[["Open", "High", "Low", "Close"]] *= factor
+    return pd.concat([older, official])
+
+
 def get_index_rows(dates, log=print, idx=None, by=None, nse=None):
     """Candle rows for the index charts of the "NSE indices (all)" list (same shape as stock rows).
     An index that fails to download is skipped, so one bad ticker never breaks the build."""
@@ -909,6 +922,9 @@ def get_index_rows(dates, log=print, idx=None, by=None, nse=None):
     rows = []
     for name, (tv, tickers) in INDEX_TICKERS.items():
         h = (nse or {}).get(name)  # official NSE candles first, then Yahoo
+        late = None
+        if h is not None and h.index[0] > when[0]:  # official, but shorter than the chart
+            late, h = h, None
         for tk in tickers if h is None else []:
             try:
                 h = yf.Ticker(tk).history(period="3y", auto_adjust=False)
@@ -920,6 +936,12 @@ def get_index_rows(dates, log=print, idx=None, by=None, nse=None):
         syn = False
         if h is None and idx and by:
             h, syn = _synthetic(name, idx, by, when), True
+        est = int(syn)
+        if late is not None and (h is None or syn):
+            joined = None if h is None else splice(late, h)
+            if joined is not None:
+                h, syn, est = joined, False, 2
+                log(f"  {name}: official from {late.index[0]:%d %b %Y}, estimated before that")
         if h is None:
             log(f"  {name}: no index data, skipped")
             continue
@@ -952,7 +974,7 @@ def get_index_rows(dates, log=print, idx=None, by=None, nse=None):
                 vr=r(v[-1] / v30) if v30 > 0 else None, rs=None,
                 d=t[cols].round(2).values.tolist(), m=[[r(x) for x in smas[n]] for n in scanner.SMA_LENGTHS],
                 tl=_finite(trendline_setup(H, Lw, Cw, Vw)),
-                cp=_finite(candle_pattern(Ow, H, Lw, Cw, s10, s20, s50)), sc=None, est=int(syn)))
+                cp=_finite(candle_pattern(Ow, H, Lw, Cw, s10, s20, s50)), sc=None, est=est))
         except Exception as e:
             log(f"  {name}: failed ({e}), skipped")
     log(f"Index charts ready: {len(rows)} of {len(INDEX_TICKERS)}")
