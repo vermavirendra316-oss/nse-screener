@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import logging
 from datetime import date
 from pathlib import Path
 
@@ -277,22 +278,42 @@ def apply_filters(m: pd.DataFrame, min_price, min_avg_vol, min_adr, ma_stack=Tru
 
 
 def get_market_caps(symbols: list[str], max_age_days: int = 7, log=print) -> dict:
-    """Market cap via yfinance, only for the (few) stocks that passed the scan."""
+    """Market cap via yfinance, only for the (few) stocks that passed the scan.
+    A failed request keeps the last good value and is tried again on the next run."""
     import yfinance as yf
 
     DATA_DIR.mkdir(exist_ok=True)
     cache = json.loads(MCAP_FILE.read_text()) if MCAP_FILE.exists() else {}
     today = date.today()
-    for s in symbols:
-        hit = cache.get(s)
-        if hit and hit["mc"] and (today - date.fromisoformat(hit["d"])).days <= max_age_days:
-            continue
-        try:
-            mc = float(yf.Ticker(s + ".NS").fast_info["market_cap"])
-        except Exception:
-            mc = None
-        cache[s] = {"mc": mc, "d": today.isoformat()}
+    failed = kept = 0
+    noise = logging.getLogger("yfinance")  # prints one HTTP error per refused request
+    level = noise.level
+    noise.setLevel(logging.CRITICAL)
+    try:
+        for s in symbols:
+            hit = cache.get(s)
+            if hit and hit["mc"] and (today - date.fromisoformat(hit["d"])).days <= max_age_days:
+                continue
+            try:
+                mc = float(yf.Ticker(s + ".NS").fast_info["market_cap"])
+                if not 0 < mc < float("inf"):
+                    mc = None
+            except Exception:
+                mc = None
+            if mc:
+                cache[s] = {"mc": mc, "d": today.isoformat()}
+                continue
+            failed += 1
+            if hit and hit["mc"]:
+                kept += 1  # old date stays, so it is asked again next time
+            else:
+                cache[s] = {"mc": None, "d": today.isoformat()}
+    finally:
+        noise.setLevel(level)
     MCAP_FILE.write_text(json.dumps(cache))
+    if failed:
+        log(f"Market cap: {failed} stocks not received from Yahoo, {kept} kept their earlier value, "
+            f"{failed - kept} have none")
     return {s: cache[s]["mc"] for s in symbols}
 
 
