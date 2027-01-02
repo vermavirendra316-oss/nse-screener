@@ -176,7 +176,9 @@ body.dash main #v-screener{position:relative}
 .wf{flex-wrap:wrap;gap:3px;padding-right:4px;padding-bottom:4px}#dock .wf button{font-size:10px;font-weight:600;padding:0 4px;min-width:0;height:20px;line-height:18px}.wf button.on{background:var(--grad)!important;color:#fff!important;border-color:transparent}.wm .sorth{cursor:default}
 #indl .ir{display:flex;align-items:center;gap:8px;margin:0 0 4px;flex-wrap:nowrap}#indl .ir i{width:10px;height:10px;border-radius:50%;flex:none}#indl .ir span{flex:1;white-space:nowrap;font-weight:600}#indl .ir button{min-width:42px;padding:3px 8px}
 #icfg input[type=range]{width:90px;padding:0;border:0}
-body header #railb{color:#000;font-size:17px;font-weight:900;border:1px solid currentColor}:root[data-theme=dark] body header #railb{color:#fff}
+body header #railb{background:#000!important;color:#fff!important;border:1px solid #000;font-size:17px;font-weight:900}:root[data-theme=dark] body header #railb{background:#fff!important;color:#000!important;border-color:#fff}
+@media(max-width:520px){body.dash header{gap:2px}body.dash header button[data-tf],body.dash header #indb,body.dash header #gridb,body.dash header #layb,body.dash header #undo,body.dash header #redo,body.dash header #fyb{padding:0 4px;min-width:0;font-size:11px}body.dash header .tool #q{flex:1 0 54px;width:54px;font-size:13px;padding:0 4px}}
+#dock .ws{background:var(--grad);color:#fff}#dock .ws span:last-child{color:#fff}
 #icfg{position:fixed;z-index:60;left:50%;top:50%;transform:translate(-50%,-50%);width:220px;padding:10px;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:10px;box-shadow:0 8px 30px #0008;font:600 12px system-ui}
 #icfg label,.ich{display:flex;justify-content:space-between;align-items:center;margin:4px 0}#icfg input{width:70px;height:28px;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:6px}
 .wr.del{position:relative;padding-right:28px}.wr .wx{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:18px;height:18px;min-width:0;padding:0;border:0;border-radius:4px;background:transparent;color:var(--mut);font:600 12px system-ui}
@@ -219,7 +221,7 @@ body header #pnav button{height:34px;padding:0 6px;font:800 12px system-ui;backg
 <header><button id="sin" hidden>Sign in</button><button id="me" aria-label="Profile" hidden>U</button><span class="tool">
 <input id="q" list="syms" placeholder="Search symbol" autocomplete="off" aria-label="Search symbol"><datalist id="syms"></datalist>
 <button data-tf="3">3m</button><button data-tf="60">1h</button><button data-tf="D">1D</button><button data-tf="W">1W</button>
-<button id="indb" title="Indicators">ƒx</button><button id="gridb" title="Grid">⊞</button><button id="layb" title="Save layout">💾</button><button id="fyb">Fyers</button></span><b id="brand">NSE Dashboard</b><b id="ptitle"></b><nav id="pnav"><button data-p="chart">Chart</button><button data-p="swing">Swing</button><button data-p="screener">Screen</button><button data-p="rotation">Sector</button><button data-p="breadth">Breadth</button></nav><button id="railb" title="Right strip: hide / show" aria-label="Hide or show right strip">⇥</button></header>
+<button id="undo" title="Undo drawing" aria-label="Undo drawing">↶</button><button id="redo" title="Redo drawing" aria-label="Redo drawing">↷</button><button id="indb" title="Indicators">ƒx</button><button id="gridb" title="Grid">⊞</button><button id="layb" title="Save layout">💾</button><button id="fyb">Fyers</button></span><b id="brand">NSE Dashboard</b><b id="ptitle"></b><nav id="pnav"><button data-p="chart">Chart</button><button data-p="swing">Swing</button><button data-p="screener">Screen</button><button data-p="rotation">Sector</button><button data-p="breadth">Breadth</button></nav><button id="railb" title="Right strip: hide / show" aria-label="Hide or show right strip">⇥</button></header>
 <main>
   <section id="msg"><h1 id="title">Loading…</h1><p id="text" class="mut"></p></section>
   <div id="lp" hidden><div class="lpb"><div class="lph">NSE Dashboard<button id="lpx">✕</button></div><p id="lpm"></p><button id="in">G&nbsp; Sign in with Google</button></div></div>
@@ -313,7 +315,7 @@ const note = t => { $("note").textContent = t; };
 // Indicator settings: defaults, overridden by what the user picked (saved in opt.ic).
 const ic = k => {
   const n = +k.slice(1), fg = isDark() ? "#ffffff" : "#000000", line = (n, c, w) => ({ n, c, w, o: 100 });
-  const d = k === "ema" ? line(21, "#b36bff", 1) : k === "rsi" ? line(14, "#b36bff", 2)
+  const d = k === "ema" ? line(21, "#b36bff", 1) : k === "ema9" ? line(9, "#00bcd4", 1) : k === "rsi" ? line(14, "#b36bff", 2)
     : k === "vol" ? { c: "#26a69a", d: "#ef5350", co: 40, do: 40 } : k === "cdl" ? { c: "#26a69a", d: "#ef5350", co: 100, do: 100 }
     : k === "rsl" ? line(0, "#2962ff", 1) : k === "w10" ? line(10, "#ef5350", 1) : k === "w40" ? line(40, fg, 2)
     : line(n, SMA[n], n === 50 ? 2 : 1);
@@ -324,7 +326,7 @@ const tint = (c, o = 100) => o >= 100 ? c.slice(0, 7) : c.slice(0, 7) + Math.rou
 const col = k => tint(ic(k).c, ic(k).o);
 const volColor = up => up ? tint(ic("vol").c, ic("vol").co) : tint(ic("vol").d, ic("vol").do);
 const icName = k => k === "vol" ? "Volume" : k === "cdl" ? "Candles" : k === "rsl" ? "RS line (Nifty 50)" : k[0] === "w" ? `SMA ${ic(k).n} week`
-  : `${k === "ema" ? "EMA" : k === "rsi" ? "RSI" : "SMA"} ${ic(k).n}`;
+  : `${k.startsWith("ema") ? "EMA" : k === "rsi" ? "RSI" : "SMA"} ${ic(k).n}`;
 const MSK = ["w10", "w40", "rsl"]; // only on the MarketSmith layout
 const icOn = k => k === "vol" ? !opt.novol : MSK.includes(k) ? !opt.msOff?.includes(k) : k[0] === "s" ? opt.sma.includes(+k.slice(1)) : !!opt[k];
 function setOn(k, on) {
@@ -352,7 +354,7 @@ const badge = sym => {
 };
 // The indicator list behind the ƒx button: on / off and settings for each one.
 function indList() {
-  const keys = [...(chartNow()?.cfg.ms ? MSK : [...Object.keys(SMA).map(n => "s" + n), "ema", "rsi"]), "vol", "cdl"];
+  const keys = [...(chartNow()?.cfg.ms ? MSK : [...Object.keys(SMA).map(n => "s" + n), "ema9", "ema", "rsi"]), "vol", "cdl"];
   $("indl").replaceChildren(...keys.map(k => {
     const row = el("div", "ir"), dot = el("i"), on = icOn(k);
     dot.style.background = ic(k).c;
@@ -601,10 +603,16 @@ function layMenu() {
     put(); note("Layout saved: " + n);
   };
   const row = (...c) => { const r = el("div", "lr"); r.append(...c); return r; };
-  const smith = button("MarketSmith (weekly)", () => {
-    const list = panels.find(p => p.cfg.t === "w");
-    gridKey = "1";
-    build([{ t: "c", tf: "W", ms: 1 }, list ? { ...list.cfg } : { t: "w" }]); saveLayout(); box.hidden = true;
+  // MarketSmith goes onto the weekly chart of the layout in use; a second tap takes it off.
+  const marked = panels.filter(p => p.chart && p.cfg.ms);
+  const smith = button("MarketSmith (weekly)" + (marked.length ? " ✓" : ""), () => {
+    if (marked.length) marked.forEach(q => { delete q.cfg.ms; draw(q); });
+    else {
+      const q = panels.find(p => p.chart && p.cfg.tf === "W") || chartNow();
+      if (!q) return;
+      q.cfg.tf = "W"; q.cfg.ms = 1; active = q; draw(q);
+    }
+    markTf(); saveLayout(); box.hidden = true;
   });
   box.replaceChildren(popHead("Layouts", box), row(name, add), row(smith), ...Object.entries(all).map(([n, d]) => {
     const open = el("button", "", n), del = el("button", "", "✕");
@@ -688,12 +696,38 @@ async function showDr(p, sym) {
 function changed(p) {
   const rec = drs.get(p.sym);
   if (syncing || !rec?.ok || p.drOk !== p.sym) return;
-  const sym = p.sym, json = rec.json = p.dm.exportJSON(), ref = drDoc(sym);
+  const json = p.dm.exportJSON();
+  if (json === rec.json) return;
+  // Changes that follow each other closely (a drag) are one undo step.
+  if (!rec.step) { (rec.undo ||= []).push(rec.json); if (rec.undo.length > 50) rec.undo.shift(); }
+  rec.redo = [];
+  clearTimeout(rec.step); rec.step = setTimeout(() => { rec.step = 0; }, 400);
+  putDr(p.sym, rec, json, p);
+}
+// Keep the drawings, show them on the other charts of the symbol and save them.
+function putDr(sym, rec, json, from) {
+  const ref = drDoc(sym);
+  rec.json = json;
   syncing = true;
-  for (const q of charts()) if (q !== p && q.sym === sym) { q.dm.clear(); q.dm.importJSON(json); }
+  for (const q of charts()) if (q !== from && q.sym === sym && !intraday(q.cfg.tf)) { q.dm.clear(); q.dm.importJSON(json); }
   syncing = false;
   clearTimeout(drT.get(sym));
   drT.set(sym, setTimeout(() => setD(ref, { v2: json, items: rec.old }).catch(e => note("Drawing not saved: " + (e.code || e.message))), 600));
+}
+
+// Undo / redo of drawings on the symbol of the chart in use.
+function stepDr(back) {
+  const p = chartNow();
+  if (!p?.dm || !drDoc) return;
+  if (intraday(p.cfg.tf)) { note("Drawings are on 1D and 1W."); return; }
+  const rec = drs.get(p.sym);
+  if (!rec?.ok || p.drOk !== p.sym) return;
+  const from = (back ? rec.undo : rec.redo) || [];
+  if (!from.length) { note(back ? "Nothing to undo." : "Nothing to redo."); return; }
+  ((back ? rec.redo : rec.undo) || (rec[back ? "redo" : "undo"] = [])).push(rec.json);
+  clearTimeout(rec.step); rec.step = 0;
+  $("drbar").hidden = true;
+  putDr(p.sym, rec, from.pop());
 }
 
 let arming = false;
@@ -1053,6 +1087,7 @@ function makeChart(p, head) {
   p.lines = {};
   for (const n in SMA) p.lines[n] = p.chart.addSeries(L.LineSeries, { color: SMA[n], lineWidth: n === "50" ? 2 : 1, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
   p.ema = p.chart.addSeries(L.LineSeries, { color: "#b36bff", lineWidth: 1, lastValueVisible: false, priceLineVisible: false });
+  p.ema9 = p.chart.addSeries(L.LineSeries, { color: "#b36bff", lineWidth: 1, lastValueVisible: false, priceLineVisible: false });
   p.marks = bottomMarks(p.chart);
   p.candles.attachPrimitive(p.marks);
   for (const ev of ["pointerdown", "wheel"]) body.addEventListener(ev, () => { p.touched = true; }, { capture: true, passive: true });
@@ -1572,7 +1607,7 @@ function toolbar() {
     if (rsi && !p.rsiLine) { p.rsiLine = p.chart.addSeries(window.LightweightCharts.LineSeries, { color: col("rsi"), lineWidth: 1 }, 1); p.rsiLine.setData(p.rsi || []); p.chart.panes()[1]?.setHeight(80); }
     else if (!rsi && p.rsiLine) { p.chart.removeSeries(p.rsiLine); p.rsiLine = null; }
     for (const n in SMA) p.lines[n].applyOptions({ visible: !ms && opt.sma.includes(+n), color: col("s" + n), lineWidth: ic("s" + n).w });
-    p.ema.applyOptions({ visible: !ms && !!opt.ema, color: col("ema"), lineWidth: ic("ema").w });
+    for (const k of ["ema", "ema9"]) p[k].applyOptions({ visible: !ms && !!opt[k], color: col(k), lineWidth: ic(k).w });
     p.rsiLine?.applyOptions({ color: col("rsi"), lineWidth: ic("rsi").w });
     if (p.wk) for (const k of MSK) p.wk[k].applyOptions({ visible: icOn(k), color: col(k), lineWidth: ic(k).w });
   }
@@ -1622,7 +1657,7 @@ async function draw(p, keep) {
       if (!a.length) throw new Error("no candles");
     } catch (e) {
       if (p.cfg.tf !== tf) return;
-      p.data = null; p.marks.setMarkers([]); p.candles.setData([]); p.vols.setData([]); p.ema.setData([]); p.rsiLine?.setData([]);
+      p.data = null; p.marks.setMarkers([]); p.candles.setData([]); p.vols.setData([]); p.ema.setData([]); p.ema9.setData([]); p.rsiLine?.setData([]);
       for (const n in SMA) p.lines[n].setData([]);
       msSeries(p); toolbar();
       p.dm?.clear?.();
@@ -1646,8 +1681,11 @@ async function draw(p, keep) {
     const base = new Map(weekly(nifty).map(q => [monday(q[0]), q[4]]));
     p.wk.rsl.setData(sym === "Nifty 50" || !w ? [] : a.filter(q => base.get(monday(q[0]))).map(q => ({ time: q[0], value: q[4] / base.get(monday(q[0])) })));
   }
-  let e = a[0][4], up = 0, dn = 0;
-  p.ema.setData(a.map(q => ({ time: q[0], value: e += (q[4] - e) * 2 / (ic("ema").n + 1) })));
+  for (const k of ["ema", "ema9"]) {
+    let e = a[0][4];
+    p[k].setData(a.map(q => ({ time: q[0], value: e += (q[4] - e) * 2 / (ic(k).n + 1) })));
+  }
+  let up = 0, dn = 0;
   p.rsi = a.map((q, i) => {
     const c = i ? q[4] - a[i - 1][4] : 0, k = Math.min(Math.max(i, 1), ic("rsi").n);
     up += (Math.max(c, 0) - up) / k; dn += (Math.max(-c, 0) - dn) / k;
@@ -1741,6 +1779,7 @@ async function enter() {
   if (ready) return;
   ready = true;
   $("q").onchange = () => { if (opt.tab !== "chart") showTab("chart"); load($("q").value); };
+  $("undo").onclick = () => stepDr(true); $("redo").onclick = () => stepDr(false);
   document.querySelectorAll("[data-tf]").forEach(b => b.onclick = () => { if (opt.tab !== "chart") showTab("chart"); setTf(b.dataset.tf); });
   $("rw").onclick = () => dock(opt.nodock); $("amin").onclick = () => accSize(opt.acc === "min" ? "" : "min");
   $("amax").onclick = () => accSize(opt.acc === "max" ? "" : "max");
