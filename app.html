@@ -79,7 +79,7 @@ body.dash .bar{flex-wrap:nowrap;overflow-x:auto;padding:2px 4px;border-bottom:1p
 .pn{border-radius:0}.pn.act{border-color:#6b7280}
 .ph{background:var(--bg)}.ph button,.ph select{border:0}
 .pi{color:var(--fg)}
-.wr{padding:0 8px;min-height:21px;font-size:11px;line-height:1.25;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.wr b{font-weight:700;font-size:12px}
+.wr{padding:0 8px;min-height:25px;font-size:11px;line-height:1.25;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.wr b{font-weight:700;font-size:12px}
 #tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--bd)}
 #tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;font-size:12px;padding:4px 10px;white-space:nowrap;color:var(--mut)}
 #tabs button.on{background:transparent!important;color:var(--fg)!important;border-bottom-color:#6b7280}
@@ -172,10 +172,14 @@ body.dash main #v-screener{position:relative}
 .bdg img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:contain;background:#fff}
 .bdg{position:relative;display:inline-block;width:14px;height:14px;margin-right:4px;border-radius:50%;color:#fff;font:700 9px/14px system-ui;font-style:normal;text-align:center;vertical-align:middle}
 .pi{font-weight:700}.pb{position:relative}
-.lg{position:absolute;left:4px;top:2px;z-index:4;display:flex;flex-wrap:wrap;gap:3px;max-width:75%}.lg button{border:1px solid var(--bd);border-radius:5px;background:var(--bg);padding:0 5px;font:700 10px/16px system-ui;opacity:.9}
+.wr.drag{background:var(--card);opacity:.6}.dropb{box-shadow:inset 0 3px #2962ff}.dropa{box-shadow:inset 0 -3px #2962ff}
+.wf{flex-wrap:wrap;gap:3px;padding-right:4px;padding-bottom:4px}#dock .wf button{font-size:10px;font-weight:600;padding:0 4px;min-width:0;height:20px;line-height:18px}.wf button.on{background:var(--grad)!important;color:#fff!important;border-color:transparent}.wm .sorth{cursor:default}
+#indl .ir{display:flex;align-items:center;gap:8px;margin:0 0 4px;flex-wrap:nowrap}#indl .ir i{width:10px;height:10px;border-radius:50%;flex:none}#indl .ir span{flex:1;white-space:nowrap;font-weight:600}#indl .ir button{min-width:42px;padding:3px 8px}
+#icfg input[type=range]{width:90px;padding:0;border:0}
+body header #railb{color:#000;font-size:17px;font-weight:900;border:1px solid currentColor}:root[data-theme=dark] body header #railb{color:#fff}
 #icfg{position:fixed;z-index:60;left:50%;top:50%;transform:translate(-50%,-50%);width:220px;padding:10px;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:10px;box-shadow:0 8px 30px #0008;font:600 12px system-ui}
 #icfg label,.ich{display:flex;justify-content:space-between;align-items:center;margin:4px 0}#icfg input{width:70px;height:28px;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:6px}
-.wr.del{position:relative;padding-right:28px}.wr .wx{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:18px;height:18px;min-width:0;padding:0;border:0;border-radius:4px;background:#ef5350;color:#fff;font:700 12px system-ui}
+.wr.del{position:relative;padding-right:28px}.wr .wx{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:18px;height:18px;min-width:0;padding:0;border:0;border-radius:4px;background:transparent;color:var(--mut);font:600 12px system-ui}
 .plbar{display:flex;gap:4px 14px;flex-wrap:wrap;padding:4px 0}#fyacc .up{color:#26a69a}#fyacc .dn{color:#ef5350}
 .wh{font-weight:800;color:var(--fg)}
 .wh .l{overflow:visible}
@@ -221,7 +225,7 @@ body header #pnav button{height:34px;padding:0 6px;font:800 12px system-ui;backg
   <div id="lp" hidden><div class="lpb"><div class="lph">NSE Dashboard<button id="lpx">✕</button></div><p id="lpm"></p><button id="in">G&nbsp; Sign in with Google</button></div></div>
   <section id="home" hidden>
     
-    <div id="ind" class="pop" hidden><div class="pop-h"><b>Indicators</b><button data-x>✕</button></div><div><button data-sma="10">SMA 10</button><button data-sma="20">SMA 20</button><button data-sma="50">SMA 50</button><button data-sma="200">SMA 200</button></div><div><button id="ema">EMA 21</button><button id="vol">Volume</button><button id="rsi">RSI 14</button></div></div>
+    <div id="ind" class="pop" hidden><div class="pop-h"><b>Indicators</b><button data-x>✕</button></div><div id="indl" style="display:block"></div></div>
     <div id="grid" class="pop" hidden></div>
     <div id="lay" class="pop" hidden></div>
     <div id="fy" class="pop" hidden style="width:min(340px,calc(100vw - 30px))">
@@ -265,14 +269,14 @@ function applyTheme(t) {
   const inner = $("scr").contentDocument?.documentElement;
   if (inner) inner.dataset.theme = t;
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  SMA[50] = t === "dark" ? "#fff" : "#000";
+  SMA[50] = t === "dark" ? "#ffffff" : "#000000";
   for (const p of panels) {
     if (!p.chart) continue;
     p.chart.applyOptions({ layout: { background: { color: css("--bg") }, textColor: css("--mut") },
       grid: { vertLines: { color: css("--card") }, horzLines: { color: css("--card") } },
       rightPriceScale: { borderColor: css("--bd") }, timeScale: { borderColor: css("--bd") } });
-    p.lines[50].applyOptions({ color: ic("s50").c });
   }
+  toolbar();
 }
 $("th").onclick = () => { const t = isDark() ? "light" : "dark"; try { localStorage.theme = t; } catch {} applyTheme(t); };
 addEventListener("storage", e => { if (e.key === "theme" && e.newValue) applyTheme(e.newValue); });
@@ -286,7 +290,7 @@ function show(title, text = "") {
 $("me").onclick = () => { const open = $("prof").hidden; ["ind", "grid", "fy", "lay"].forEach(i => $(i).hidden = true); $("prof").hidden = !open; if (open) anchor($("prof"), $("me")); };
 // Any tap outside an open popup closes it.
 document.addEventListener("pointerdown", e => {
-  if (e.target.closest?.(".ui-bg")) return;
+  if (e.target.closest?.(".ui-bg,#icfg")) return;
   for (const [pop, btn] of [["ind", "indb"], ["grid", "gridb"], ["lay", "layb"], ["fy", "fyb"], ["prof", "me"]])
     if (!$(pop).contains(e.target) && !$(btn).contains(e.target)) $(pop).hidden = true;
   if (!e.composedPath().some(n => n.matches?.(".wm,.pm,[data-menu]"))) document.querySelectorAll(".wm,.pm").forEach(m => m.hidden = true);
@@ -301,20 +305,35 @@ function anchor(pop, btn) {
   pop.style.top = (down ? r.bottom + 4 : r.top - 4 - pop.offsetHeight) + "px";
 }
 function isDark() { const t = document.documentElement.dataset.theme; return t === "dark"; }
-const SMA = { 10: "#808080", 20: "#2962ff", 50: isDark() ? "#fff" : "#000", 200: "#ff8a3d" };
+const SMA = { 10: "#808080", 20: "#2962ff", 50: isDark() ? "#ffffff" : "#000000", 200: "#ff8a3d" };
 const read = (k, d) => { try { return JSON.parse(localStorage[k]) ?? d; } catch { return d; } };
 const opt = read("appOpt", { sym: "RELIANCE", log: false, sma: [10, 20, 50, 200] });
 const save = () => { try { localStorage.appOpt = JSON.stringify(opt); } catch {} };
 const note = t => { $("note").textContent = t; };
 // Indicator settings: defaults, overridden by what the user picked (saved in opt.ic).
 const ic = k => {
-  const n = +k.slice(1), d = k === "ema" ? { n: 21, c: "#b36bff", w: 1 } : k === "rsi" ? { n: 14, c: "#b36bff", w: 2 }
-    : k === "vol" ? { c: "#26a69a", d: "#ef5350" } : { n, c: SMA[n], w: n === 50 ? 2 : 1 };
+  const n = +k.slice(1), fg = isDark() ? "#ffffff" : "#000000", line = (n, c, w) => ({ n, c, w, o: 100 });
+  const d = k === "ema" ? line(21, "#b36bff", 1) : k === "rsi" ? line(14, "#b36bff", 2)
+    : k === "vol" ? { c: "#26a69a", d: "#ef5350", co: 40, do: 40 } : k === "cdl" ? { c: "#26a69a", d: "#ef5350", co: 100, do: 100 }
+    : k === "rsl" ? line(0, "#2962ff", 1) : k === "w10" ? line(10, "#ef5350", 1) : k === "w40" ? line(40, fg, 2)
+    : line(n, SMA[n], n === 50 ? 2 : 1);
   return { ...d, ...opt.ic?.[k] };
 };
-const volColor = up => (up ? ic("vol").c : ic("vol").d) + "66";
-const icName = k => k === "vol" ? "Volume" : `${k === "ema" ? "EMA" : k === "rsi" ? "RSI" : "SMA"} ${ic(k).n}`;
-const icOn = k => k === "vol" ? !opt.novol : k[0] === "s" ? opt.sma.includes(+k.slice(1)) : !!opt[k];
+// A #rrggbb colour with an opacity in percent.
+const tint = (c, o = 100) => o >= 100 ? c.slice(0, 7) : c.slice(0, 7) + Math.round(Math.max(0, o) * 2.55).toString(16).padStart(2, "0");
+const col = k => tint(ic(k).c, ic(k).o);
+const volColor = up => up ? tint(ic("vol").c, ic("vol").co) : tint(ic("vol").d, ic("vol").do);
+const icName = k => k === "vol" ? "Volume" : k === "cdl" ? "Candles" : k === "rsl" ? "RS line (Nifty 50)" : k[0] === "w" ? `SMA ${ic(k).n} week`
+  : `${k === "ema" ? "EMA" : k === "rsi" ? "RSI" : "SMA"} ${ic(k).n}`;
+const MSK = ["w10", "w40", "rsl"]; // only on the MarketSmith layout
+const icOn = k => k === "vol" ? !opt.novol : MSK.includes(k) ? !opt.msOff?.includes(k) : k[0] === "s" ? opt.sma.includes(+k.slice(1)) : !!opt[k];
+function setOn(k, on) {
+  if (k === "vol") opt.novol = !on;
+  else if (MSK.includes(k)) opt.msOff = [...(opt.msOff || []).filter(x => x !== k), ...(on ? [] : [k])];
+  else if (k[0] === "s") opt.sma = [...opt.sma.filter(n => n !== +k.slice(1)), ...(on ? [+k.slice(1)] : [])];
+  else opt[k] = on;
+  save(); toolbar();
+}
 // Company logos (Logo.dev). Publishable key, safe in the browser; letter badge shows if a logo is missing.
 const LOGO_KEY = "pk_II0zcrZzT8qTDk9vDKt9bw";
 const noLogo = new Set();
@@ -331,13 +350,16 @@ const badge = sym => {
   }
   return e;
 };
-// Active indicators listed on the chart; tap one to change it.
-function legend(p) {
-  if (!p.leg) return;
-  p.leg.replaceChildren(...[...Object.keys(SMA).map(n => "s" + n), "ema", "rsi", "vol"].filter(icOn).map(k => {
-    const b = el("button", "", icName(k));
-    b.style.color = ic(k).c; b.onclick = () => indSettings(k);
-    return b;
+// The indicator list behind the ƒx button: on / off and settings for each one.
+function indList() {
+  const keys = [...(chartNow()?.cfg.ms ? MSK : [...Object.keys(SMA).map(n => "s" + n), "ema", "rsi"]), "vol", "cdl"];
+  $("indl").replaceChildren(...keys.map(k => {
+    const row = el("div", "ir"), dot = el("i"), on = icOn(k);
+    dot.style.background = ic(k).c;
+    row.append(dot, el("span", "", icName(k)));
+    if (k !== "cdl") { const b = button(on ? "On" : "Off", () => setOn(k, !on), icName(k) + (on ? " off" : " on")); if (on) b.className = "on"; row.append(b); }
+    row.append(button("⚙", () => indSettings(k), icName(k) + " settings"));
+    return row;
   }));
 }
 function indSettings(k) {
@@ -349,22 +371,25 @@ function indSettings(k) {
   box.append(head);
   const field = (label, key, type, min, max) => {
     const row = el("label", "", label), i = el("input");
-    i.type = type; i.value = v[key];
-    if (type === "number") { i.min = min; i.max = max; }
+    i.type = type;
+    if (type !== "color") { i.min = min; i.max = max; }
+    i.value = v[key];
     i.onchange = () => {
-      const val = type === "number" ? Math.min(max, Math.max(min, Math.round(+i.value) || v[key])) : i.value;
+      const val = type === "number" ? Math.min(max, Math.max(min, Math.round(+i.value) || v[key])) : type === "range" ? +i.value : i.value;
       ((opt.ic ||= {})[k] ||= {})[key] = i.value = val;
       apply(); head.firstChild.textContent = icName(k);
     };
     row.append(i); box.append(row);
   };
-  if (k === "vol") { field("Up colour", "c", "color"); field("Down colour", "d", "color"); }
-  else { field("Length", "n", "number", 2, 400); field("Colour", "c", "color"); field("Line width", "w", "number", 1, 4); }
+  if (k === "vol" || k === "cdl") {
+    field("Up colour", "c", "color"); field("Up opacity", "co", "range", 0, 100);
+    field("Down colour", "d", "color"); field("Down opacity", "do", "range", 0, 100);
+  } else {
+    if (k !== "rsl") field("Length", "n", "number", 2, 400);
+    field("Colour", "c", "color"); field("Opacity", "o", "range", 0, 100); field("Line width", "w", "number", 1, 4);
+  }
   const foot = el("div", "ich");
-  foot.append(button("Remove", () => {
-    if (k === "vol") opt.novol = true; else if (k[0] === "s") opt.sma = opt.sma.filter(n => n !== +k.slice(1)); else opt[k] = false;
-    box.remove(); apply();
-  }), button("Reset", () => { delete opt.ic?.[k]; box.remove(); apply(); }));
+  foot.append(button("Reset", () => { delete opt.ic?.[k]; box.remove(); apply(); }));
   box.append(foot);
   document.body.append(box);
 }
@@ -576,7 +601,12 @@ function layMenu() {
     put(); note("Layout saved: " + n);
   };
   const row = (...c) => { const r = el("div", "lr"); r.append(...c); return r; };
-  box.replaceChildren(popHead("Layouts", box), row(name, add), ...Object.entries(all).map(([n, d]) => {
+  const smith = button("MarketSmith (weekly)", () => {
+    const list = panels.find(p => p.cfg.t === "w");
+    gridKey = "1";
+    build([{ t: "c", tf: "W", ms: 1 }, list ? { ...list.cfg } : { t: "w" }]); saveLayout(); box.hidden = true;
+  });
+  box.replaceChildren(popHead("Layouts", box), row(name, add), row(smith), ...Object.entries(all).map(([n, d]) => {
     const open = el("button", "", n), del = el("button", "", "✕");
     open.onclick = () => {
       if (GRIDS[d.grid]) gridKey = d.grid;
@@ -787,11 +817,14 @@ function drawBar(p) {
   barOf = p;
   const d = picked();
   if (!d) { bar.hidden = true; return; }
+  const hex = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.exec(d.style.color || ""), base = hex ? d.style.color.slice(0, 7) : d.style.color;
+  const alpha = hex?.[1] ? Math.round(parseInt(hex[1], 16) / 2.55) : 100;
   const dots = COLORS.map(c => {
-    const b = button("", () => recolor(c), "Colour " + c);
-    b.className = "dot" + (d.style.color === c ? " sel" : ""); b.style.background = c;
+    const b = button("", () => recolor(tint(c, alpha)), "Colour " + c);
+    b.className = "dot" + (base === c ? " sel" : ""); b.style.background = c;
     return b;
   });
+  if (hex) dots.push(button(alpha + "%", () => recolor(tint(base, alpha > 75 ? 75 : alpha > 50 ? 50 : alpha > 25 ? 25 : 100)), "Opacity"));
   const width = button((d.style.width || 1) + "px", () => restyle(st => ({ width: (st.width || 1) % 4 + 1 })), "Line width");
   const del = button("🗑", () => { p.dm.remove(d.id); bar.hidden = true; }, "Delete drawing");
   const priced = !["vertical-line", "anchored-vwap"].includes(d.kind) && d.points.length <= 6; // the rest have no price to type
@@ -949,7 +982,7 @@ function markTf() {
 function setTf(tf) {
   const p = chartNow();
   if (!p) return;
-  for (const q of opt.sync.int ? panels.filter(q => q.chart) : [p]) { q.cfg.tf = tf; draw(q); }
+  for (const q of opt.sync.int ? panels.filter(q => q.chart) : [p]) { q.cfg.tf = tf; if (tf !== "W") delete q.cfg.ms; draw(q); }
   markTf(); saveLayout();
 }
 
@@ -1021,9 +1054,6 @@ function makeChart(p, head) {
   for (const n in SMA) p.lines[n] = p.chart.addSeries(L.LineSeries, { color: SMA[n], lineWidth: n === "50" ? 2 : 1, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
   p.ema = p.chart.addSeries(L.LineSeries, { color: "#b36bff", lineWidth: 1, lastValueVisible: false, priceLineVisible: false });
   p.marks = bottomMarks(p.chart);
-  p.leg = el("div", "lg");
-  p.leg.onpointerdown = e => e.stopPropagation();
-  body.append(p.leg);
   p.candles.attachPrimitive(p.marks);
   for (const ev of ["pointerdown", "wheel"]) body.addEventListener(ev, () => { p.touched = true; }, { capture: true, passive: true });
   // Touching another chart closes the settings bar of the previous one.
@@ -1092,22 +1122,108 @@ function makeList(p, head) {
   p.file.onchange = () => upload(p);
   const foot = el("div", "wf");
   p.count = el("span");
-  p.sortb = button("", () => {
-    const order = ["", "pct:-1", "pct:1", "sym:1"];
-    p.cfg.sort = order[(order.indexOf(p.cfg.sort || "") + 1) % order.length];
-    fillList(p); saveLayout();
-  }, "Change sort");
-  foot.append(p.count, p.sortb);
+  p.sorts = el("div"); p.sorts.style.display = "contents";
+  foot.append(p.count, p.sorts);
+  dragList(p);
   p.box.append(head, p.body, foot, p.menu, p.sub, p.file);
   fillList(p);
 }
 
 const FLAGN = ["Red", "Blue", "Green", "Yellow", "Purple"], IDX = "NSE indices";
-let indices = [];
+let indices = [], indexTv = {};
+const SORTS = { pct: "Chg%", open: "Open%", lod: "LOD%", sma20: "SMA20%", sma50: "SMA50%", sym: "Sym" };
+
+// Today's values of one stock, with the live quote on top when there is one.
+function quote(d, v) {
+  const x = d[d.length - 1], prev = d[d.length - 2]?.[4] ?? x[4];
+  let price = x[4], chg = price - prev, pct = (price / prev - 1) * 100, volume = x[5], open = x[1], low = x[3], closes = d.map(q => q[4]);
+  if (v) {
+    price = v.lp; chg = v.ch; pct = v.chp; volume = v.volume;
+    if (v.open_price > 0) open = v.open_price;
+    if (v.low_price > 0) low = v.low_price;
+    const near = (a, b) => Math.abs(a / b - 1) < 0.002;
+    const newDay = v.tt && istDate(v.tt * 1000) > x[0] && !(near(v.open_price, x[1]) && near(v.high_price, x[2]) && near(v.low_price, x[3]));
+    closes = [...(newDay ? closes : closes.slice(0, -1)), v.lp];
+  }
+  const from = base => base > 0 ? (price / base - 1) * 100 : null;
+  const sma = n => closes.length < n ? null : closes.slice(-n).reduce((s, c) => s + c, 0) / n;
+  return { price, chg, pct, vol: volume, open: from(open), lod: from(low), sma20: from(sma(20)), sma50: from(sma(50)) };
+}
+
+// Hold a stock row for a moment, then move it. A quick swipe still scrolls the list.
+function dragList(p) {
+  let d = null;
+  const marks = () => p.body.querySelectorAll(".dropa,.dropb").forEach(e => e.classList.remove("dropa", "dropb"));
+  const aim = () => {
+    marks(); d.to = null;
+    const t = document.elementFromPoint(d.cx, d.cy)?.closest(".wr,.ws");
+    if (!t || !p.body.contains(t) || t === d.row) return;
+    const r = t.getBoundingClientRect(), after = d.cy > r.top + r.height / 2;
+    t.classList.add(after ? "dropa" : "dropb");
+    d.to = +t.dataset.i + (after ? +t.dataset.skip || 1 : 0);
+  };
+  const end = drop => {
+    if (!d) return;
+    const { row, to, moving, timer, scroll } = d;
+    d = null; clearTimeout(timer); clearInterval(scroll); marks(); row.classList.remove("drag");
+    removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", cancel);
+    p.hold = false;
+    if (moving) { p.noclick = true; setTimeout(() => { p.noclick = false; }, 300); }
+    if (drop && moving && to != null) moveStock(p, +row.dataset.i, to);
+    if (p.stale) { p.stale = false; fillList(p); }
+  };
+  const move = e => {
+    if (!d || e.pointerId !== d.id) return;
+    d.cx = e.clientX; d.cy = e.clientY;
+    const far = Math.hypot(e.clientX - d.x, e.clientY - d.y);
+    if (!d.armed) { if (far > 8) end(false); return; }
+    if (!d.moving && far > 6) {
+      d.moving = true; d.row.classList.add("drag"); p.menu.hidden = p.sub.hidden = true;
+      // Near the top or bottom edge the list scrolls along.
+      d.scroll = setInterval(() => {
+        const r = p.body.getBoundingClientRect(), step = d.cy < r.top + 36 ? -7 : d.cy > r.bottom - 36 ? 7 : 0;
+        if (step) { p.body.scrollTop += step; aim(); }
+      }, 30);
+    }
+    if (d.moving) aim();
+  };
+  const up = e => { if (d && e.pointerId === d.id) end(true); };
+  const cancel = e => { if (d && e.pointerId === d.id) end(false); };
+  p.body.addEventListener("pointerdown", e => {
+    const row = e.target.closest(".wr");
+    end(false);
+    if (!row || e.button || e.target.closest("button,.fg") || !wlReady) return;
+    d = { row, id: e.pointerId, x: e.clientX, y: e.clientY, armed: e.pointerType === "mouse" };
+    p.hold = true; // the rows must not be redrawn under the finger
+    if (!d.armed) d.timer = setTimeout(() => { d.armed = true; d.row.classList.add("drag"); }, 250);
+    addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", cancel);
+  });
+  p.body.addEventListener("touchmove", e => { if (d?.armed) e.preventDefault(); }, { passive: false });
+  // Holding still opens the row menu instead.
+  p.holdMenu = () => { if (d?.moving) return false; end(false); return true; };
+}
+// `from` and `to` count in the order shown on screen, which becomes the saved (manual) order.
+function moveStock(p, from, to) {
+  const name = listName(p), next = [...p.shown];
+  if (to === from || to === from + 1) return;
+  const own = Object.hasOwn(wl.lists, name);
+  if (own && !need()) return;
+  const [s] = next.splice(from, 1);
+  next.splice(to > from ? to - 1 : to, 0, s);
+  p.cfg.sort = "";
+  if (own) { wl.lists[name].splice(0, wl.lists[name].length, ...next); saveWatch(); }
+  else {
+    (opt.order ||= {})[name] = next.filter(x => !isSec(x));
+    (opt.secs ||= {})[name] = next.flatMap((x, i) => isSec(x) ? [[x.slice(3), next.slice(i + 1).find(y => !isSec(y))]] : []);
+    save(); renderWatch();
+  }
+  saveLayout();
+}
 function virtual(n) {
   const i = FLAGN.findIndex(c => n === c + " flag");
-  if (i >= 0) return Object.entries(flags()).filter(([, f]) => f === i).map(([s]) => s);
-  return n === IDX ? [...indices] : null;
+  const out = i >= 0 ? Object.entries(flags()).filter(([, f]) => f === i).map(([s]) => s) : n === IDX ? [...indices] : null;
+  const at = new Map((opt.order?.[n] || []).map((s, k) => [s, k])); // order set by dragging
+  return out && out.sort((a, b) => (at.get(a) ?? 1e9) - (at.get(b) ?? 1e9));
 }
 const listNames = () => [...Object.keys(wl.lists), ...(Object.hasOwn(wl.lists, IDX) ? [] : [IDX]), ...FLAGN.map(c => c + " flag")];
 const EMO = ["🔴", "🔵", "🟢", "🟡", "🟣"];
@@ -1148,7 +1264,7 @@ function delSec(name, title) {
 function openList(p, n) {
   const old = listName(p);
   p.cfg.recent = [old, ...(p.cfg.recent || []).filter(x => x !== old && x !== n)].slice(0, 4);
-  p.cfg.list = n; p.menu.hidden = true; fillList(p); saveLayout();
+  p.cfg.list = n; p.secSel = null; p.menu.hidden = true; fillList(p); saveLayout();
 }
 
 async function newList(p, items, suggested) {
@@ -1229,14 +1345,30 @@ function menu(p, kind) {
         fillList(p); saveLayout();
       };
       lab.prepend(box); return lab;
+    }), el("p", "sorth", "Sort buttons"), ...Object.entries(SORTS).map(([k, t]) => {
+      const lab = el("label", "", " " + t), box = el("input");
+      box.type = "checkbox"; box.checked = !opt.sortOff?.includes(k);
+      box.onchange = () => {
+        opt.sortOff = [...(opt.sortOff || []).filter(x => x !== k), ...(box.checked ? [] : [k])];
+        if (!box.checked) panels.forEach(q => { if (q.cfg.sort?.split(":")[0] === k) q.cfg.sort = ""; });
+        save(); saveLayout(); renderWatch();
+      };
+      lab.prepend(box); return lab;
     }));
     return;
   }
   const name = listName(p), list = wl.lists[name];
   const top = popHead(label(name), p.menu);
+  const share = [
+    item("Copy all symbols", () => navigator.clipboard.writeText(tvText(listOf(name))).then(() => note("Symbols copied."), () => note("Copy failed."))),
+    item("Export .txt", () => {
+      const a = el("a"); a.href = URL.createObjectURL(new Blob([tvText(listOf(name))], { type: "text/plain" }));
+      a.download = (label(name).replace(/[^\w &-]/g, "").trim() || name) + ".txt"; a.click(); URL.revokeObjectURL(a.href);
+    }),
+    item("Import .txt", () => p.file.click())];
   if (!list) {
     const i = flagNo(name);
-    p.menu.replaceChildren(top,
+    p.menu.replaceChildren(top, ...share,
       item("Rename", async () => {
         if (i < 0) return newList(p, listOf(name), "My indices");
         const n = await ask("Flag name", opt.flagNames?.[i] || "");
@@ -1262,12 +1394,7 @@ function menu(p, kind) {
       if (i < 0) list.push(opt.sym); else list.splice(i, 1);
       saveWatch();
     }),
-    item("Copy symbols (share)", () => navigator.clipboard.writeText(tvText(list)).then(() => note("Symbols copied."), () => note("Copy failed."))),
-    item("Download .txt", () => {
-      const a = el("a"); a.href = URL.createObjectURL(new Blob([tvText(list)], { type: "text/plain" }));
-      a.download = name + ".txt"; a.click(); URL.revokeObjectURL(a.href);
-    }),
-    item("Upload list", () => p.file.click()),
+    ...share,
     item("Make a copy", () => newList(p, [...list], name + " copy")),
     item("Rename", async () => {
       const n = await ask("New name", name);
@@ -1292,12 +1419,12 @@ function menu(p, kind) {
   );
 }
 
-const tvText = list => list.map(s => isSec(s) ? s : "NSE:" + s.replace(/[&-]/g, "_")).join(",");
+const tvText = list => list.map(s => isSec(s) ? s : "NSE:" + (indexTv[s] || s.replace(/[&-]/g, "_"))).join(",");
 
 async function upload(p) {
   const f = p.file.files[0];
   if (!f) return;
-  const key = s => s.replace(/[&-]/g, "_"), map = new Map(symbols.map(s => [key(s), s]));
+  const key = s => s.replace(/[&-]/g, "_"), map = new Map(symbols.map(s => [key(indexTv[s] || s), s]));
   const items = [];
   for (let t of (await f.text()).split(/[,\r\n]+/)) {
     t = t.trim();
@@ -1313,26 +1440,40 @@ async function upload(p) {
 }
 
 async function fillList(p) {
+  if (p.hold) { p.stale = true; return; }
   const name = listName(p), list = listOf(name), token = p.token = (p.token || 0) + 1;
   p.sel.replaceChildren(...listNames().map(n => new Option(`${label(n)} (${listOf(n).filter(x => !isSec(x)).length})`, n, false, n === name)));
   p.count.textContent = list.filter(s => !isSec(s)).length + " items";
   const [key, dir] = (p.cfg.sort || "").split(":");
-  p.sortb.textContent = key === "pct" ? "Chg% " + (dir === "1" ? "↑" : "↓") : key === "sym" ? "A-Z" : "Manual";
+  p.sorts.replaceChildren(...Object.entries(SORTS).filter(([k]) => !opt.sortOff?.includes(k)).map(([k, t]) => {
+    const first = k === "sym" ? 1 : -1, on = key === k;
+    // One tap sorts, the next reverses, the third goes back to the manual order.
+    const b = button(t + (on ? (dir === "1" ? " ↑" : " ↓") : ""), () => {
+      p.cfg.sort = !on ? k + ":" + first : +dir === first ? k + ":" + -first : "";
+      fillList(p); saveLayout();
+    }, "Sort by " + t);
+    if (on) b.className = "on";
+    return b;
+  }));
   for (const b of [p.sel, p.more, p.gear]) b.disabled = !wlReady;
 
-  const vals = new Map(await Promise.all(list.filter(s => !isSec(s)).map(s => data(s).then(d => {
-    const x = d[d.length - 1], prev = d[d.length - 2]?.[4] ?? x[4];
-    return [s, { price: x[4], chg: x[4] - prev, pct: (x[4] / prev - 1) * 100, vol: x[5] }];
-  }).catch(() => [s, null]))));
+  const days = await Promise.all(list.filter(s => !isSec(s)).map(s => data(s).then(d => [s, d]).catch(() => [s, null])));
   if (token !== p.token || !panels.includes(p)) return;
-  for (const [s, v] of live) if (vals.get(s)) vals.set(s, { price: v.lp, chg: v.ch, pct: v.chp, vol: v.volume });
+  if (p.hold) { p.stale = true; return; }
+  const vals = new Map(days.map(([s, d]) => [s, d?.length ? quote(d, live.get(s)) : null]));
 
   // Sorting stays inside each section.
   const groups = [{ title: null, rows: [] }];
   for (const s of list) {
     if (isSec(s)) groups.push({ title: s, rows: [] }); else groups[groups.length - 1].rows.push(s);
   }
-  if (key) for (const g of groups) g.rows.sort((a, b) => key === "sym" ? a.localeCompare(b) : ((vals.get(a)?.pct ?? -1e9) - (vals.get(b)?.pct ?? -1e9)) * +dir);
+  const num = s => vals.get(s)?.[key];
+  if (key) for (const g of groups) g.rows.sort((a, b) => key === "sym" ? a.localeCompare(b) * +dir
+    : num(a) == null || num(b) == null ? (num(a) == null) - (num(b) == null) : (num(a) - num(b)) * +dir);
+  // The order on screen: dragging works on it.
+  p.shown = groups.flatMap(g => [...(g.title ? [g.title] : []), ...g.rows]);
+  // While sorted by one of the extra values, the Chg% column shows that value.
+  const pk = key in SORTS && key !== "sym" ? key : "pct";
 
   const cols = (p.cfg.cols || DEFCOLS).filter(k => COLS[k]);
   const grid = cols.map(k => COLS[k][1]).join(" ");
@@ -1340,26 +1481,32 @@ async function fillList(p) {
   const head = el("div", "wh");
   head.style.setProperty("--g", grid);
   head.append(...cols.map(k => {
-    const h = el("span", left(k), COLS[k][0]);
+    const h = el("span", left(k), k === "pct" ? SORTS[pk] : COLS[k][0]), by = k === "pct" ? pk : k;
     if (k === "sym" || k === "pct") h.onclick = () => {
-      p.cfg.sort = k + ":" + (key === k ? -dir : k === "sym" ? 1 : -1);
+      p.cfg.sort = by + ":" + (key === by ? -dir : k === "sym" ? 1 : -1);
       fillList(p); saveLayout();
     };
     return h;
   }));
   const fl = flags(), out = [head];
+  let at = 0;
   for (const g of groups) {
     const id = name + "|" + g.title, shut = g.title && opt.shut?.[id];
     if (g.title) {
       const sec = el("div", "ws"), x = el("span", "", "✕");
-      x.onclick = e => { e.stopPropagation(); delSec(name, g.title); };
-      sec.onclick = () => { (opt.shut ||= {})[id] = !shut; save(); fillList(p); };
+      x.onclick = e => { e.stopPropagation(); p.secSel = null; delSec(name, g.title); };
+      sec.onclick = () => { p.secSel = g.title; (opt.shut ||= {})[id] = !shut; save(); fillList(p); };
+      x.hidden = p.secSel !== g.title; // delete shows only on the section just tapped
+      sec.dataset.i = at++;
+      if (shut) sec.dataset.skip = g.rows.length + 1;
       sec.append(el("span", "", (shut ? "▸ " : "▾ ") + g.title.slice(3)), x); out.push(sec);
+      if (shut) at += g.rows.length;
     }
     for (const s of shut ? [] : g.rows) {
       const v = vals.get(s), row = el("div", "wr" + (s === opt.sym ? " on" : ""));
       row.style.setProperty("--g", grid);
-      row.onclick = () => load(s);
+      row.dataset.i = at++;
+      row.onclick = () => { if (p.noclick) return; p.secSel = null; load(s); };
       // The selected row gets a small remove button (not on the built-in index list).
       const own = Object.hasOwn(wl.lists, name), flag = flagNo(name) >= 0;
       let del = null;
@@ -1375,10 +1522,11 @@ async function fillList(p) {
           renderWatch();
         };
       }
-      row.oncontextmenu = e => { e.preventDefault(); if (wlReady) rowMenu(p, name, s, row); };
+      row.oncontextmenu = e => { e.preventDefault(); if (wlReady && p.holdMenu()) rowMenu(p, name, s, row); };
       for (const k of cols) {
         const c = el("span", left(k));
         if (k === "flag") {
+          c.classList.add("fg");
           c.textContent = fl[s] == null ? "⚐" : "⚑";
           c.style.color = FC[fl[s]] || "var(--mut)";
           c.onclick = e => {
@@ -1393,8 +1541,9 @@ async function fillList(p) {
           c.append(...(opt.nologo ? [] : [badge(s)]), el("b", "", s));
                   } else if (!v) c.textContent = "-";
         else {
-          c.textContent = k === "price" ? v.price : k === "vol" ? vol(v.vol) : (v[k] >= 0 ? "+" : "") + v[k].toFixed(2) + (k === "pct" ? "%" : "");
-          if (k === "chg" || k === "pct") c.className = v[k] >= 0 ? "up" : "dn";
+          const q = k === "pct" ? v[pk] : v[k];
+          c.textContent = k === "price" ? v.price : k === "vol" ? vol(v.vol) : q == null ? "-" : (q >= 0 ? "+" : "") + q.toFixed(2) + (k === "pct" ? "%" : "");
+          if ((k === "chg" || k === "pct") && q != null) c.className = q >= 0 ? "up" : "dn";
         }
         row.append(c);
       }
@@ -1411,23 +1560,37 @@ function renderWatch() { panels.filter(p => p.cfg.t === "w").forEach(fillList); 
 
 function toolbar() {
   $("log").classList.toggle("on", opt.log);
-  for (const k of ["ema", "rsi"]) { $(k).classList.toggle("on", !!opt[k]); $(k).textContent = icName(k); }
-  document.querySelectorAll("[data-sma]").forEach(b => { b.textContent = icName("s" + b.dataset.sma); });
-  $("vol").classList.toggle("on", !opt.novol);
   document.querySelectorAll("[data-m]").forEach(b => b.classList.toggle("on", +b.dataset.m === opt.months));
-  document.querySelectorAll("[data-sma]").forEach(b => b.classList.toggle("on", opt.sma.includes(+b.dataset.sma)));
+  indList();
+  const c = ic("cdl"), up = tint(c.c, c.co), dn = tint(c.d, c.do);
   for (const p of panels) {
     if (!p.chart) continue;
-    p.candles.priceScale().applyOptions({ mode: opt.log ? 1 : 0 });
-    p.ema.applyOptions({ visible: !!opt.ema }); p.vols.applyOptions({ visible: !opt.novol });
-    if (opt.rsi && !p.rsiLine) { p.rsiLine = p.chart.addSeries(window.LightweightCharts.LineSeries, { color: "#b36bff", lineWidth: 1 }, 1); p.rsiLine.setData(p.rsi || []); p.chart.panes()[1]?.setHeight(80); }
-    else if (!opt.rsi && p.rsiLine) { p.chart.removeSeries(p.rsiLine); p.rsiLine = null; }
-    for (const n in SMA) p.lines[n].applyOptions({ visible: opt.sma.includes(+n), color: ic("s" + n).c, lineWidth: ic("s" + n).w });
-    p.ema.applyOptions({ color: ic("ema").c, lineWidth: ic("ema").w });
-    p.rsiLine?.applyOptions({ color: ic("rsi").c, lineWidth: ic("rsi").w });
-    legend(p);
+    const ms = !!p.cfg.ms, rsi = !!opt.rsi && !ms;
+    p.candles.priceScale().applyOptions({ mode: opt.log || ms ? 1 : 0, scaleMargins: { top: 0.06, bottom: ms ? 0.34 : 0.2 } });
+    p.candles.applyOptions({ upColor: up, downColor: dn, wickUpColor: up, wickDownColor: dn });
+    p.vols.applyOptions({ visible: !opt.novol });
+    if (rsi && !p.rsiLine) { p.rsiLine = p.chart.addSeries(window.LightweightCharts.LineSeries, { color: col("rsi"), lineWidth: 1 }, 1); p.rsiLine.setData(p.rsi || []); p.chart.panes()[1]?.setHeight(80); }
+    else if (!rsi && p.rsiLine) { p.chart.removeSeries(p.rsiLine); p.rsiLine = null; }
+    for (const n in SMA) p.lines[n].applyOptions({ visible: !ms && opt.sma.includes(+n), color: col("s" + n), lineWidth: ic("s" + n).w });
+    p.ema.applyOptions({ visible: !ms && !!opt.ema, color: col("ema"), lineWidth: ic("ema").w });
+    p.rsiLine?.applyOptions({ color: col("rsi"), lineWidth: ic("rsi").w });
+    if (p.wk) for (const k of MSK) p.wk[k].applyOptions({ visible: icOn(k), color: col(k), lineWidth: ic(k).w });
   }
 }
+// The extra lines of the MarketSmith layout exist only while a chart is on it.
+function msSeries(p) {
+  const L = window.LightweightCharts, plain = { lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false };
+  if (p.cfg.ms && !p.wk) {
+    p.wk = { w10: p.chart.addSeries(L.LineSeries, plain), w40: p.chart.addSeries(L.LineSeries, plain), rsl: p.chart.addSeries(L.LineSeries, { ...plain, priceScaleId: "rs" }) };
+    p.chart.priceScale("rs").applyOptions({ scaleMargins: { top: 0.68, bottom: 0.16 } });
+  } else if (!p.cfg.ms && p.wk) { MSK.forEach(k => p.chart.removeSeries(p.wk[k])); p.wk = null; }
+}
+const smaPoints = (a, n) => {
+  let sum = 0; const pts = [];
+  a.forEach((q, i) => { sum += q[4]; if (i >= n) sum -= a[i - n][4]; if (i >= n - 1) pts.push({ time: q[0], value: sum / n }); });
+  return pts;
+};
+const monday = d => { const t = new Date(d + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() - (t.getUTCDay() + 6) % 7); return t.toISOString().slice(0, 10); };
 
 function weekly(daily) {
   const out = []; let last = "";
@@ -1448,6 +1611,7 @@ async function draw(p, keep) {
   p.title.replaceChildren(badge(sym), `${names[sym] || sym} · ${TFN[p.cfg.tf]} · NSE`);
   let rows;
   try { rows = await data(sym); } catch { p.info.textContent = sym + ": data did not load. Tap the symbol again."; return; }
+  const nifty = p.cfg.ms ? await data("Nifty 50").catch(() => []) : [];
   if (!panels.includes(p) || sym !== (p.cfg.sym || opt.sym) || !rows.length) return;
   const tf = p.cfg.tf, intra = intraday(tf), w = tf === "W";
   let a = w ? weekly(rows) : rows;
@@ -1460,6 +1624,7 @@ async function draw(p, keep) {
       if (p.cfg.tf !== tf) return;
       p.data = null; p.marks.setMarkers([]); p.candles.setData([]); p.vols.setData([]); p.ema.setData([]); p.rsiLine?.setData([]);
       for (const n in SMA) p.lines[n].setData([]);
+      msSeries(p); toolbar();
       p.dm?.clear?.();
       p.info.textContent = `${TFN[tf]} needs a Fyers connection (${e.message})`;
       return;
@@ -1474,11 +1639,12 @@ async function draw(p, keep) {
   if (intra) { syncing = true; p.dm?.clear(); syncing = false; }
   else { p.dm?.setInterval(w ? "1W" : "1D"); showDr(p, sym); }
   p.vols.setData(a.map(q => ({ time: q[0], value: q[5], color: volColor(q[4] >= q[1]) })));
-  for (const k in SMA) {
-    const n = ic("s" + k).n;
-    let sum = 0; const pts = [];
-    a.forEach((q, i) => { sum += q[4]; if (i >= n) sum -= a[i - n][4]; if (i >= n - 1) pts.push({ time: q[0], value: sum / n }); });
-    p.lines[k].setData(pts);
+  for (const k in SMA) p.lines[k].setData(smaPoints(a, ic("s" + k).n));
+  msSeries(p);
+  if (p.wk) {
+    for (const k of ["w10", "w40"]) p.wk[k].setData(smaPoints(a, ic(k).n));
+    const base = new Map(weekly(nifty).map(q => [monday(q[0]), q[4]]));
+    p.wk.rsl.setData(sym === "Nifty 50" || !w ? [] : a.filter(q => base.get(monday(q[0]))).map(q => ({ time: q[0], value: q[4] / base.get(monday(q[0])) })));
   }
   let e = a[0][4], up = 0, dn = 0;
   p.ema.setData(a.map(q => ({ time: q[0], value: e += (q[4] - e) * 2 / (ic("ema").n + 1) })));
@@ -1488,7 +1654,6 @@ async function draw(p, keep) {
     return { time: q[0], value: 100 - 100 / (1 + up / (dn || 1e-9)) };
   });
   p.rsiLine?.setData(p.rsi);
-  legend(p);
   const x = a[a.length - 1], prev = a[a.length - 2];
   const adr = rows.slice(-20).reduce((s, q) => s + q[2] / q[3], 0) / Math.min(20, rows.length);
   const [mc, rs] = meta[sym] || [];
@@ -1584,15 +1749,7 @@ async function enter() {
   $("drawb").onclick = () => drawPanel(opt.nodraw);
   $("q").onfocus = () => $("q").select();
   $("log").onclick = () => { opt.log = !opt.log; save(); toolbar(); };
-  document.querySelectorAll("[data-sma]").forEach(b => b.onclick = () => {
-    const n = +b.dataset.sma;
-    opt.sma = opt.sma.includes(n) ? opt.sma.filter(x => x !== n) : [...opt.sma, n];
-    save(); toolbar();
-  });
-  for (const [b, pop] of [["indb", "ind"], ["gridb", "grid"], ["layb", "lay"]]) $(b).onclick = () => { if (opt.tab !== "chart") showTab("chart"); const open = $(pop).hidden; $("fy").hidden = $("prof").hidden = true; $("ind").hidden = $("grid").hidden = $("lay").hidden = true; $(pop).hidden = !open; if (open) { if (pop === "lay") layMenu(); anchor($(pop), $(b)); } };
-  $("ema").onclick = () => { opt.ema = !opt.ema; save(); toolbar(); };
-  $("rsi").onclick = () => { opt.rsi = !opt.rsi; save(); toolbar(); };
-  $("vol").onclick = () => { opt.novol = !opt.novol; save(); toolbar(); };
+  for (const [b, pop] of [["indb", "ind"], ["gridb", "grid"], ["layb", "lay"]]) $(b).onclick = () => { if (opt.tab !== "chart") showTab("chart"); const open = $(pop).hidden; $("fy").hidden = $("prof").hidden = true; $("ind").hidden = $("grid").hidden = $("lay").hidden = true; $(pop).hidden = !open; if (open) { if (pop === "lay") layMenu(); if (pop === "ind") indList(); anchor($(pop), $(b)); } };
   document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { opt.months = +b.dataset.m; save(); panels.forEach(draw); toolbar(); });
   $("auto").onclick = () => panels.forEach(p => p.candles?.priceScale().applyOptions({ autoScale: true }));
   initGrid();
@@ -1605,6 +1762,7 @@ async function enter() {
     if (!r.ok) throw 0;
     symbols = await r.json();
     indices = await fetch("indices.json", { cache: "no-cache" }).then(m => m.ok ? m.json() : []).catch(() => []);
+    indexTv = await fetch("indices_tv.json", { cache: "no-cache" }).then(m => m.ok ? m.json() : {}).catch(() => ({}));
     symbols = [...symbols, ...indices];
     meta = await fetch("meta.json").then(m => m.ok ? m.json() : {}).catch(() => ({}));
     names = await fetch("names.json").then(m => m.ok ? m.json() : {}).catch(() => ({}));

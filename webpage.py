@@ -984,7 +984,7 @@ def get_index_rows(dates, log=print, idx=None, by=None, nse=None):
 def write_index_files(folder, dates, irows):
     """Daily candles for every index, so the Chart tab can open them like stocks."""
     (folder / "d").mkdir(parents=True, exist_ok=True)
-    names = []
+    names, tv = [], {}
     for row in irows:
         bars = row.get("d") or []
         out = [[day, *q[:4], int(q[4] or 0) if len(q) > 4 else 0]
@@ -992,7 +992,10 @@ def write_index_files(folder, dates, irows):
         if out:
             (folder / "d" / f"{row['s']}.json").write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
             names.append(row["s"])
+            if row.get("tv"):
+                tv[row["s"]] = row["tv"]
     (folder / "indices.json").write_text(json.dumps(names), encoding="utf-8")
+    (folder / "indices_tv.json").write_text(json.dumps(tv), encoding="utf-8")
 
 
 def trading_calendar(frames):
